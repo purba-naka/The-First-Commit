@@ -16,10 +16,9 @@ class MissingDecisionTrace(LookupError):
 
 
 class ReplayProvider:
-    source: Source = "fixture"
-
     def __init__(self, recording: RunStore):
         self._recording = recording
+        self.source: Source = "api" if recording.manifest().config.mode == "live" else "fixture"
         self._sources = {
             e.payload["decision_id"]: e.payload["source"]
             for e in recording.events()

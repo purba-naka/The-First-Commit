@@ -34,6 +34,8 @@ class MeasureRejected(ValueError):
 
 
 def energy_shares(config: RunConfig, agent_ids: list[str]) -> dict[str, int]:
+    if config.sun:
+        return dict.fromkeys(agent_ids, config.sun.start_ae)
     if config.senate is None or not config.senate.unequal_start:
         return dict.fromkeys(agent_ids, config.energy_ae // len(agent_ids))
     weights = {a: 1 + SplitMix64.from_seed(config.seed, f"energy:{a}").next() % 9 for a in agent_ids}

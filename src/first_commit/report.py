@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
+from .aether import cost_alarms
 from .models import CLOSED_IN_PARENT, ITEMS, Event, Household, RunManifest, WorldState
 
 ASIDE_ANSWERS = ("portrait_written", "civic_answer", "words_spoken", "words_heard", "letter_sent", "letter_read")
@@ -288,6 +289,8 @@ def render_statement(statement: dict[str, Any], problems: list[str], invoice_usd
     for a in statement["anomalies"]:
         state = f"selesai: {a['resolution']}" if a["resolution"] else "terbuka"
         lines.append(f"anomali {a['anomaly_id']}  {a['kind']} · {a['attempt_id'] or '-'} · {a['detail']} · {state}")
+    if statement["kind"] == "live":
+        lines += [f"ALARM       {text}" for text in cost_alarms(statement)]
     lines.append(f"pengiriman  {'berhenti, ' + statement['stop_reason'] if statement['stop_reason'] else 'diizinkan'}")
     if invoice_usd is not None:
         final = sum(c["final_ae"] for c in statement["cycles"])

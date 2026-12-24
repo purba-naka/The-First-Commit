@@ -20,6 +20,7 @@ from .akasha import grant_license, store_memory
 from .genesis import apply_archive, apply_birth, apply_portrait, founder_age, founder_traits
 from .senate import CIVIC_EVENTS, apply_civic, energy_shares
 from .rng import SplitMix64
+from .shocks import SHOCK_EVENTS, apply_shock, note_service
 from .speech import SPEECH_EVENTS, apply_speech
 
 
@@ -75,11 +76,13 @@ def initial_state(manifest: RunManifest) -> WorldState:
         capacity=dict(scenario.production),
         last_price={item: None for item in ITEMS},
     )
-    if config.genesis or config.senate:
+    if config.tracks_energy:
         shares = energy_shares(config, list(state.agents))
+        state.sun_ae = config.energy_ae - sum(shares.values()) if config.sun else 0
         for agent_id, agent in state.agents.items():
-            agent.traits = founder_traits(config.seed, agent_id)
             agent.energy_ae = shares[agent_id]
+            if config.genesis or config.senate:
+                agent.traits = founder_traits(config.seed, agent_id)
             if config.genesis:
                 agent.born_day = 1 - founder_age(config.seed, agent_id, config.genesis.lifespan_days)
     return state
@@ -129,7 +132,8 @@ def _attempt_recorded(s: WorldState, e: Event) -> None:
         raise ReducerError(f"{e.event_id}: pemilik attempt {e.payload['owner_id']} tidak dikenal")
     agent = s.agents[e.payload["owner_id"]]
     spent = e.payload["reserved_ae"] if e.payload["cost_ae"] is None else e.payload["cost_ae"]
-    agent.energy_ae = max(0, agent.energy_ae - spent)
+    payer = s.agents[e.payload.get("payer_id", agent.agent_id)]
+    payer.energy_ae = max(0, payer.energy_ae - spent)
     agent.paid_decisions += not e.payload.get("civic", False)
 
 
@@ -270,11 +274,14 @@ def _civic(s: WorldState, e: Event) -> None:
         raise ReducerError(f"{e.event_id}: {error}") from None
 
 
-def _speech(s: WorldState, e: Event) -> None:
-    try:
-        apply_speech(s, e.payload, e.day, e.event_id, e.kind)
-    except (KeyError, ValueError) as error:
-        raise ReducerError(f"{e.event_id}: {error}") from None
+def _by_kind(change: Callable[..., None]) -> Callable[[WorldState, Event], None]:
+    def handler(s: WorldState, e: Event) -> None:
+        try:
+            change(s, e.payload, e.day, e.event_id, e.kind)
+        except (KeyError, ValueError) as error:
+            raise ReducerError(f"{e.event_id}: {error}") from None
+
+    return handler
 
 
 def _portrait_written(s: WorldState, e: Event) -> None:
@@ -321,6 +328,7 @@ def _item_done(s: WorldState, e: Event) -> None:
 
 def _day_closed(s: WorldState, e: Event) -> None:
     s.score += e.payload["score"]
+    note_service(s, e.payload["score"])
     s.announcements = []
     s.observations = {}
     s.settled = {}
@@ -345,7 +353,8 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "skill_licensed": _skill_licensed,
     "skill_disabled": _skill_disabled,
     **dict.fromkeys(CIVIC_EVENTS, _civic),
-    **dict.fromkeys(SPEECH_EVENTS, _speech),
+    **dict.fromkeys(SPEECH_EVENTS, _by_kind(apply_speech)),
+    **dict.fromkeys(SHOCK_EVENTS, _by_kind(apply_shock)),
     "agent_born": _guarded(apply_birth),
     "agent_archived": _guarded(apply_archive),
     "agent_slept": _agent_slept,

@@ -32,7 +32,7 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
 
     scratch = RunStore(":memory:")
     try:
-        scratch.initialize(manifest, start)
+        scratch.initialize(manifest, start, source.closed_in_parent())
         for day, letter in source.inbox():
             if day > start.day:
                 scratch.deliver(letter, day)

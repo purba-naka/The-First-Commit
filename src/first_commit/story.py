@@ -88,6 +88,10 @@ def narrate(manifest: RunManifest, events: list[Event], opening: WorldState) -> 
             licensed[e.day].append(e)
         elif e.kind == "skill_disabled":
             tell(e, f"aturan bersama {p['skill']} dinonaktifkan.")
+        elif e.kind == "intervention_started":
+            tell(e, f"{p['author']} memulai intervensi {p['kind']} ({p['intervention_id']}).")
+        elif e.kind == "intervention_ended":
+            tell(e, f"intervensi {p['intervention_id']} berakhir, {p['reason']}.")
         elif e.kind == "letter_received" and p["letter"]["sender"] not in strangers:
             strangers.add(p["letter"]["sender"])
             tell(e, f"surat pertama dari {p['letter']['sender']} tiba.")

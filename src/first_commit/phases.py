@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from . import akasha, contracts, genesis, senate, speech
+from . import akasha, contracts, genesis, senate, shocks, speech
 from .agents import category_of, observe
 from .cortex import Cortex
 from .market import build_orders, match
@@ -61,6 +61,7 @@ def supply(ctx: PhaseContext) -> None:
         now, before = ctx.scenario.capacity(item, ctx.item.day), ctx.state.capacity[item]
         if now != before:
             ctx.emit("supply_changed", {"item": item, "per_producer": now, "previous": before})
+    shocks.daily(ctx)
     akasha.note_facts(ctx)
     akasha.offer_licenses(ctx)
     genesis.daily(ctx)
@@ -122,9 +123,15 @@ def decision(ctx: PhaseContext) -> None:
             if payload["reason"] in ("saldo_agent", "alokasi_agent"):
                 genesis.feel_shortage_of_energy(ctx, agent_id)
             if attempt:
+                payer = {"payer_id": payload["advisor_id"]} if ctx.config.tracks_energy and "advisor_id" in payload else {}
                 ctx.emit(
                     "attempt_recorded",
-                    {"owner_id": agent_id, "decision_id": payload["decision_id"], **attempt.model_dump(mode="json")},
+                    {
+                        "owner_id": agent_id,
+                        "decision_id": payload["decision_id"],
+                        **payer,
+                        **attempt.model_dump(mode="json"),
+                    },
                     cause_id=made,
                 )
         else:

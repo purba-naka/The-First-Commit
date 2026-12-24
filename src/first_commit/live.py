@@ -99,7 +99,9 @@ def _candidate(name: str) -> tuple[PriceVersion, str]:
     return price, prompt
 
 
-def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -> Gateway | RoutedProvider:
+def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
+    if remote := getattr(access, "open_run", None):
+        return remote(manifest)
     settings = access.settings
     missing = settings.missing_for_live()
     if missing:
@@ -116,6 +118,8 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
         raise LiveNotReady("pemerintahan belum tersedia di mode live")
     if config.speech:
         raise LiveNotReady("bahasa warga belum tersedia di mode live")
+    if config.sun or config.token_price_percent != 100:
+        raise LiveNotReady("jatah energi harian dan harga buatan hanya untuk contoh")
     if manifest.prompt_version not in PROMPT_VERSIONS:
         raise LiveNotReady(f"prompt {manifest.prompt_version} tidak dikenal")
     routes = {c: _candidate(name) for c, name in config.routes.items() if name != RULE}
@@ -126,6 +130,8 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
 
     ledger = Ledger(access.ledger_path, "live", clock)
     try:
+        if problems := ledger.audit():
+            raise LiveNotReady(f"ledger tidak konsisten, jalankan offline dulu: {'; '.join(problems[:3])}")
         run_cap = _ae(settings.run_cap_usd)
         cycle_id = ensure_live_cycle(access, ledger, clock)
         world, run = manifest.world_id, manifest.run_id
@@ -155,11 +161,11 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
         raise
 
 
-def open_live_portraits(
-    access: LiveAccess, manifest: RunManifest, gateway: Gateway | RoutedProvider
-) -> Gateway | None:
+def open_live_portraits(access: Any, manifest: RunManifest, gateway: Any) -> Any:
     if not manifest.config.portraits:
         return None
+    if remote := getattr(gateway, "portraits", None):
+        return remote()
     reach = None if manifest.config.genesis else manifest.config.api_agents
     writer = PortraitWriter(access.client, access.settings.price, manifest.scenario, reach)
     return Gateway(writer, gateway.ledger, manifest, access.pool, label="jati")

@@ -11,6 +11,7 @@ from .pricing import PriceVersion, load_catalog
 PREFIX = "FIRST_COMMIT_"
 API_KEY_NAME = f"{PREFIX}COSMOSIN_API_KEY"
 API_KEY_PREFIX = "sk-cos-"
+ENV_FILE_NAME = f"{PREFIX}ENV_FILE"
 
 
 class Settings(BaseModel):
@@ -65,8 +66,8 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
-def load_settings(path: Path = Path(".env")) -> Settings:
-    values = {}
+def load_settings(path: Path | None = None) -> Settings:
+    path, values = path or Path(os.environ.get(ENV_FILE_NAME) or ".env"), {}
     for source in (read_env_file(path), os.environ):
         values.update({name: value for name, value in source.items() if name.startswith(PREFIX) and value})
     fields = {

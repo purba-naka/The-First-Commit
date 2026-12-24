@@ -373,6 +373,37 @@ class Letter(Strict):
     origin: str
 
 
+class SunSpec(Strict):
+    daily_ae: int = Field(ge=0)
+    start_ae: int = Field(default=0, ge=0)
+
+
+class Intervention(Strict):
+    intervention_id: str = Field(pattern=r"^[a-z0-9_-]{3,40}$")
+    author: str = Field(min_length=1, max_length=40)
+    kind: Literal["krisis_energi", "hening", "matahari_padam", "lupa"]
+    from_day: int = Field(ge=1)
+    days: int | None = Field(default=None, ge=1)
+    percent: int = Field(default=100, ge=1, le=100)
+    stop_below_percent: int | None = Field(default=None, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def _duration_fits_kind(self) -> Intervention:
+        if self.kind == "hening" and self.days is None:
+            raise ValueError("hening butuh durasi")
+        if self.kind in ("matahari_padam", "lupa") and self.days is not None:
+            raise ValueError(f"{self.kind} tidak memakai durasi")
+        return self
+
+
+class ActiveShock(Strict):
+    kind: str
+    started_day: int
+    percent: int
+    stop_below_percent: int | None = None
+    low_days: int = 0
+
+
 class Constitution(Strict):
     version: int
     quorum_percent: int
@@ -461,7 +492,7 @@ class RunConfig(Strict):
     mode: Literal["fixture", "live"] = "fixture"
     policy: Literal["baseline", "hoarder", "instinct", "idle"] = "baseline"
     strategy: Strategy | None = None
-    fixture_policy: Literal["planner"] | None = None
+    fixture_policy: Literal["planner", "bidder"] | None = None
     days: int = Field(default=30, ge=1)
     seconds_per_day: float = Field(default=0, ge=0)
     energy_ae: int = Field(default=41_666, ge=0, le=6_000_000)
@@ -482,6 +513,13 @@ class RunConfig(Strict):
     portraits: bool = False
     senate: SenateSpec | None = None
     speech: SpeechSpec | None = None
+    sun: SunSpec | None = None
+    token_price_percent: int = Field(default=100, ge=1, le=10_000)
+    interventions: list[Intervention] = []
+
+    @property
+    def tracks_energy(self) -> bool:
+        return bool(self.genesis or self.senate or self.sun)
 
 
 class ForkOrigin(Strict):
@@ -594,7 +632,9 @@ class WorldState(Strict):
     inbox: list[Letter] = []
     letters_from: dict[str, int] = {}
     letters_sent: int = 0
+    sun_ae: int = 0
+    shocks: dict[str, ActiveShock] = {}
 
     def recorded(self) -> dict[str, Any]:
-        later = ("phrases", "requests", "inbox", "letters_from", "letters_sent")
+        later = ("phrases", "requests", "inbox", "letters_from", "letters_sent", "sun_ae", "shocks")
         return self.model_dump(mode="json", exclude={name for name in later if not getattr(self, name)})

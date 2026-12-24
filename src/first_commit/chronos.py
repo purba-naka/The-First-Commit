@@ -10,7 +10,8 @@ from .gateway import Gateway
 from .models import Event, QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
-from .providers import Provider
+from .pricing import scaled
+from .providers import Provider, Transport
 from .providers.fixture import (
     FIXTURE_PRICE,
     PREMIUM_FIXTURE_PRICE,
@@ -21,6 +22,7 @@ from .providers.fixture import (
     PortraitTransport,
 )
 from .reducer import initial_state, reduce
+from .shocks import SUN, silence
 from .store import RunStore
 
 LEDGER_NAME = "billing-fixture.sqlite"
@@ -51,19 +53,17 @@ class Engine:
             self.ledger = fixture_ledger(path, self.manifest, self.clock)
             name = self.manifest.config.fixture_policy
             transport = PolicyTransport(POLICIES[name]) if name else FixtureTransport(self.manifest.fixtures)
-            provider = Gateway(transport, self.ledger, self.manifest)
+            provider = self._fixture_gateway(transport)
             if config.portraits:
-                writer = PortraitTransport(config.seed)
-                portraits = Gateway(writer, self.ledger, self.manifest, label="jati")
+                portraits = self._fixture_gateway(PortraitTransport(config.seed), label="jati")
             if config.senate:
-                civics = Gateway(CivicTransport(), self.ledger, self.manifest, label="suara")
+                civics = self._fixture_gateway(CivicTransport(), label="suara")
             if config.speech:
-                speaker = LanguageTransport(config.seed, config.speech.cost)
-                voices = Gateway(speaker, self.ledger, self.manifest, label="kata")
+                voices = self._fixture_gateway(LanguageTransport(config.seed, config.speech.cost), label="kata")
             for consultant, spec in config.consultants.items():
                 price = PREMIUM_FIXTURE_PRICE if spec.premium else FIXTURE_PRICE
                 advice = PolicyTransport(POLICIES[spec.policy], price)
-                advisors[consultant] = Gateway(advice, self.ledger, self.manifest, owner=consultant)
+                advisors[consultant] = self._fixture_gateway(advice, owner=consultant)
         policy = self.manifest.config.policy
         self.cortex = Cortex(policy, POLICIES[policy], provider, store, self.manifest.config.strategy)
         for consultant, source in advisors.items():
@@ -75,7 +75,7 @@ class Engine:
         if voices:
             self.cortex.voices = Cortex(policy, POLICIES[policy], voices, store)
         self.state = state or self._recover()
-        self._sync_energy(store.events() if (config.genesis or config.senate) and self.ledger else [])
+        self._sync_energy(store.events() if config.tracks_energy and self.ledger else [])
 
     @classmethod
     def create(
@@ -88,6 +88,12 @@ class Engine:
     ) -> Engine:
         store.initialize(manifest, initial_state(manifest))
         return cls(store, clock, provider=provider, portraits=portraits)
+
+    def _fixture_gateway(self, transport: Transport, **options: str) -> Gateway:
+        percent = self.manifest.config.token_price_percent
+        if percent != 100:
+            transport.price = scaled(transport.price, percent)
+        return Gateway(transport, self.ledger, self.manifest, **options)
 
     def _sync_energy(self, events: list[Event]) -> None:
         if self.ledger is None:
@@ -105,6 +111,8 @@ class Engine:
                 continue
             elif event.kind == "dues_paid":
                 moves = [(member, p["group_id"], amount) for member, amount in p["payments"].items()]
+            elif event.kind == "energy_released":
+                moves = [(SUN, member, amount) for member, amount in p["payments"].items()]
             elif event.kind == "law_enacted":
                 moves = [(p["group_id"], member, amount) for member, amount in p["payments"].items()]
             else:
@@ -132,7 +140,8 @@ class Engine:
             return None
         item = self.state.queue[0]
         config = self.manifest.config
-        mirror = self._sync_energy if self.ledger and (config.genesis or config.senate) else None
+        mirror = self._sync_energy if self.ledger and config.tracks_energy else None
+        self.cortex.close_gates(silence(self.state))
         with offline():
             ctx = process(self.state, self.manifest.scenario, self.cortex, config, mirror)
         closes_day = item.phase_name == "report"

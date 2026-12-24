@@ -461,7 +461,20 @@ class Ledger:
                 raise LedgerError("masih ada anomali yang belum diselesaikan")
             self._db.execute("DELETE FROM control WHERE key = 'stop_paid'")
 
+    def pending(self) -> list[str]:
+        rows = self._db.execute("SELECT attempt_id FROM reservations WHERE status IN ('reserved', 'sent', 'unknown')")
+        return [row["attempt_id"] for row in rows]
+
+    def mark_restored(self, source: str) -> None:
+        with self._transaction():
+            for row in self._db.execute("SELECT * FROM reservations WHERE status IN ('reserved', 'sent')").fetchall():
+                self._move(row, "unknown", row["reserved_ae"], 0, "status terakhir saat backup")
+            self._anomaly(None, "restored", f"ledger dipulihkan dari {source}, cocokkan dengan provider sebelum live")
+
     def resolve_anomaly(self, anomaly_id: int, resolution: str) -> None:
+        kind = self._db.execute("SELECT kind FROM anomalies WHERE anomaly_id = ?", (anomaly_id,)).fetchone()
+        if kind and kind["kind"] == "restored" and (waiting := len(self.pending()) or len(self.audit())):
+            raise LedgerError(f"ledger pulihan masih punya {waiting} biaya tanpa status jelas, jalankan reconcile dulu")
         changed = self._db.execute(
             "UPDATE anomalies SET resolution = ? WHERE anomaly_id = ? AND resolution IS NULL", (resolution, anomaly_id)
         )
@@ -512,12 +525,26 @@ class Ledger:
         return problems + [f"{attempt_id}: hanya ada di log" for attempt_id in last]
 
 
+ALARM_PERCENTS = (50, 80, 95)
+
+
+def cost_alarms(statement: dict[str, Any]) -> list[str]:
+    alarms = []
+    for cycle in statement["cycles"]:
+        used = cycle["final_ae"] + cycle["held_ae"]
+        passed = [p for p in ALARM_PERCENTS if 100 * used >= p * cycle["cap_ae"]]
+        if passed:
+            alarms.append(f"siklus {cycle['cycle_id']} sudah memakai {passed[-1]}% batas atau lebih ({used} dari {cycle['cap_ae']} Æ)")
+    return alarms
+
+
 FIXTURE_CYCLE = "contoh"
 FIXTURE_CAP_AE = 10_000_000
 
 
 def fixture_ledger(path: Path | str, manifest: RunManifest, clock: Clock) -> Ledger:
     from .senate import energy_shares
+    from .shocks import SUN
 
     ledger = Ledger(path, "fixture", clock)
     energy = manifest.config.energy_ae
@@ -529,6 +556,8 @@ def fixture_ledger(path: Path | str, manifest: RunManifest, clock: Clock) -> Led
         energy = sum(shares.values())
     else:
         shares = energy_shares(manifest.config, [h.agent_id for h in manifest.scenario.households])
+        if manifest.config.sun:
+            shares = {**shares, SUN: energy - sum(shares.values())}
     ledger.allocate(FIXTURE_CYCLE, "world", manifest.world_id, energy)
     ledger.allocate(FIXTURE_CYCLE, "run", manifest.run_id, energy, parent=manifest.world_id)
     for agent_id, share in shares.items():

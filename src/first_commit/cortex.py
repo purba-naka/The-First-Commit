@@ -40,6 +40,12 @@ class Cortex:
         self.portraits: Cortex | None = None
         self.civics: Cortex | None = None
         self.voices: Cortex | None = None
+        self.gate: str | None = None
+
+    def close_gates(self, reason: str | None) -> None:
+        for mind in (self, *self.advisors.values(), self.portraits, self.civics, self.voices):
+            if mind is not None:
+                mind.gate = reason
 
     def ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
@@ -51,6 +57,8 @@ class Cortex:
             return result
         if not self.provider.handles(decision_id, obs):
             return None
+        if self.gate:
+            return ProviderResult(source=self.provider.source, outcome="budget_denied", reason=self.gate)
         self.journal.journal_open(decision_id, self.provider.source)
         result = self.provider.decide(decision_id, obs)
         if result.outcome != "ok":

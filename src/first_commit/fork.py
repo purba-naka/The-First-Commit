@@ -19,6 +19,7 @@ from .reducer import day_schedule
 from .runs import DB_NAME, inherited, open_store
 from .sanitize import PRIVATE_MEMORIES, sanitize_manifest, state_digest
 from .senate import energy_shares
+from .shocks import SUN
 from .store import RunStore
 
 CHANGEABLE = (
@@ -30,6 +31,9 @@ CHANGEABLE = (
     "senate.dues_percent",
     "speech.cost",
     "speech.contact",
+    "fixture_policy",
+    "token_price_percent",
+    "interventions",
 )
 OFFLINE = {
     "mode": "fixture",
@@ -65,9 +69,10 @@ def energy_left(manifest: RunManifest, state: WorldState, events: list[Event]) -
     config = manifest.config
     if config.mode == "live":
         return dict.fromkeys(state.agents, 0)
-    if config.genesis or config.senate:
+    if config.tracks_energy:
         folk = {agent_id: agent.energy_ae for agent_id, agent in state.agents.items()}
-        return folk | {group_id: group.treasury_ae for group_id, group in state.groups.items()}
+        sun = {SUN: state.sun_ae} if config.sun else {}
+        return folk | sun | {group_id: group.treasury_ae for group_id, group in state.groups.items()}
     if manifest.fork:
         left = dict(manifest.fork.opening_energy)
     else:
@@ -162,6 +167,12 @@ def fork_manifest(origin: Origin, changes: dict[str, Any], run_id: str, created_
         config = config.model_copy(update=OFFLINE)
     if config.days <= origin.state.day:
         raise ForkRejected(f"tidak ada hari tersisa setelah hari {origin.state.day}, tambah days")
+    names = [i.intervention_id for i in config.interventions]
+    if len(set(names)) != len(names):
+        raise ForkRejected("setiap intervensi butuh ID sendiri")
+    for i in config.interventions:
+        if i.from_day <= origin.state.day and i not in parent.config.interventions:
+            raise ForkRejected(f"{i.intervention_id} harus mulai setelah hari cabang {origin.state.day}")
     prompt = parent.prompt_version if live else NO_PROMPT
     content = {
         "rules": RULES_VERSION,
@@ -201,6 +212,8 @@ def opening_state(origin: Origin, manifest: RunManifest) -> WorldState:
     state, config = origin.state.model_copy(deep=True), manifest.config
     state.world_id = manifest.world_id
     state.horizon = config.days
+    kept = {i.intervention_id for i in config.interventions}
+    state.shocks = {name: shock for name, shock in state.shocks.items() if name in kept}
     if not state.queue:
         state.queue = day_schedule(state.day + 1)
     if {"senate.quorum_percent", "senate.dues_percent"} & set(manifest.fork.changes):

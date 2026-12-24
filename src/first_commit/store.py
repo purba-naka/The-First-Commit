@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .clock import Clock, SystemClock
-from .models import CLOSING_OUTCOMES, Event, Letter, ProviderResult, RunManifest, Source, WorldState
+from .models import CLOSED_IN_PARENT, CLOSING_OUTCOMES, Event, Letter, ProviderResult, RunManifest, Source, WorldState
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -132,6 +132,11 @@ class RunStore:
             if outcome in CLOSING_OUTCOMES:
                 found[decision_id] = outcome
         return found
+
+    def closed_in_parent(self) -> dict[str, ProviderResult]:
+        rows = self._db.execute("SELECT decision_id, result FROM journal WHERE result IS NOT NULL")
+        results = {decision_id: ProviderResult.model_validate_json(body) for decision_id, body in rows}
+        return {decision_id: r for decision_id, r in results.items() if r.reason == CLOSED_IN_PARENT}
 
     def journal_open(self, decision_id: str, source: Source) -> None:
         self._db.execute("INSERT INTO journal VALUES (?, ?, NULL)", (decision_id, source))

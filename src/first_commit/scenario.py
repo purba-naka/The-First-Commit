@@ -40,6 +40,8 @@ def build_manifest(
     run_id: str = "run",
     fixtures: list[FixtureResponse] | None = None,
 ) -> RunManifest:
+    if config.interventions:
+        raise ValueError("intervensi hanya boleh dijalankan di cabang, pakai fork")
     fixtures = fixtures or []
     content = {
         "rules": RULES_VERSION,

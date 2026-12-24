@@ -12,17 +12,20 @@ from pydantic import ValidationError
 from . import __version__
 from .aether import Ledger, LedgerError
 from .assembly import create_assembly_design, laws_of, run_assembly
+from .backup import create_backup, readiness, restore_backup
 from .channel import Channel, run_pair
 from .chronicle import check_link, read_archive, worlds, write_chronicle
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .contact import create_contact_design, run_contact
+from .endurance import create_endurance_design, run_endurance
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
-from .models import GenesisSpec, RunConfig, SpeechSpec, TokenLimits
+from .load import load_test
+from .models import GenesisSpec, Intervention, RunConfig, SpeechSpec, SunSpec, TokenLimits
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
@@ -31,6 +34,7 @@ from .routing import hand_over_grants, snapshot
 from .runs import create_run, export, find_run, fork_opening, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .selfhood import create_selfhood_design, run_selfhood
+from .service import LOG, GatewayHost, RemoteAccess, close_log, open_log, serve
 from .settings import API_KEY_NAME, load_settings
 from .skills import (
     disable_skill,
@@ -67,6 +71,10 @@ def live_access() -> LiveAccess:
     return LiveAccess.from_settings(load_settings())
 
 
+def engine_access(args: argparse.Namespace) -> LiveAccess | RemoteAccess:
+    return RemoteAccess() if args.via_gateway else live_access()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="first-commit")
     parser.add_argument("--version", action="version", version=__version__)
@@ -77,6 +85,8 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--runs-dir", type=Path, default=Path("runs"))
         if needs_run:
             sub.add_argument("--run", default="latest")
+        if name in ("run", "fork", "resume", "step-day", "next-event", "run-until"):
+            sub.add_argument("--via-gateway", action="store_true", help="mode live: kirim lewat proses first-commit gateway")
         return sub
 
     run = command("run", "buat dunia baru dan jalankan", needs_run=False)
@@ -97,6 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--genesis", action="store_true", help="warga menua, melahirkan dan mewariskan")
     run.add_argument("--portraits", action="store_true", help="warga menulis jati dirinya")
     run.add_argument("--speech", choices=["murah", "mahal"], help="warga meminta barang dengan kata, berbiaya murah atau mahal")
+    run.add_argument("--daily-ae", type=int, help="jatah Æ sintetis tiap warga per hari, sisanya disimpan matahari")
     run.add_argument("--akasha", type=Path, default=Path("akasha"))
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
@@ -122,6 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("preflight", help="cek key, saldo dan harga CosmosIn tanpa biaya")
     settle = commands.add_parser("reconcile", help="cocokkan biaya nyata yang masih tertahan")
     settle.add_argument("--decision", help="id keputusan, bila request id diisi manual")
+    settle.add_argument("--not-billed", metavar="BUKTI", help="lepas dana tertahan karena provider tidak menagihnya")
     settle.add_argument("--request-id", help="request id dari Dashboard CosmosIn, menu Logs")
 
     trial = commands.add_parser("experiment", help="bandingkan strategi A, B dan C pada seed yang sama")
@@ -161,6 +173,12 @@ def build_parser() -> argparse.ArgumentParser:
     branch = command("fork", "cabangkan dunia dari akhir satu hari lalu jalankan ulang sisanya")
     branch.add_argument("--day", type=int, required=True, help="cabang dimulai setelah hari ini selesai")
     branch.add_argument("--set", action="append", default=[], metavar="ATURAN=NILAI", help="misalnya senate.quorum_percent=30")
+    branch.add_argument(
+        "--shock", action="append", default=[], metavar="JENIS:HARI[:LAMA[:PERSEN]]",
+        help="krisis_energi, hening, matahari_padam atau lupa, misalnya hening:31:30",
+    )
+    branch.add_argument("--author", default="pemilik", help="pembuat intervensi, dicatat di sejarah")
+    branch.add_argument("--stop-below", type=int, help="hentikan intervensi bila layanan di bawah persen ini tiga hari")
     branch.add_argument("--mode", choices=["fixture", "live"], default="fixture", help="live memakai jatah baru dan bisa ditagih")
     branch.add_argument("--until", type=int)
     versus = command("compare", "bandingkan dua dunia yang punya titik cabang sama")
@@ -180,6 +198,20 @@ def build_parser() -> argparse.ArgumentParser:
     meeting = commands.add_parser("contact", help="bandingkan dua kota sebelum dan sesudah kontak, dengan kontrol")
     meeting.add_argument("--seeds", default="42,43,44,45,46")
     meeting.add_argument("--root", type=Path, default=Path("experiments"))
+    dark = commands.add_parser("endurance", help="uji kota saat energi dipotong, dijeda atau padam")
+    dark.add_argument("--seeds", default="42,43,44,45,46")
+    dark.add_argument("--root", type=Path, default=Path("experiments"))
+    load = commands.add_parser("load-test", help="ukur waktu dan ukuran data untuk populasi besar, tanpa biaya")
+    load.add_argument("--sizes", default="10,100,1000")
+    load.add_argument("--days", type=int, default=25)
+    load.add_argument("--energy-ae", type=int, default=41_666)
+    load.add_argument("--grow-energy", action="store_true", help="tambah energi sebanding jumlah warga")
+    save = command("backup", "salin semua run dan ledger biaya nyata secara konsisten", needs_run=False)
+    save.add_argument("--to", type=Path, required=True)
+    load_back = command("restore-backup", "pulihkan backup ke tempat kosong, live tetap tertutup", needs_run=False)
+    load_back.add_argument("--from", dest="source", type=Path, required=True)
+    commands.add_parser("check", help="periksa ledger dan biaya tertahan sebelum mode live")
+    commands.add_parser("gateway", help="jalankan proses terpisah yang memegang key dan ledger")
     histories = commands.add_parser("timelines", help="bandingkan empat cabang dari masa lalu yang sama")
     histories.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
     histories.add_argument("--seeds", default="42,43,44,45,46")
@@ -211,7 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _run(args: argparse.Namespace) -> None:
     scenario = load_scenario(args.scenario)
-    access = live_access() if args.mode == "live" else None
+    access = engine_access(args) if args.mode == "live" else None
     if access and args.fixtures:
         raise ValueError("mode live tidak memakai respons contoh")
     names = {name.lower(): h.agent_id for h in scenario.households for name in (h.agent_id, h.name)}
@@ -239,6 +271,7 @@ def _run(args: argparse.Namespace) -> None:
         genesis=GenesisSpec() if args.genesis else None,
         portraits=args.portraits,
         speech=SpeechSpec(cost=args.speech) if args.speech else None,
+        sun=SunSpec(daily_ae=args.daily_ae, start_ae=1_000) if args.daily_ae is not None else None,
         storytelling=args.stories,
         skills=[published(args.akasha, key) for key in args.skill],
         skill_users=sorted(h.agent_id for h in scenario.households) if args.skill else [],
@@ -382,6 +415,64 @@ def _changes(pairs: list[str]) -> dict[str, Any]:
     return changes
 
 
+def _shock(text: str, author: str, stop_below: int | None) -> dict[str, Any]:
+    kind, day, days, percent, *rest = [*text.split(":"), "", "", ""][:5]
+    if not day or any(rest):
+        raise ValueError(f"--shock {text} harus berbentuk JENIS:HARI[:LAMA[:PERSEN]]")
+    return Intervention(
+        intervention_id=f"{kind}-{day}",
+        author=author,
+        kind=kind,
+        from_day=int(day),
+        days=int(days) if days else None,
+        percent=int(percent) if percent else 100,
+        stop_below_percent=stop_below,
+    ).model_dump(mode="json")
+
+
+def _gateway() -> None:
+    access = live_access()
+    if missing := access.settings.missing_for_live():
+        raise ValueError(f"mode live belum siap: {', '.join(missing)}")
+    log = open_log()
+    host = GatewayHost(access, SystemClock(), log)
+    print(f"gateway memegang key dan ledger · log {LOG} · Ctrl+C untuk berhenti", flush=True)
+    try:
+        serve(host)
+    except KeyboardInterrupt:
+        print("gateway berhenti")
+    finally:
+        host.close()
+        close_log(log)
+
+
+def _check() -> None:
+    found = readiness(LIVE_LEDGER, SystemClock())
+    print("siap live" if found["ready"] else "jalankan mode offline saja")
+    for reason in found["reasons"]:
+        print(f"  {reason}")
+
+
+def _restore_backup(args: argparse.Namespace) -> None:
+    found = restore_backup(args.source, args.runs_dir, LIVE_LEDGER, SystemClock())
+    print(f"{found['runs']} run dipulihkan")
+    if found["ledger"]:
+        print(f"ledger biaya nyata dipulihkan, {len(found['pending'])} biaya tanpa status jelas, {len(found['problems'])} masalah audit")
+        print("mode live ditutup sampai ledger dicocokkan dengan provider, lihat first-commit check")
+
+
+def _load_test(args: argparse.Namespace) -> None:
+    sizes = [int(size) for size in args.sizes.split(",")]
+    print("warga  energi Æ     detik/hari  event/hari  MB/hari  berpikir %  layanan %")
+    for size in sizes:
+        r = load_test([size], args.days, SystemClock(), args.energy_ae, args.grow_energy)[0]
+        print(
+            f"{r['agents']:>5}  {r['energy_ae']:>9}  {r['seconds_per_day']:>11}  {r['events_per_day']:>10}  "
+            f"{r['megabytes_per_day']:>7}  {r['thinkers_percent']:>10}  {r['service_percent']:>9}",
+            flush=True,
+        )
+
+
 def _announce(path: Path, engine: Engine) -> None:
     fork = engine.manifest.fork
     print(f"run {path.name}")
@@ -394,9 +485,12 @@ def _announce(path: Path, engine: Engine) -> None:
 
 def _fork(args: argparse.Namespace) -> None:
     clock = SystemClock()
-    access = live_access() if args.mode == "live" else None
+    access = engine_access(args) if args.mode == "live" else None
     origin = origin_from_run(find_run(args.runs_dir, args.run), args.day, clock)
-    path, engine = create_fork(args.runs_dir, origin, _changes(args.set), clock, access)
+    changes = _changes(args.set)
+    if args.shock:
+        changes["interventions"] = [_shock(text, args.author, args.stop_below) for text in args.shock]
+    path, engine = create_fork(args.runs_dir, origin, changes, clock, access)
     _announce(path, engine)
     _advance(path, engine, args.until)
 
@@ -516,6 +610,12 @@ def _reconcile(args: argparse.Namespace) -> None:
             held = [a for a in held if a["decision_id"] == args.decision]
             if args.request_id and len(held) != 1:
                 raise LookupError(f"{len(held)} attempt tertahan untuk {args.decision}, harus tepat satu")
+        if args.not_billed:
+            if not args.decision or len(held) != 1:
+                raise LookupError("--not-billed butuh --decision yang menunjuk tepat satu biaya tertahan")
+            ledger.release(held[0]["attempt_id"], args.not_billed)
+            print(f"{held[0]['decision_id']}  dana dilepas, bukti: {args.not_billed}")
+            return
         for a in held:
             cost = reconcile(access, ledger, a["attempt_id"], args.request_id)
             print(f"{a['decision_id']}  {'belum ditemukan, dana tetap ditahan' if cost is None else f'{cost} Æ final'}")
@@ -589,7 +689,7 @@ def _existing(args: argparse.Namespace) -> None:
     if args.command == "resume":
         store.paused = False
     store.close()
-    engine = reopen(path, clock, live_access() if live else None)
+    engine = reopen(path, clock, engine_access(args) if live else None)
     if args.command in ("resume", "run-until"):
         _advance(path, engine, getattr(args, "day", None))
     elif args.command == "step-day":
@@ -640,6 +740,22 @@ def main(argv: list[str] | None = None) -> int:
             path, _ = create_contact_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)
             run_contact(path, clock, lambda line: print(line, flush=True))
             print(f"hasil: {path / 'decision.md'}")
+        elif args.command == "endurance":
+            clock = SystemClock()
+            path, _ = create_endurance_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)
+            run_endurance(path, clock, lambda line: print(line, flush=True))
+            print(f"hasil: {path / 'decision.md'}")
+        elif args.command == "load-test":
+            _load_test(args)
+        elif args.command == "backup":
+            index = create_backup(args.to, args.runs_dir, LIVE_LEDGER, SystemClock())
+            print(f"{len(index.files)} berkas disalin ke {args.to}, .env tidak ikut")
+        elif args.command == "restore-backup":
+            _restore_backup(args)
+        elif args.command == "check":
+            _check()
+        elif args.command == "gateway":
+            _gateway()
         elif args.command == "timelines":
             clock = SystemClock()
             seeds = [int(seed) for seed in args.seeds.split(",")]

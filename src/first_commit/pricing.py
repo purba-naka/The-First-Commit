@@ -45,6 +45,12 @@ def load_catalog() -> dict[str, PriceVersion]:
     return {price.model_id: price for price in _CATALOG.validate_json(text)}
 
 
+def scaled(price: PriceVersion, percent: int) -> PriceVersion:
+    rates = ("input_per_mtok", "cached_input_per_mtok", "cache_write_per_mtok", "output_per_mtok")
+    changed = {name: getattr(price, name) * percent / 100 for name in rates}
+    return price.model_copy(update={"pricing_version": f"{price.pricing_version}-x{percent}", **changed})
+
+
 def _to_ae(tokens_cost: Decimal, fixed_usd: Decimal) -> int:
     return int((tokens_cost + fixed_usd * 1_000_000).to_integral_value(ROUND_CEILING))
 
