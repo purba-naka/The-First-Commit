@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from typing import Any
 
 from .agents import observe
 from .cortex import Cortex
+from .market import build_orders, match
 from .models import ITEMS, Event, QueueItem, Scenario, WorldState
 from .reducer import apply_in_place
 from .rng import SplitMix64
@@ -76,6 +78,19 @@ def decision(ctx: PhaseContext) -> None:
             )
 
 
+def trade(ctx: PhaseContext) -> None:
+    agents = ctx.state.agents
+    orders = build_orders(ctx.state)
+    credits = {agent_id: agent.credits for agent_id, agent in agents.items()}
+    trades = match(orders, credits, ctx.state.market_seed, ctx.item.day)
+    for done in trades:
+        ctx.emit("trade_executed", asdict(done), cause_id=agents[done.buyer].plan_event_id)
+    for order in orders:
+        ctx.emit("order_settled", asdict(order), cause_id=agents[order.agent_id].plan_event_id)
+    latest = {done.item: done.price for done in trades}
+    ctx.emit("prices_published", {"last_price": {**ctx.state.last_price, **latest}})
+
+
 def _explain_shortage(ctx: PhaseContext, agent_id: str, item: str) -> dict[str, Any]:
     plan = ctx.state.agents[agent_id].plan
     order = next((o for o in ctx.state.settled.get(agent_id, []) if o["item"] == item), None)
@@ -116,6 +131,7 @@ HANDLERS: dict[str, Callable[[PhaseContext], None]] = {
     "production": production,
     "observation": observation,
     "decision": decision,
+    "trade": trade,
     "consumption": consumption,
     "report": report,
 }

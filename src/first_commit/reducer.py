@@ -91,6 +91,32 @@ def _plan_reused(s: WorldState, e: Event) -> None:
         raise ReducerError(f"{e.event_id}: rencana {e.payload['plan_id']} tidak aktif")
 
 
+def _trade_executed(s: WorldState, e: Event) -> None:
+    p = e.payload
+    seller, buyer = s.agents[p["seller"]], s.agents[p["buyer"]]
+    cost = p["qty"] * p["price"]
+    if seller is buyer or p["qty"] < 1 or p["price"] < 1:
+        raise ReducerError(f"{e.event_id}: transaksi {p['trade_id']} tidak sah")
+    if seller.stock[p["item"]] < p["qty"] or buyer.credits < cost:
+        raise ReducerError(f"{e.event_id}: stok atau saldo tidak cukup untuk {p['trade_id']}")
+    seller.stock[p["item"]] -= p["qty"]
+    buyer.stock[p["item"]] += p["qty"]
+    buyer.credits -= cost
+    seller.credits += cost
+
+
+def _order_settled(s: WorldState, e: Event) -> None:
+    p = e.payload
+    s.settled.setdefault(p["agent_id"], []).append({**p, "event_id": e.event_id})
+    agent = s.agents[p["agent_id"]]
+    if p["side"] == "buy" and p["filled"] < p["requested"] and "trade_failed" not in agent.triggers:
+        agent.triggers.append("trade_failed")
+
+
+def _prices_published(s: WorldState, e: Event) -> None:
+    s.last_price = dict(e.payload["last_price"])
+
+
 def _consumed(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["agent_id"]]
     for item, qty in e.payload["consumed"].items():
@@ -126,6 +152,9 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "observation_frozen": _observation_frozen,
     "decision_made": _decision_made,
     "plan_reused": _plan_reused,
+    "trade_executed": _trade_executed,
+    "order_settled": _order_settled,
+    "prices_published": _prices_published,
     "consumed": _consumed,
     "stock_discarded": _stock_discarded,
     "item_done": _item_done,

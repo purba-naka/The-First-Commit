@@ -94,7 +94,9 @@ def test_sample_responses_cover_each_outcome():
 
 def test_plan_is_reused_until_a_trigger_fires():
     engine = make_engine()
-    engine.run_until(7)
-    kinds = [(e.day, e.kind) for e in engine.store.events() if e.payload.get("agent_id", e.payload.get("actor_id")) == "h06"]
-    assert (1, "decision_made") in kinds
-    assert engine.state.agents["h06"].plan.start_day >= 1
+    engine.run_until(12)
+    events = engine.store.events()
+    decided = [(e.day, e.payload["triggers"]) for e in events if e.payload.get("actor_id") == "h06"]
+    reused = [e.day for e in events if e.kind == "plan_reused" and e.payload["agent_id"] == "h06"]
+    assert decided == [(1, ["no_plan"]), (8, ["plan_expired"]), (11, ["supply_change"])]
+    assert reused == [2, 3, 4, 5, 6, 7, 9, 10, 12]
