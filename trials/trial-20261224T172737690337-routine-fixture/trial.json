@@ -1,0 +1,22 @@
+{
+  "trial_id": "trial-20261224T172737690337-routine-fixture",
+  "created_at": "2026-12-24T17:27:37.690337+00:00",
+  "mode": "fixture",
+  "source": "experiments/exp-20261224T155245-live",
+  "category": "routine",
+  "comparator": {
+    "name": "contoh:bidder",
+    "kind": "fixture",
+    "model_id": "bidder",
+    "prompt_version": null
+  },
+  "candidate": {
+    "name": "contoh:planner",
+    "kind": "fixture",
+    "model_id": "planner",
+    "prompt_version": null
+  },
+  "pairs_per_window": 20,
+  "cap_ae": 1000000,
+  "paid_calls_allowed": false
+}

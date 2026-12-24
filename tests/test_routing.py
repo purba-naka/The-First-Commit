@@ -125,18 +125,17 @@ def test_fixture_evidence_cannot_change_live_rights():
 
 
 @pytest.mark.parametrize(
-    ("outcome", "reason", "met", "rule_met", "cause"),
+    ("outcome", "reason", "met", "cause"),
     [
-        ("refused", None, False, True, "kebijakan"),
-        ("filtered", None, False, True, "kebijakan"),
-        ("budget_denied", "saldo_run", False, True, "anggaran"),
-        ("unavailable", "timeout", False, True, "provider"),
-        ("invalid", "json_invalid", False, True, "instruksi"),
-        ("invalid", "tidak_ada_rencana_aktif", False, True, "data"),
-        ("ok", None, True, True, None),
-        ("ok", None, False, False, "lingkungan"),
-        ("ok", None, False, True, "kapabilitas"),
+        ("refused", None, False, "kebijakan"),
+        ("filtered", None, False, "kebijakan"),
+        ("budget_denied", "saldo_run", False, "anggaran"),
+        ("unavailable", "timeout", False, "provider"),
+        ("invalid", "json_invalid", False, "instruksi"),
+        ("invalid", "tidak_ada_rencana_aktif", False, "data"),
+        ("ok", None, True, None),
+        ("ok", None, False, "kapabilitas"),
     ],
 )
-def test_failures_are_sorted_by_cause(outcome, reason, met, rule_met, cause):
-    assert classify_failure({"outcome": outcome, "reason": reason}, met, rule_met) == cause
+def test_failures_are_sorted_by_cause(outcome, reason, met, cause):
+    assert classify_failure(outcome, reason, met) == cause

@@ -1,0 +1,52 @@
+{
+  "mode": "live",
+  "rights": {
+    "routine": {
+      "default": "aturan",
+      "grant": null,
+      "streak": 0,
+      "streak_for": null,
+      "streak_samples": [],
+      "cooldown": 1
+    },
+    "crisis": {
+      "default": "deepseek-v4.1-flash-1214@pasar-id-1",
+      "grant": null,
+      "streak": 0,
+      "streak_for": null,
+      "streak_samples": [],
+      "cooldown": 0
+    }
+  },
+  "restricted": false,
+  "history": [
+    {
+      "at": "2026-12-24T17:27:12.034916+00:00",
+      "trial_id": "trial-20261224T172700217442-routine-live",
+      "category": "routine",
+      "action": "jendela_dicatat",
+      "detail": "aturan 100%, deepseek-v4.1-flash-1214@pasar-id-1 100%, memenuhi syarat 1/2"
+    },
+    {
+      "at": "2026-12-24T17:27:12.034916+00:00",
+      "trial_id": "trial-20261224T172700217442-routine-live",
+      "category": "routine",
+      "action": "demosi",
+      "detail": "aturan 100%, deepseek-v4.1-flash-1214@pasar-id-1 100%, default menjadi aturan"
+    },
+    {
+      "at": "2026-12-24T17:27:24.047509+00:00",
+      "trial_id": "trial-20261224T172712452241-crisis-live",
+      "category": "crisis",
+      "action": "jendela_dicatat",
+      "detail": "aturan 75%, deepseek-v4.1-flash-1214@pasar-id-1 75%, belum memenuhi syarat"
+    },
+    {
+      "at": "2026-12-24T17:27:24.047509+00:00",
+      "trial_id": "trial-20261224T172712452241-crisis-live",
+      "category": "crisis",
+      "action": "jendela_dicatat",
+      "detail": "aturan 75%, deepseek-v4.1-flash-1214@pasar-id-1 80%, belum memenuhi syarat"
+    }
+  ]
+}

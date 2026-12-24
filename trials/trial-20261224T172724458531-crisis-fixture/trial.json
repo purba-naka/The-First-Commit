@@ -1,0 +1,22 @@
+{
+  "trial_id": "trial-20261224T172724458531-crisis-fixture",
+  "created_at": "2026-12-24T17:27:24.458531+00:00",
+  "mode": "fixture",
+  "source": "experiments/exp-20261224T155245-live",
+  "category": "crisis",
+  "comparator": {
+    "name": "contoh:baseline",
+    "kind": "fixture",
+    "model_id": "baseline",
+    "prompt_version": null
+  },
+  "candidate": {
+    "name": "contoh:bidder",
+    "kind": "fixture",
+    "model_id": "bidder",
+    "prompt_version": null
+  },
+  "pairs_per_window": 20,
+  "cap_ae": 1000000,
+  "paid_calls_allowed": false
+}

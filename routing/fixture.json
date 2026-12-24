@@ -1,0 +1,49 @@
+{
+  "mode": "fixture",
+  "rights": {
+    "crisis": {
+      "default": "contoh:baseline",
+      "grant": {
+        "candidate": "contoh:bidder",
+        "version": "contoh-premium-1+tanpa-prompt",
+        "remaining": 5
+      },
+      "streak": 0,
+      "streak_for": null,
+      "streak_samples": [],
+      "cooldown": 0
+    },
+    "routine": {
+      "default": "contoh:planner",
+      "grant": null,
+      "streak": 0,
+      "streak_for": null,
+      "streak_samples": [],
+      "cooldown": 1
+    }
+  },
+  "restricted": false,
+  "history": [
+    {
+      "at": "2026-12-24T17:27:37.266086+00:00",
+      "trial_id": "trial-20261224T172724458531-crisis-fixture",
+      "category": "crisis",
+      "action": "promosi",
+      "detail": "contoh:bidder boleh dipakai 5 keputusan, unggul 20 dan 20 poin"
+    },
+    {
+      "at": "2026-12-24T17:27:50.920131+00:00",
+      "trial_id": "trial-20261224T172737690337-routine-fixture",
+      "category": "routine",
+      "action": "jendela_dicatat",
+      "detail": "contoh:planner 100%, contoh:bidder 100%, memenuhi syarat 1/2"
+    },
+    {
+      "at": "2026-12-24T17:27:50.920131+00:00",
+      "trial_id": "trial-20261224T172737690337-routine-fixture",
+      "category": "routine",
+      "action": "demosi",
+      "detail": "contoh:planner 100%, contoh:bidder 100%, default menjadi contoh:planner"
+    }
+  ]
+}

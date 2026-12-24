@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from .aether import Ledger
 from .agents import category_of
@@ -15,7 +15,7 @@ MAX_LAG_PERCENT = 2
 WINDOWS_TO_DEMOTE = 2
 GRANT_USES = 5
 
-FailureCause = Literal["kebijakan", "anggaran", "provider", "instruksi", "data", "lingkungan", "kapabilitas"]
+FailureCause = Literal["kebijakan", "anggaran", "provider", "instruksi", "data", "kapabilitas"]
 
 
 class Evidence(Strict):
@@ -77,8 +77,7 @@ class RoutingState(Strict):
     history: list[Change] = []
 
 
-def classify_failure(decision: dict[str, Any], met_benchmark: bool, rule_met_benchmark: bool) -> FailureCause | None:
-    outcome, reason = decision["outcome"], decision["reason"] or ""
+def classify_failure(outcome: str, reason: str | None, met_benchmark: bool) -> FailureCause | None:
     if outcome in ("refused", "filtered", "local_block"):
         return "kebijakan"
     if outcome == "budget_denied":
@@ -87,9 +86,7 @@ def classify_failure(decision: dict[str, Any], met_benchmark: bool, rule_met_ben
         return "provider"
     if outcome == "invalid":
         return "data" if reason == "tidak_ada_rencana_aktif" else "instruksi"
-    if met_benchmark:
-        return None
-    return "kapabilitas" if rule_met_benchmark else "lingkungan"
+    return None if met_benchmark else "kapabilitas"
 
 
 def _right(state: RoutingState, evidence: Evidence) -> Right:

@@ -251,7 +251,6 @@ def _pair(desk: _Desk, runs: Path, sample: Sample, window: int) -> dict[str, Any
     try:
         obs = state_at_decision(store, sample.day).observations[sample.agent_id]
         target = benchmark(store, sample, obs)
-        rule = rollout(store, sample, decision_id_for(obs), None)
         answers, scores, dropped = [], [], None
         for side in (design.comparator, design.candidate):
             if dropped:
@@ -265,11 +264,7 @@ def _pair(desk: _Desk, runs: Path, sample: Sample, window: int) -> dict[str, Any
             if not answer.valid:
                 dropped = answer.outcome
         causes = [
-            classify_failure(
-                {"outcome": a.outcome, "reason": a.reason}, bool(s and s.days_met >= target), rule.days_met >= target
-            )
-            if a
-            else None
+            classify_failure(a.outcome, a.reason, bool(s and s.days_met >= target)) if a and a.result else None
             for a, s in zip(answers, scores, strict=True)
         ]
         return {
@@ -433,8 +428,12 @@ def render_card(
             f"| {e.window} | {e.complete} | {e.comparator_percent:.0f}% | {e.candidate_percent:.0f}% | "
             f"{e.gain:+.0f} poin | {dropped} |"
         )
-    causes = Counter(r["candidate_cause"] for r in rows if r["candidate_cause"])
-    lines += ["", f"**Penyebab kandidat gagal** — {', '.join(f'{k} {v}' for k, v in causes.most_common()) or 'tidak ada'}."]
+    lines.append("")
+    for prefix, side in (("comparator", design.comparator), ("candidate", design.candidate)):
+        causes = Counter(r[f"{prefix}_cause"] for r in rows if r[f"{prefix}_cause"])
+        if side.kind != "rule":
+            listed = ", ".join(f"{k} {v}" for k, v in causes.most_common()) or "tidak ada"
+            lines.append(f"**Penyebab gagal {side.name}** — {listed}.")
     lines += ["", "**Jejak hak**", ""]
     lines += [f"- {c.action}: {c.detail}" for c in state.history if c.trial_id == design.trial_id]
     lines += ["", "Ambang ini adalah aturan operasional pilot, bukan klaim statistik.", ""]
