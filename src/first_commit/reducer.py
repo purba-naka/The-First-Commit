@@ -20,6 +20,7 @@ from .akasha import grant_license, store_memory
 from .genesis import apply_archive, apply_birth, apply_portrait, founder_age, founder_traits
 from .senate import CIVIC_EVENTS, apply_civic, energy_shares
 from .rng import SplitMix64
+from .speech import SPEECH_EVENTS, apply_speech
 
 
 class ReducerError(Exception):
@@ -269,6 +270,13 @@ def _civic(s: WorldState, e: Event) -> None:
         raise ReducerError(f"{e.event_id}: {error}") from None
 
 
+def _speech(s: WorldState, e: Event) -> None:
+    try:
+        apply_speech(s, e.payload, e.day, e.event_id, e.kind)
+    except (KeyError, ValueError) as error:
+        raise ReducerError(f"{e.event_id}: {error}") from None
+
+
 def _portrait_written(s: WorldState, e: Event) -> None:
     apply_portrait(s, e.payload, e.day)
 
@@ -317,6 +325,7 @@ def _day_closed(s: WorldState, e: Event) -> None:
     s.observations = {}
     s.settled = {}
     s.met_today = {}
+    s.requests = []
     if e.day < s.horizon:
         s.queue = sorted(s.queue + day_schedule(e.day + 1), key=lambda q: q.key)
 
@@ -336,6 +345,7 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "skill_licensed": _skill_licensed,
     "skill_disabled": _skill_disabled,
     **dict.fromkeys(CIVIC_EVENTS, _civic),
+    **dict.fromkeys(SPEECH_EVENTS, _speech),
     "agent_born": _guarded(apply_birth),
     "agent_archived": _guarded(apply_archive),
     "agent_slept": _agent_slept,

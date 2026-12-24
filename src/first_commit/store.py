@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .clock import Clock, SystemClock
-from .models import CLOSING_OUTCOMES, Event, ProviderResult, RunManifest, Source, WorldState
+from .models import CLOSING_OUTCOMES, Event, Letter, ProviderResult, RunManifest, Source, WorldState
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE TABLE IF NOT EXISTS checkpoints (day INTEGER PRIMARY KEY, log_seq INTEGER NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS journal (decision_id TEXT PRIMARY KEY, source TEXT NOT NULL, result TEXT);
+CREATE TABLE IF NOT EXISTS inbox (message_id TEXT PRIMARY KEY, day INTEGER NOT NULL, body TEXT NOT NULL);
 """
 
 
@@ -148,6 +149,27 @@ class RunStore:
         if row is None:
             return None
         return row[0], ProviderResult.model_validate_json(row[1]) if row[1] else None
+
+    def deliver(self, letter: Letter, day: int) -> bool:
+        with self._transaction():
+            row = self._db.execute("SELECT body FROM inbox WHERE message_id = ?", (letter.message_id,)).fetchone()
+            if row:
+                if Letter.model_validate_json(row[0]) != letter:
+                    raise EventConflict(f"{letter.message_id} sudah diterima dengan isi berbeda")
+                return False
+            last = self._db.execute("SELECT body FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+            if last and Event.model_validate_json(last[0]).day >= day:
+                raise EventConflict(f"hari {day} sudah berjalan, {letter.message_id} tidak bisa disisipkan")
+            self._db.execute("INSERT INTO inbox VALUES (?, ?, ?)", (letter.message_id, day, letter.model_dump_json()))
+            return True
+
+    def inbox(self) -> list[tuple[int, Letter]]:
+        rows = self._db.execute("SELECT day, body FROM inbox ORDER BY day, rowid")
+        return [(day, Letter.model_validate_json(body)) for day, body in rows]
+
+    def letters(self, day: int) -> list[Letter]:
+        rows = self._db.execute("SELECT body FROM inbox WHERE day = ? ORDER BY rowid", (day,))
+        return [Letter.model_validate_json(body) for (body,) in rows]
 
     def events(self, after: int = 0) -> list[Event]:
         rows = self._db.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq", (after,))

@@ -16,6 +16,7 @@ from .providers.fixture import (
     PREMIUM_FIXTURE_PRICE,
     CivicTransport,
     FixtureTransport,
+    LanguageTransport,
     PolicyTransport,
     PortraitTransport,
 )
@@ -35,6 +36,7 @@ class Engine:
         provider: Provider | None = None,
         portraits: Provider | None = None,
         civics: Provider | None = None,
+        voices: Provider | None = None,
     ):
         self.store = store
         self.clock = clock or SystemClock()
@@ -55,6 +57,9 @@ class Engine:
                 portraits = Gateway(writer, self.ledger, self.manifest, label="jati")
             if config.senate:
                 civics = Gateway(CivicTransport(), self.ledger, self.manifest, label="suara")
+            if config.speech:
+                speaker = LanguageTransport(config.seed, config.speech.cost)
+                voices = Gateway(speaker, self.ledger, self.manifest, label="kata")
             for consultant, spec in config.consultants.items():
                 price = PREMIUM_FIXTURE_PRICE if spec.premium else FIXTURE_PRICE
                 advice = PolicyTransport(POLICIES[spec.policy], price)
@@ -67,6 +72,8 @@ class Engine:
             self.cortex.portraits = Cortex(policy, POLICIES[policy], portraits, store)
         if civics:
             self.cortex.civics = Cortex(policy, POLICIES[policy], civics, store)
+        if voices:
+            self.cortex.voices = Cortex(policy, POLICIES[policy], voices, store)
         self.state = state or self._recover()
         self._sync_energy(store.events() if (config.genesis or config.senate) and self.ledger else [])
 

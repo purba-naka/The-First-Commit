@@ -21,7 +21,16 @@ from .sanitize import PRIVATE_MEMORIES, sanitize_manifest, state_digest
 from .senate import energy_shares
 from .store import RunStore
 
-CHANGEABLE = ("days", "policy", "strategy", "senate.mode", "senate.quorum_percent", "senate.dues_percent")
+CHANGEABLE = (
+    "days",
+    "policy",
+    "strategy",
+    "senate.mode",
+    "senate.quorum_percent",
+    "senate.dues_percent",
+    "speech.cost",
+    "speech.contact",
+)
 OFFLINE = {
     "mode": "fixture",
     "model_id": None,

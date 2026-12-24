@@ -12,15 +12,17 @@ from pydantic import ValidationError
 from . import __version__
 from .aether import Ledger, LedgerError
 from .assembly import create_assembly_design, laws_of, run_assembly
+from .channel import Channel, run_pair
 from .chronicle import check_link, read_archive, worlds, write_chronicle
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
+from .contact import create_contact_design, run_contact
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
-from .models import GenesisSpec, RunConfig, TokenLimits
+from .models import GenesisSpec, RunConfig, SpeechSpec, TokenLimits
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
@@ -80,7 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = command("run", "buat dunia baru dan jalankan", needs_run=False)
     run.add_argument("--scenario", default="pasar_fajar")
     run.add_argument("--mode", choices=["fixture", "live"], default="fixture")
-    run.add_argument("--policy", choices=["baseline", "hoarder", "instinct"], default="baseline")
+    run.add_argument("--policy", choices=["baseline", "hoarder", "instinct", "idle"], default="baseline")
     run.add_argument("--fixtures", help="nama berkas respons contoh")
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--days", type=int, help="panjang dunia, bawaan dari skenario")
@@ -94,6 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--stories", action="store_true", help="warga saling meneruskan cerita")
     run.add_argument("--genesis", action="store_true", help="warga menua, melahirkan dan mewariskan")
     run.add_argument("--portraits", action="store_true", help="warga menulis jati dirinya")
+    run.add_argument("--speech", choices=["murah", "mahal"], help="warga meminta barang dengan kata, berbiaya murah atau mahal")
     run.add_argument("--akasha", type=Path, default=Path("akasha"))
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
@@ -171,6 +174,12 @@ def build_parser() -> argparse.ArgumentParser:
     recover.add_argument("--world", required=True)
     recover.add_argument("--day", type=int, required=True)
     recover.add_argument("--until", type=int)
+    mail = command("pair", "jalankan dua dunia sambil bertukar surat")
+    mail.add_argument("--with", dest="other", required=True, help="run kedua")
+    mail.add_argument("--day", type=int, help="berhenti setelah hari ini")
+    meeting = commands.add_parser("contact", help="bandingkan dua kota sebelum dan sesudah kontak, dengan kontrol")
+    meeting.add_argument("--seeds", default="42,43,44,45,46")
+    meeting.add_argument("--root", type=Path, default=Path("experiments"))
     histories = commands.add_parser("timelines", help="bandingkan empat cabang dari masa lalu yang sama")
     histories.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
     histories.add_argument("--seeds", default="42,43,44,45,46")
@@ -229,6 +238,7 @@ def _run(args: argparse.Namespace) -> None:
         memory=args.memory,
         genesis=GenesisSpec() if args.genesis else None,
         portraits=args.portraits,
+        speech=SpeechSpec(cost=args.speech) if args.speech else None,
         storytelling=args.stories,
         skills=[published(args.akasha, key) for key in args.skill],
         skill_users=sorted(h.agent_id for h in scenario.households) if args.skill else [],
@@ -396,6 +406,26 @@ def _restore(args: argparse.Namespace) -> None:
     path, engine = create_fork(args.runs_dir, origin_from_archive(archive, args.day), {}, SystemClock())
     _announce(path, engine)
     _advance(path, engine, args.until)
+
+
+def _pair(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    paths = [find_run(args.runs_dir, name) for name in (args.run, args.other)]
+    channel = Channel(args.runs_dir / f"kanal-{'--'.join(sorted(p.name for p in paths))}.sqlite")
+    engines: list[Engine] = []
+    try:
+        for path in paths:
+            engines.append(reopen(path, clock))
+        run_pair(*engines, channel, args.day)
+        for row in channel.letters():
+            when = f"hari {row['delivered_day']}" if row["delivered_day"] else row["reason"] or "menunggu"
+            print(f"{row['message_id']}  {row['status']}  {when}")
+        for path, engine in zip(paths, engines):
+            print(f"{path.name}: hari {engine.state.day}, skor {engine.state.score}")
+    finally:
+        channel.close()
+        for engine in engines:
+            engine.close()
 
 
 def _chronicle(args: argparse.Namespace) -> None:
@@ -603,6 +633,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "compare":
             paths = [find_run(args.runs_dir, name) for name in (args.run, args.other)]
             print(render_comparison(compare_worlds(*paths, SystemClock())))
+        elif args.command == "pair":
+            _pair(args)
+        elif args.command == "contact":
+            clock = SystemClock()
+            path, _ = create_contact_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)
+            run_contact(path, clock, lambda line: print(line, flush=True))
+            print(f"hasil: {path / 'decision.md'}")
         elif args.command == "timelines":
             clock = SystemClock()
             seeds = [int(seed) for seed in args.seeds.split(",")]

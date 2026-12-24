@@ -6,6 +6,7 @@ from typing import Any
 
 from .models import CLOSED_IN_PARENT, ITEMS, Event, Household, RunManifest, WorldState
 
+ASIDE_ANSWERS = ("portrait_written", "civic_answer", "words_spoken", "words_heard", "letter_sent", "letter_read")
 ITEM_TEXT = {"food": "pangan", "water": "air"}
 REASON_TEXT = {
     "no_offer": "tidak ada penawaran tersisa",
@@ -193,7 +194,7 @@ def build_report(manifest: RunManifest, events: list[Event], opening: WorldState
                 if first < f.day <= reached and (f.agent_id, f.day) not in asked
             ],
             "cost_ae": sum(d["cost_ae"] for d in decisions)
-            + sum(e.payload["cost_ae"] for kind in ("portrait_written", "civic_answer") for e in by_kind[kind]),
+            + sum(e.payload["cost_ae"] for kind in ASIDE_ANSWERS for e in by_kind[kind]),
             "held_ae": sum(a["reserved_ae"] for a in attempts if a["billing_status"] == "unknown"),
             "cost_kind": "uang nyata" if manifest.config.mode == "live" else "sintetis, tanpa uang nyata",
         },

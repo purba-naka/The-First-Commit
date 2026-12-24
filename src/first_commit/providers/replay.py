@@ -4,6 +4,11 @@ from ..models import Observation, ProviderResult, Source
 from ..store import RunStore
 
 
+ANSWERS = frozenset(
+    {"decision_made", "portrait_written", "civic_answer", "words_spoken", "words_heard", "letter_sent", "letter_read"}
+)
+
+
 class MissingDecisionTrace(LookupError):
     def __init__(self, decision_id: str):
         super().__init__(f"jejak keputusan {decision_id} hilang dari rekaman")
@@ -18,7 +23,7 @@ class ReplayProvider:
         self._sources = {
             e.payload["decision_id"]: e.payload["source"]
             for e in recording.events()
-            if e.kind in ("decision_made", "portrait_written", "civic_answer")
+            if e.kind in ANSWERS
         }
 
     def handles(self, decision_id: str, obs: Observation) -> bool:

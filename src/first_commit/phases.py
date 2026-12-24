@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from . import akasha, contracts, genesis, senate
+from . import akasha, contracts, genesis, senate, speech
 from .agents import category_of, observe
 from .cortex import Cortex
 from .market import build_orders, match
@@ -65,6 +65,7 @@ def supply(ctx: PhaseContext) -> None:
     akasha.offer_licenses(ctx)
     genesis.daily(ctx)
     senate.enact_due(ctx)
+    speech.receive_letters(ctx)
 
 
 def production(ctx: PhaseContext) -> None:
@@ -106,6 +107,7 @@ def _asleep(ctx: PhaseContext, agent_id: str) -> bool:
 def decision(ctx: PhaseContext) -> None:
     genesis.write_portraits(ctx)
     senate.civic_round(ctx)
+    speech.talk(ctx)
     observations = ctx.state.observations
     agents = ctx.state.agents
     queue = sorted(
@@ -141,6 +143,8 @@ def trade(ctx: PhaseContext) -> None:
     trades = match(orders, credits, ctx.state.market_seed, ctx.item.day)
     for done in trades:
         ctx.emit("trade_executed", asdict(done), cause_id=agents[done.buyer].plan_event_id)
+    for done, heard in speech.fulfil(ctx):
+        ctx.emit("trade_executed", asdict(done), cause_id=heard)
     for order in orders:
         ctx.emit("order_settled", asdict(order), cause_id=agents[order.agent_id].plan_event_id)
     latest = {done.item: done.price for done in trades}

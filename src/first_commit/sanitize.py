@@ -38,6 +38,14 @@ def _answer(p: dict[str, Any], live: bool) -> dict[str, Any]:
     return {**p, "cost_ae": 0} if live else p
 
 
+def _unheard(p: dict[str, Any], live: bool) -> dict[str, Any]:
+    return {**_answer(p, live), "text": PRIVATE_TEXT if p["text"] else None}
+
+
+def _letter(p: dict[str, Any], live: bool) -> dict[str, Any]:
+    return {**p, "letter": {**p["letter"], "text": PRIVATE_TEXT}}
+
+
 def _attempt(p: dict[str, Any], live: bool) -> dict[str, Any]:
     p = {k: v for k, v in p.items() if k != "attempt_id"}
     return {**p, "billing_status": "private", "reserved_ae": 0, "cost_ae": 0} if live else p
@@ -74,6 +82,11 @@ def _farewell(p: dict[str, Any], live: bool) -> dict[str, Any]:
 SANITIZERS: dict[str, Callable[[dict[str, Any], bool], dict[str, Any]]] = {
     "decision_made": _answer,
     "civic_answer": _answer,
+    "words_spoken": _unheard,
+    "words_heard": _answer,
+    "letter_sent": _unheard,
+    "letter_received": _letter,
+    "letter_read": _answer,
     "attempt_recorded": _attempt,
     "portrait_written": _portrait,
     "observation_frozen": _observation,
@@ -103,6 +116,7 @@ SANITIZERS: dict[str, Callable[[dict[str, Any], bool], dict[str, Any]]] = {
             "vote_closed",
             "proposal_returned",
             "law_enacted",
+            "letter_refused",
             "agent_slept",
             "agent_woke",
             "status_changed",
@@ -148,7 +162,7 @@ def sanitize_manifest(manifest: RunManifest) -> RunManifest:
 
 
 def state_text(state: WorldState) -> str:
-    return json.dumps(state.model_dump(mode="json"), ensure_ascii=False, indent=1) + "\n"
+    return json.dumps(state.recorded(), ensure_ascii=False, indent=1) + "\n"
 
 
 def digest(text: str) -> str:

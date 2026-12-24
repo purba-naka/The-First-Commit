@@ -144,10 +144,11 @@ class Observation(Strict):
     traits: dict[str, int] = {}
     portrait: str | None = None
     civic: dict[str, Any] = {}
+    speech: dict[str, Any] = {}
 
     @property
     def unused(self) -> set[str]:
-        return {name for name in ("memories", "traits", "portrait", "civic") if not getattr(self, name)}
+        return {name for name in ("memories", "traits", "portrait", "civic", "speech") if not getattr(self, name)}
 
     def recorded(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude=self.unused)
@@ -331,6 +332,47 @@ class SenateSpec(Strict):
     unequal_start: bool = True
 
 
+class SpeechSpec(Strict):
+    cost: Literal["murah", "mahal"] = "murah"
+    interval_days: int = Field(default=3, ge=1)
+    contact: Literal["tutup", "pembuka", "penjawab"] = "tutup"
+    contact_days: int = Field(default=7, ge=1)
+
+
+class Meaning(Strict):
+    act: Literal["minta", "kabar"]
+    item: Item
+    qty: int = Field(ge=1, le=7)
+
+
+class Phrase(Strict):
+    day: int
+    text: str
+    meaning: Meaning
+    understood: bool
+    origin: Literal["sini", "luar"]
+    known_by: list[str]
+
+
+class Request(Strict):
+    buyer: str
+    seller: str
+    wanted: Meaning
+    heard: Meaning
+    event_id: str
+
+
+class Letter(Strict):
+    message_id: str = Field(max_length=80)
+    sender: str
+    recipient: str
+    sequence: int = Field(ge=1)
+    sent_day: int = Field(ge=1)
+    protocol: Literal["teks-1"]
+    text: str = Field(min_length=1, max_length=80)
+    origin: str
+
+
 class Constitution(Strict):
     version: int
     quorum_percent: int
@@ -417,7 +459,7 @@ class RouteGrant(Strict):
 class RunConfig(Strict):
     seed: int = 42
     mode: Literal["fixture", "live"] = "fixture"
-    policy: Literal["baseline", "hoarder", "instinct"] = "baseline"
+    policy: Literal["baseline", "hoarder", "instinct", "idle"] = "baseline"
     strategy: Strategy | None = None
     fixture_policy: Literal["planner"] | None = None
     days: int = Field(default=30, ge=1)
@@ -439,6 +481,7 @@ class RunConfig(Strict):
     genesis: GenesisSpec | None = None
     portraits: bool = False
     senate: SenateSpec | None = None
+    speech: SpeechSpec | None = None
 
 
 class ForkOrigin(Strict):
@@ -546,3 +589,12 @@ class WorldState(Strict):
     archive: dict[str, AgentState] = {}
     groups: dict[str, Group] = {}
     score: int = 0
+    phrases: list[Phrase] = []
+    requests: list[Request] = []
+    inbox: list[Letter] = []
+    letters_from: dict[str, int] = {}
+    letters_sent: int = 0
+
+    def recorded(self) -> dict[str, Any]:
+        later = ("phrases", "requests", "inbox", "letters_from", "letters_sent")
+        return self.model_dump(mode="json", exclude={name for name in later if not getattr(self, name)})

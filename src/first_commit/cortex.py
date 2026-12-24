@@ -39,6 +39,7 @@ class Cortex:
         self.advisors: dict[str, Cortex] = {}
         self.portraits: Cortex | None = None
         self.civics: Cortex | None = None
+        self.voices: Cortex | None = None
 
     def ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)

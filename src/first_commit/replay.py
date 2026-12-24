@@ -33,12 +33,16 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     scratch = RunStore(":memory:")
     try:
         scratch.initialize(manifest, start)
+        for day, letter in source.inbox():
+            if day > start.day:
+                scratch.deliver(letter, day)
         engine = Engine(
             scratch,
             state=start,
             provider=ReplayProvider(source),
             portraits=ReplayPortraits(source),
             civics=ReplayPortraits(source),
+            voices=ReplayPortraits(source),
         )
         position = start.log_seq
         last = recorded[-1].seq if recorded else position

@@ -5,6 +5,8 @@ from datetime import date
 from decimal import Decimal
 
 from ..agents import Policy
+from ..akasha import token_count
+from ..dialect import speak, understand
 from ..models import FixtureResponse, Observation, TokenLimits, Usage
 from ..pricing import PriceVersion
 from ..rng import SplitMix64
@@ -142,6 +144,48 @@ class CivicTransport:
             usage=Usage(input_tokens=200, output_tokens=20),
             bill_id=f"contoh-{attempt_id}",
         )
+
+
+WORD_LIMITS = TokenLimits(max_input_tokens=27, max_output_tokens=27)
+WORD_PRICES = {
+    "murah": FIXTURE_PRICE.model_copy(update={"pricing_version": "contoh-kata-murah-1"}),
+    "mahal": FIXTURE_PRICE.model_copy(
+        update={
+            "pricing_version": "contoh-kata-mahal-1",
+            "input_per_mtok": Decimal("2.00"),
+            "cache_write_per_mtok": Decimal("2.00"),
+            "output_per_mtok": Decimal("32.00"),
+        }
+    ),
+}
+
+
+class LanguageTransport:
+    source = "fixture"
+
+    def __init__(self, seed: int, cost: str):
+        self._seed = seed
+        self.price = WORD_PRICES[cost]
+
+    def limits(self, obs: Observation) -> TokenLimits:
+        return WORD_LIMITS
+
+    def handles(self, obs: Observation) -> bool:
+        return True
+
+    def blocks(self, obs: Observation) -> bool:
+        return False
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply:
+        context = obs.speech
+        stage = f"{context['stage']}:{context.get('retry', False)}:{context.get('text', '')}"
+        rng = SplitMix64.from_seed(self._seed, f"words:{obs.agent_id}:{obs.day}:{stage}")
+        if context["stage"] == "speak":
+            text = speak(context, rng)
+            answer, usage = {"ucapan": text}, Usage(output_tokens=token_count(text))
+        else:
+            answer, usage = {"arti": understand(context, rng)}, Usage(input_tokens=token_count(context["text"]))
+        return Reply(outcome="ok", decision=json.dumps(answer), usage=usage, bill_id=f"contoh-{attempt_id}")
 
 
 class PolicyTransport:

@@ -4,7 +4,7 @@ from collections import defaultdict
 
 from .assembly import RULE_TEXT
 from .models import CLOSING_OUTCOMES, Event, RunManifest, Strict, WorldState
-from .report import ITEM_TEXT, people
+from .report import ASIDE_ANSWERS, ITEM_TEXT, people
 
 
 class ClaimRejected(ValueError):
@@ -53,6 +53,7 @@ def narrate(manifest: RunManifest, events: list[Event], opening: WorldState) -> 
     names |= {a.agent_id: a.name for a in opening.archive.values()}
     folk: dict[int, int] = defaultdict(int)
     claims, lost, licensed, closed = [], defaultdict(list), defaultdict(list), defaultdict(list)
+    strangers: set[str] = set()
     if manifest.fork and manifest.fork.fork_event_id:
         verb = "dipulihkan" if manifest.fork.kind == "restore" else "bercabang"
         text = f"Dunia ini {verb} dari {manifest.parent_id} pada akhir hari {manifest.fork.fork_day}."
@@ -87,7 +88,10 @@ def narrate(manifest: RunManifest, events: list[Event], opening: WorldState) -> 
             licensed[e.day].append(e)
         elif e.kind == "skill_disabled":
             tell(e, f"aturan bersama {p['skill']} dinonaktifkan.")
-        elif e.kind in ("decision_made", "civic_answer", "portrait_written") and p["outcome"] in CLOSING_OUTCOMES:
+        elif e.kind == "letter_received" and p["letter"]["sender"] not in strangers:
+            strangers.add(p["letter"]["sender"])
+            tell(e, f"surat pertama dari {p['letter']['sender']} tiba.")
+        elif e.kind in ("decision_made", *ASIDE_ANSWERS) and p["outcome"] in CLOSING_OUTCOMES:
             closed[e.day].append(e)
     grouped = [
         (lost, "{n} usulan kalah dalam pemungutan suara."),
