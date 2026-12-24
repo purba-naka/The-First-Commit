@@ -29,6 +29,10 @@ Sebagai pembanding, kebijakan penimbun buatan tangan memperoleh 295–299 pada `
 2. Pakai jadwal C bila LLM dipanggil. Bertanya tiap hari menggandakan biaya tanpa manfaat yang konsisten.
 3. Jangan membeli model premium untuk masalah ini dulu. Penyebab yang paling mungkin adalah instruksi, bukan kemampuan model. Uji prompt tanpa angka contoh lebih dahulu.
 
+## Koreksi setelah uji lanjutan
+
+Dugaan bahwa angka contoh adalah penyebab utama ternyata lemah. Prompt `pasar-id-2` tanpa angka contoh memang mengubah gaya jawaban. Masa berlaku 5 hari tidak lagi dipilih, dan tawaran beli lebih beragam. Namun keberhasilan pada 40 situasi krisis hanya naik dari 78% menjadi 80%. Rinciannya ada di [catatan fase 05](../../phases/05-routing.md).
+
 ## Keterandalan data
 
 - Biaya di ledger 91.796 Æ, sama persis dengan penurunan saldo CosmosIn $0,091796.

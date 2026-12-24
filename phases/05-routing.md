@@ -34,7 +34,9 @@ Buat kartu kinerja per kategori, model, versi, biaya per sukses dan jumlah sampe
 
 ## Catatan pelaksanaan
 
-- **Status** — Mesin uji dan aturan hak lulus uji offline. Model premium belum pernah dipanggil. Uji berbayar menunggu persetujuan pemilik.
+- **Status** — Mesin uji dan aturan hak lulus uji offline. Dua uji berbayar pada tugas krisis selesai 24 Desember 2026, masing-masing 40 pasang. Total 24.572 Æ, sama persis dengan penurunan saldo.
+- **Hasil berbayar** — Dibanding model murah dengan prompt lama (78%), prompt baru mencapai 80% dan `deepseek-v4-pro` 82%. Keduanya di bawah target 90%, jadi hak tidak berubah. Biaya `deepseek-v4-pro` 577 Æ per keputusan, sekitar 19 kali model murah.
+- **Pola kegagalan** — Enam dari tujuh kegagalan `deepseek-v4-pro` terjadi saat model memilih `keep_plan` dan mempertahankan tawaran lama. Dari 22 rencana barunya, hanya satu yang gagal. Dugaan berikutnya adalah ajakan mempertahankan rencana setelah gagal membeli, bukan tingkat model.
 - **Standar minimum** — Keputusan berhasil bila rumah tangga terpenuhi minimal sebanyak kebijakan tanpa LLM terbaik pada situasi yang sama selama tujuh hari. Target mutlak tidak dipakai karena saat krisis kebijakan yang menawar tiga kali harga pun hanya memenuhi 75% kasus. Airnya tidak dijual.
 - **Hak pertama dari bukti nyata** — Tugas rutin memakai aturan tetap. Aturan setara dengan `deepseek-v4.1-flash-1214` pada dua jendela berisi 20 pasang, tanpa biaya baru karena memakai keputusan yang sudah terekam. Tugas krisis tetap memakai model itu, 78% berbanding 75%. Hak yang berlaku ada di `routing/live.json`.
 - **Ruang perbaikan** — Uji berbayar dibatalkan sebelum panggilan pertama bila pembanding sudah terlalu dekat dengan patokan. Tugas rutin tidak lolos syarat ini. Tugas krisis masih punya ruang sekitar 20 poin.
