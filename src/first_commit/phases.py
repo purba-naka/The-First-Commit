@@ -57,7 +57,7 @@ def production(ctx: PhaseContext) -> None:
 
 
 def observation(ctx: PhaseContext) -> None:
-    for obs in [observe(ctx.state, agent_id) for agent_id in sorted(ctx.state.agents)]:
+    for obs in [observe(ctx.state, agent_id, ctx.cortex.strategy) for agent_id in sorted(ctx.state.agents)]:
         ctx.emit("observation_frozen", obs.model_dump(mode="json"))
 
 

@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .models import ACTION, BuyOrder, KeepPlan, Observation, SellOrder, SetPlan, Trigger, WorldState
+from .models import ACTION, BuyOrder, KeepPlan, Observation, SellOrder, SetPlan, Strategy, Trigger, WorldState
 
 Policy = Callable[[Observation], SetPlan]
 
@@ -14,17 +14,19 @@ class InvalidAction(ValueError):
     pass
 
 
-def pending_triggers(state: WorldState, agent_id: str) -> list[Trigger]:
+def pending_triggers(state: WorldState, agent_id: str, strategy: Strategy | None = None) -> list[Trigger]:
     agent = state.agents[agent_id]
     if agent.plan is None:
         return ["no_plan"]
-    triggers: list[Trigger] = [t for t in agent.triggers if t in agent.plan.review_on]
+    triggers: list[Trigger] = [t for t in agent.triggers if strategy or t in agent.plan.review_on]
     if not agent.plan.active(state.day):
         triggers.insert(0, "plan_expired")
+    if strategy == "daily":
+        triggers.append("daily")
     return triggers
 
 
-def observe(state: WorldState, agent_id: str) -> Observation:
+def observe(state: WorldState, agent_id: str, strategy: Strategy | None = None) -> Observation:
     agent = state.agents[agent_id]
     return Observation(
         observation_id=f"{agent_id}-o{state.day:04d}",
@@ -36,7 +38,7 @@ def observe(state: WorldState, agent_id: str) -> Observation:
         last_price=dict(state.last_price),
         announcements=list(state.announcements),
         plan=agent.plan,
-        triggers=pending_triggers(state, agent_id),
+        triggers=pending_triggers(state, agent_id, strategy),
     )
 
 
@@ -71,7 +73,17 @@ def hoarder(obs: Observation) -> SetPlan:
     )
 
 
-POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder}
+def planner(obs: Observation) -> SetPlan:
+    wanted_item = other_item(obs.produces)
+    return SetPlan(
+        sell=SellOrder(item=obs.produces, qty_per_day=2, price=1, keep=1),
+        buy=BuyOrder(item=wanted_item, qty_per_day=2 if obs.stock[wanted_item] < HOARD_TARGET else 1, price=1),
+        valid_days=7,
+        review_on=["supply_change", "trade_failed"],
+    )
+
+
+POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder, "planner": planner}
 
 
 def parse_action(body: Any, obs: Observation) -> SetPlan | KeepPlan:

@@ -12,13 +12,14 @@ from . import __version__
 from .aether import Ledger, LedgerError
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
-from .live import LIVE_LEDGER, LiveAccess, account, open_live_gateway, reconcile, verify_price
+from .experiment import ExperimentStopped, create_design, run_experiment
+from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .models import RunConfig, TokenLimits
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
-from .runs import create_run, export, find_run, open_store
+from .runs import create_run, export, find_run, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .settings import API_KEY_NAME, load_settings
 
@@ -35,6 +36,7 @@ FAILURES = (
     LedgerError,
     ReducerError,
     ReplayMismatch,
+    ExperimentStopped,
     sqlite3.Error,
 )
 
@@ -91,6 +93,16 @@ def build_parser() -> argparse.ArgumentParser:
     settle.add_argument("--decision", help="id keputusan, bila request id diisi manual")
     settle.add_argument("--request-id", help="request id dari Dashboard CosmosIn, menu Logs")
 
+    trial = commands.add_parser("experiment", help="bandingkan strategi A, B dan C pada seed yang sama")
+    trial.add_argument("--mode", choices=["fixture", "live"], default="fixture")
+    trial.add_argument("--scenarios", default="pasar_fajar,pasar_fajar_ketat")
+    trial.add_argument("--seeds", default="42,43,44,45,46")
+    trial.add_argument("--run-cap-ae", type=int, default=41_666, help="batas Æ yang sama untuk tiap run")
+    trial.add_argument("--max-calls", type=int, help="batas panggilan per run live")
+    trial.add_argument("--total-cap-ae", type=int, default=0, help="batas Æ seluruh eksperimen, wajib untuk live")
+    trial.add_argument("--root", type=Path, default=Path("experiments"))
+    trial.add_argument("--resume", metavar="ID", help="lanjutkan eksperimen yang terhenti")
+
     again = command("replay", "putar ulang rekaman dan cocokkan")
     again.add_argument("--from-day", type=int, default=0)
     again.add_argument("--offline", action="store_true", help="replay selalu offline")
@@ -120,6 +132,32 @@ def _run(args: argparse.Namespace) -> None:
     path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock(), access)
     print(f"run {path.name}")
     _advance(path, engine, args.until)
+
+
+def _experiment(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    if args.resume:
+        path = args.root / args.resume
+        access = live_access() if args.resume.endswith("-live") else None
+    else:
+        access = live_access() if args.mode == "live" else None
+        if access and (args.total_cap_ae < 1 or not args.max_calls):
+            raise ValueError("eksperimen live butuh --total-cap-ae dan --max-calls")
+        if access and (missing := access.settings.missing_for_live()):
+            raise ValueError(f"mode live belum siap: {', '.join(missing)}")
+        path, _ = create_design(
+            args.root,
+            args.scenarios.split(","),
+            [int(seed) for seed in args.seeds.split(",")],
+            clock,
+            args.run_cap_ae,
+            args.total_cap_ae,
+            args.max_calls,
+            access.settings.model if access else None,
+        )
+    print(f"eksperimen {path.name}", flush=True)
+    run_experiment(path, clock, access, lambda line: print(line, flush=True))
+    print(f"hasil: {path / 'decision.md'}")
 
 
 def _advance(path: Path, engine: Engine, day: int | None) -> None:
@@ -266,11 +304,11 @@ def _existing(args: argparse.Namespace) -> None:
             f"{result.events} event identik · 0 tagihan"
         )
         return
-    manifest = store.manifest()
-    gateway = open_live_gateway(live_access(), manifest, clock) if manifest.config.mode == "live" else None
+    live = store.manifest().config.mode == "live"
     if args.command == "resume":
         store.paused = False
-    engine = Engine(store, clock, provider=gateway)
+    store.close()
+    engine = reopen(path, clock, live_access() if live else None)
     if args.command in ("resume", "run-until"):
         _advance(path, engine, getattr(args, "day", None))
     elif args.command == "step-day":
@@ -291,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
             _run(args)
         elif args.command == "models":
             _models()
+        elif args.command == "experiment":
+            _experiment(args)
         elif args.command == "preflight":
             _preflight()
         elif args.command == "reconcile":

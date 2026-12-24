@@ -22,15 +22,24 @@ def create_run(
     fixtures: list[FixtureResponse],
     clock: Clock,
     access: LiveAccess | None = None,
+    run_id: str | None = None,
 ) -> tuple[Path, Engine]:
     now = clock.utcnow()
-    run_id = f"{now:%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{config.seed}"
+    resumable = run_id is not None
+    run_id = run_id or f"{now:%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{config.seed}"
     path = runs_dir / run_id
     manifest = build_manifest(scenario, config, now.isoformat(), run_id, fixtures)
     gateway = open_live_gateway(access, manifest, clock) if config.mode == "live" else None
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=resumable)
     (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")
     return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway)
+
+
+def reopen(path: Path, clock: Clock, access: LiveAccess | None = None) -> Engine:
+    store = open_store(path, clock)
+    manifest = store.manifest()
+    gateway = open_live_gateway(access, manifest, clock) if manifest.config.mode == "live" else None
+    return Engine(store, clock, provider=gateway)
 
 
 def find_run(runs_dir: Path, name: str) -> Path:

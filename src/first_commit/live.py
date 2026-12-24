@@ -29,6 +29,7 @@ class LiveAccess:
     settings: Settings
     client: CosmosinClient
     ledger_path: Path = LIVE_LEDGER
+    pool: str = "life"
 
     @classmethod
     def from_settings(cls, settings: Settings) -> LiveAccess:
@@ -107,7 +108,7 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
                 cycle_id, "agent", f"{world}/{agent_id}", run_cap // len(config.api_agents), parent=world
             )
         transport = CosmosinTransport(access.client, price, manifest.scenario, config.api_agents)
-        return Gateway(transport, ledger, manifest)
+        return Gateway(transport, ledger, manifest, access.pool)
     except BaseException:
         ledger.close()
         raise

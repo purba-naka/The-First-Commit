@@ -3,7 +3,17 @@ from __future__ import annotations
 from typing import Any
 
 from .agents import InvalidAction, Policy, fallback, parse_action
-from .models import CLOSING_OUTCOMES, Attempt, KeepPlan, Observation, Outcome, Plan, ProviderResult, SetPlan
+from .models import (
+    CLOSING_OUTCOMES,
+    Attempt,
+    KeepPlan,
+    Observation,
+    Outcome,
+    Plan,
+    ProviderResult,
+    SetPlan,
+    Strategy,
+)
 from .providers import Provider
 from .store import RunStore
 
@@ -13,11 +23,19 @@ def decision_id_for(obs: Observation) -> str:
 
 
 class Cortex:
-    def __init__(self, policy_name: str, policy: Policy, provider: Provider, journal: RunStore):
+    def __init__(
+        self,
+        policy_name: str,
+        policy: Policy,
+        provider: Provider,
+        journal: RunStore,
+        strategy: Strategy | None = None,
+    ):
         self.policy_name = policy_name
         self.policy = policy
         self.provider = provider
         self.journal = journal
+        self.strategy = strategy
 
     def _ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)

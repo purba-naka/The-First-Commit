@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+from ..agents import Policy
 from ..models import FixtureResponse, Observation, TokenLimits, Usage
 from ..pricing import PriceVersion
 from . import DeliveryTimeout, NotSent, Reply
@@ -49,3 +50,28 @@ class FixtureTransport:
             raise DeliveryTimeout
         usage = Usage() if response.outcome == "rate_limited" else response.usage
         return Reply(outcome=response.outcome, decision=response.decision, usage=usage, bill_id=f"contoh-{attempt_id}")
+
+
+class PolicyTransport:
+    source = "fixture"
+    price = FIXTURE_PRICE
+
+    def __init__(self, policy: Policy):
+        self._policy = policy
+
+    def limits(self, obs: Observation) -> TokenLimits:
+        return FIXTURE_LIMITS
+
+    def handles(self, obs: Observation) -> bool:
+        return True
+
+    def blocks(self, obs: Observation) -> bool:
+        return False
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply:
+        return Reply(
+            outcome="ok",
+            decision=self._policy(obs).model_dump_json(),
+            usage=Usage(input_tokens=650, output_tokens=200),
+            bill_id=f"contoh-{attempt_id}",
+        )

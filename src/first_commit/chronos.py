@@ -11,7 +11,7 @@ from .models import QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
 from .providers import Provider
-from .providers.fixture import FixtureTransport
+from .providers.fixture import FixtureTransport, PolicyTransport
 from .reducer import initial_state, reduce
 from .store import RunStore
 
@@ -36,9 +36,11 @@ class Engine:
                 raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")
             path = store.path.with_name(LEDGER_NAME) if store.path else ":memory:"
             self.ledger = fixture_ledger(path, self.manifest, self.clock)
-            provider = Gateway(FixtureTransport(self.manifest.fixtures), self.ledger, self.manifest)
+            name = self.manifest.config.fixture_policy
+            transport = PolicyTransport(POLICIES[name]) if name else FixtureTransport(self.manifest.fixtures)
+            provider = Gateway(transport, self.ledger, self.manifest)
         policy = self.manifest.config.policy
-        self.cortex = Cortex(policy, POLICIES[policy], provider, store)
+        self.cortex = Cortex(policy, POLICIES[policy], provider, store, self.manifest.config.strategy)
         self.state = state or self._recover()
 
     @classmethod

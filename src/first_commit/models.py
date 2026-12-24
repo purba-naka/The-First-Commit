@@ -14,7 +14,8 @@ CLOSING_OUTCOMES = frozenset({"local_block", "refused", "filtered", "unknown"})
 
 Item = Literal["food", "water"]
 ReviewTrigger = Literal["supply_change", "trade_failed"]
-Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed"]
+Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "daily"]
+Strategy = Literal["daily", "planned"]
 Source = Literal["rule", "fixture", "api"]
 Outcome = Literal[
     "ok",
@@ -208,6 +209,8 @@ class RunConfig(Strict):
     seed: int = 42
     mode: Literal["fixture", "live"] = "fixture"
     policy: Literal["baseline", "hoarder"] = "baseline"
+    strategy: Strategy | None = None
+    fixture_policy: Literal["planner"] | None = None
     days: int = Field(default=30, ge=1)
     seconds_per_day: float = Field(default=0, ge=0)
     energy_ae: int = Field(default=41_666, ge=0, le=6_000_000)

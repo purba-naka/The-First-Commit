@@ -109,6 +109,7 @@ class FakeCosmosin:
             SecretStr(key) if key else None,
             connect=lambda timeout: http.client.HTTPConnection("127.0.0.1", port, timeout=timeout),
             deadline=deadline,
+            post_interval=0,
         )
 
     def close(self):

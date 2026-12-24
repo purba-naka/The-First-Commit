@@ -75,11 +75,14 @@ class CosmosinClient:
         connect: Callable[[float], http.client.HTTPConnection] = _https,
         connect_timeout: float = 10,
         deadline: float = 90,
+        post_interval: float = 1.1,
     ):
         self._api_key = api_key
         self._connect = connect
         self._connect_timeout = connect_timeout
         self._deadline = deadline
+        self._post_interval = post_interval
+        self._next_post = 0.0
 
     def request(
         self, method: str, path: str, body: bytes | None = None, headers: dict[str, str] | None = None
@@ -89,6 +92,9 @@ class CosmosinClient:
             sent["Authorization"] = f"Bearer {self._api_key.get_secret_value()}"
         if body is not None:
             sent["Content-Type"] = "application/json"
+        if method == "POST":
+            time.sleep(max(0.0, self._next_post - time.monotonic()))
+            self._next_post = time.monotonic() + self._post_interval
         connection = self._connect(self._connect_timeout)
         request_id = None
         with online():
