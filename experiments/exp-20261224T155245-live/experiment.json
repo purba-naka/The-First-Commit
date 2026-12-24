@@ -1,0 +1,164 @@
+{
+  "experiment_id": "exp-20261224T155245-live",
+  "created_at": "2026-12-24T15:52:45.387036+00:00",
+  "mode": "live",
+  "model_id": "deepseek-v4.1-flash-1214",
+  "prompt_version": "pasar-id-1",
+  "run_cap_ae": 20000,
+  "max_calls_per_run": 300,
+  "total_cap_ae": 240000,
+  "min_saving_percent": 25,
+  "max_score_drop": 6,
+  "order": [
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "C"
+    }
+  ]
+}

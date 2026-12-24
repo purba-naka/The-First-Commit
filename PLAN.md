@@ -143,12 +143,12 @@ Setiap PR di bawah adalah satu unit kerja yang dapat diuji. Nama perintah merupa
 
 ### PR 05 · Eksperimen pertama dan keputusan lanjut
 
-- [ ] Pisahkan proporsi penolakan model, blokir lokal, kegagalan teknis dan kualitas aksi cadangan. Tetap hitung semua biaya. Jangan mengubah skor kompetensi atau reputasi karena penolakan.
+- [x] Pisahkan proporsi penolakan model, blokir lokal, kegagalan teknis dan kualitas aksi cadangan. Tetap hitung semua biaya. Jangan mengubah skor kompetensi atau reputasi karena penolakan.
 
-- [ ] Bandingkan tiga strategi pada seed, krisis, populasi, dan batas energi yang sama. Jalankan tes awal di fixture, lalu ukur perilaku model dengan API jika sudah diaktifkan.
-- [ ] A menjalankan aturan tetap. B meminta keputusan setiap hari selama saldo tersedia. C memakai rencana tujuh hari dan bangun ketika ada perubahan pasokan atau transaksi gagal.
-- [ ] Jalankan setidaknya lima seed berpasangan sebagai uji eksplorasi. Laporkan median, rentang dan selisih per seed. Jangan menyimpulkan keunggulan model dari hasil fixture.
-- [ ] Bandingkan biaya aktual, hari kebutuhan terpenuhi dari 300, skor rumah tangga terburuk, waktu pulih, dan proporsi keputusan yang digantikan fallback.
+- [x] Bandingkan tiga strategi pada seed, krisis, populasi, dan batas energi yang sama. Jalankan tes awal di fixture, lalu ukur perilaku model dengan API jika sudah diaktifkan.
+- [x] A menjalankan aturan tetap. B meminta keputusan setiap hari selama saldo tersedia. C memakai rencana tujuh hari dan bangun ketika ada perubahan pasokan atau transaksi gagal.
+- [x] Jalankan setidaknya lima seed berpasangan sebagai uji eksplorasi. Laporkan median, rentang dan selisih per seed. Jangan menyimpulkan keunggulan model dari hasil fixture.
+- [x] Bandingkan biaya aktual, hari kebutuhan terpenuhi dari 300, skor rumah tangga terburuk, waktu pulih, dan proporsi keputusan yang digantikan fallback.
 
 **Target awal** — C menghemat minimal 25% biaya aktual dibanding B dengan penurunan skor maksimal 2 poin persentase dan tanpa memperburuk skor rumah tangga terburuk. Jika B dan C sama-sama mentok budget, bandingkan hari terpenuhi per anggaran tetap. Jika A unggul, pertahankan aturan untuk tugas ini dan cari kasus baru yang memang butuh penalaran.
 
