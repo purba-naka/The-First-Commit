@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
+SCHEMA_VERSION = 1
+RULES_VERSION = "pasar-1"
+PROMPT_VERSION = "none"
+
+ITEMS = ("food", "water")
+PHASES = ("supply", "production", "observation", "decision", "trade", "consumption", "report")
+CLOSING_OUTCOMES = frozenset({"local_block", "refused", "filtered", "unknown"})
+
+Item = Literal["food", "water"]
+ReviewTrigger = Literal["supply_change", "trade_failed"]
+Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed"]
+Source = Literal["rule", "fixture", "api"]
+Outcome = Literal[
+    "ok", "local_block", "refused", "filtered", "invalid", "rate_limited", "unavailable", "unknown"
+]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class QueueItem(Strict):
+    day: int
+    phase: int
+    seq: int = 0
+
+    @property
+    def phase_name(self) -> str:
+        return PHASES[self.phase]
+
+    @property
+    def item_id(self) -> str:
+        return f"d{self.day:04d}-{self.phase_name}-{self.seq:02d}"
+
+    @property
+    def key(self) -> tuple[int, int, int]:
+        return (self.day, self.phase, self.seq)
+
+
+class Event(Strict):
+    event_id: str
+    world_id: str
+    seq: int
+    day: int
+    phase: str
+    kind: str
+    payload_version: int = 1
+    cause_id: str | None = None
+    payload: dict[str, Any]
+
+
+class SellOrder(Strict):
+    item: Item
+    qty_per_day: int = Field(ge=1, le=100)
+    price: int = Field(ge=1, le=10_000)
+    keep: int = Field(default=1, ge=0, le=100)
+
+
+class BuyOrder(Strict):
+    item: Item
+    qty_per_day: int = Field(ge=1, le=100)
+    price: int = Field(ge=1, le=10_000)
+
+
+class SetPlan(Strict):
+    action: Literal["set_plan"] = "set_plan"
+    sell: SellOrder | None = None
+    buy: BuyOrder | None = None
+    valid_days: int = Field(ge=1, le=7)
+    review_on: list[ReviewTrigger] = []
+
+    @model_validator(mode="after")
+    def _no_self_trade(self) -> SetPlan:
+        if self.sell and self.buy and self.sell.item == self.buy.item:
+            raise ValueError("jual dan beli barang yang sama")
+        return self
+
+
+class KeepPlan(Strict):
+    action: Literal["keep_plan"] = "keep_plan"
+
+
+ACTION = TypeAdapter(Annotated[SetPlan | KeepPlan, Field(discriminator="action")])
+
+
+class Plan(Strict):
+    plan_id: str
+    decision_id: str
+    start_day: int
+    valid_days: int
+    sell: SellOrder | None
+    buy: BuyOrder | None
+    review_on: list[ReviewTrigger]
+    origin: Literal["rule", "fixture", "api", "fallback"]
+
+    def active(self, day: int) -> bool:
+        return self.start_day <= day < self.start_day + self.valid_days
+
+
+class Announcement(Strict):
+    kind: Literal["supply_change"] = "supply_change"
+    item: Item
+    per_producer: int
+    previous: int
+
+
+class Observation(Strict):
+    observation_id: str
+    day: int
+    agent_id: str
+    produces: Item
+    stock: dict[Item, int]
+    credits: int
+    last_price: dict[Item, int | None]
+    reputation: dict[str, float] = {}
+    announcements: list[Announcement]
+    plan: Plan | None
+    triggers: list[Trigger]
+
+
+class ProviderResult(Strict):
+    source: Source
+    outcome: Outcome
+    decision: Any = None
+    usage: dict[str, int] | None = None
+    provider_request_id: str | None = None
+
+
+class FixtureResponse(Strict):
+    day: int
+    agent_id: str
+    outcome: Outcome
+    decision: Any = None
+
+
+class Household(Strict):
+    agent_id: str
+    name: str
+    produces: Item
+
+
+class SupplyWindow(Strict):
+    item: Item
+    from_day: int
+    to_day: int
+    per_producer: int = Field(ge=0)
+
+
+class Scenario(Strict):
+    scenario_id: str
+    title: str
+    days: int = Field(ge=1)
+    households: list[Household]
+    initial_stock: dict[Item, int]
+    initial_credits: int = Field(ge=0)
+    production: dict[Item, int]
+    supply_windows: list[SupplyWindow] = []
+    storage_cap: int | None = Field(default=None, ge=1)
+
+    def capacity(self, item: str, day: int) -> int:
+        for window in self.supply_windows:
+            if window.item == item and window.from_day <= day <= window.to_day:
+                return window.per_producer
+        return self.production[item]
+
+
+class RunConfig(Strict):
+    seed: int = 42
+    mode: Literal["fixture", "live"] = "fixture"
+    policy: Literal["baseline", "hoarder"] = "baseline"
+    days: int = Field(default=30, ge=1)
+    seconds_per_day: float = Field(default=0, ge=0)
+
+
+class RunManifest(Strict):
+    run_id: str
+    world_id: str
+    parent_id: str | None = None
+    created_at: str
+    schema_version: int = SCHEMA_VERSION
+    rules_version: str = RULES_VERSION
+    prompt_version: str = PROMPT_VERSION
+    config: RunConfig
+    scenario: Scenario
+    fixtures: list[FixtureResponse] = []
+    content_sha256: str
+
+
+class AgentState(Strict):
+    agent_id: str
+    name: str
+    produces: Item
+    stock: dict[Item, int]
+    credits: int
+    status: Literal["active"] = "active"
+    generation: int = 0
+    plan: Plan | None = None
+    plan_event_id: str | None = None
+    triggers: list[ReviewTrigger] = []
+    days_met: int = 0
+
+
+class WorldState(Strict):
+    schema_version: int = SCHEMA_VERSION
+    world_id: str
+    horizon: int
+    day: int = 0
+    log_seq: int = 0
+    queue: list[QueueItem]
+    rng: dict[str, str]
+    market_seed: str | None = None
+    agents: dict[str, AgentState]
+    capacity: dict[Item, int]
+    last_price: dict[Item, int | None]
+    announcements: list[Announcement] = []
+    observations: dict[str, Observation] = {}
+    settled: dict[str, list[dict[str, Any]]] = {}
+    closed: dict[str, Outcome] = {}
+    score: int = 0
