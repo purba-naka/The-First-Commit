@@ -41,7 +41,7 @@ Buat kartu kinerja per kategori, model, versi, biaya per sukses dan jumlah sampe
 - **Hak pertama dari bukti nyata** — Tugas rutin memakai aturan tetap. Aturan setara dengan `deepseek-v4.1-flash-1214` pada dua jendela berisi 20 pasang, tanpa biaya baru karena memakai keputusan yang sudah terekam. Tugas krisis tetap memakai model itu, 78% berbanding 75%. Hak yang berlaku ada di `routing/live.json`.
 - **Ruang perbaikan** — Uji berbayar dibatalkan sebelum panggilan pertama bila pembanding sudah terlalu dekat dengan patokan. Tugas rutin tidak lolos syarat ini. Tugas krisis masih punya ruang sekitar 20 poin.
 - **Pembagian kerja** — `first-commit trial` menulis kartu kinerja dan pasangan ke `trials/`. `run --mode live --use-routing` memakai hak yang berlaku. Hak lima keputusan pindah ke satu run dan dibatasi ledger, sehingga restart tidak mengisinya ulang.
-- **Prompt** — `pasar-id-2` menghapus angka contoh yang ditiru model. Versi prompt ikut dikunci di manifest dan dihitung sebagai kandidat tersendiri.
+- **Prompt** — `pasar-id-2` menghapus angka contoh yang ditiru model. Saat seluruh kota memakai prompt tanpa contoh, harga naik dan lebih banyak pembelian gagal. Lihat [uji jati diri](../experiments/jati-20261224T191155-live/analysis.md). Versi prompt ikut dikunci di manifest dan dihitung sebagai kandidat tersendiri.
 - **Batas ukuran** — Uji menilai satu keputusan selama tujuh hari, sedangkan warga lain memakai rencana lama atau aturan tetap. Manfaat cadangan jangka panjang tidak terlihat. Kebijakan yang menang dengan menawar lebih tinggi sedikit mengurangi jatah kota, jadi periksa kolom hari kota di kartu.
 
 **Berikutnya** — [06 · TRUST dan MARKET · Kontrak dan jasa kecerdasan](06-trust.md)

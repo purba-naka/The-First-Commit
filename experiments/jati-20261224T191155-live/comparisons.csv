@@ -1,0 +1,11 @@
+seed,group,score,worst_household,crisis_days_met,plan_variety,mean_bid,mean_buy,keep_plan_percent,portraits,calls,blocked,invalid,technical_failures,delayed,cost_ae,run_id
+42,tanpa,271,23,81,99.1,9.86,1.88,4,0,158,0,0,0,0,5538,jati-20261224T191155-live-s42-tanpa
+42,jati_diri,271,24,76,99.2,11.48,1.58,4,10,174,0,0,0,0,6357,jati-20261224T191155-live-s42-jati_diri
+43,tanpa,280,23,82,98.9,10.14,1.74,2,0,121,0,0,0,0,4283,jati-20261224T191155-live-s43-tanpa
+43,jati_diri,281,24,85,98.9,10.94,1.66,3,10,157,0,0,0,0,5749,jati-20261224T191155-live-s43-jati_diri
+44,tanpa,272,22,76,99.1,10.36,1.7,3,0,157,0,1,0,0,5537,jati-20261224T191155-live-s44-tanpa
+44,jati_diri,282,25,86,98.9,10.75,1.63,3,10,148,0,0,0,0,5424,jati-20261224T191155-live-s44-jati_diri
+45,tanpa,280,22,85,98.8,84.8,1.83,4,0,142,0,0,0,0,4976,jati-20261224T191155-live-s45-tanpa
+45,jati_diri,269,18,79,99.1,9.72,1.71,3,10,178,0,0,0,0,6595,jati-20261224T191155-live-s45-jati_diri
+46,tanpa,277,23,81,99.0,5.7,1.71,1,0,136,0,0,0,0,4848,jati-20261224T191155-live-s46-tanpa
+46,jati_diri,279,24,82,99.2,12.64,1.64,3,10,157,0,0,5,0,5534,jati-20261224T191155-live-s46-jati_diri

@@ -1,0 +1,63 @@
+{
+  "experiment_id": "jati-20261224T191155-live",
+  "created_at": "2026-12-24T19:11:55.427721+00:00",
+  "mode": "live",
+  "model_id": "deepseek-v4.1-flash-1214",
+  "scenario": "pasar_fajar_ketat",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "decision_prompt": "pasar-id-4",
+  "portrait_prompt": "jati-id-1",
+  "run_cap_ae": 15000,
+  "max_calls_per_run": 300,
+  "total_cap_ae": 100000,
+  "max_score_drop": 6,
+  "min_variety_percent": 10,
+  "order": [
+    [
+      42,
+      "tanpa"
+    ],
+    [
+      43,
+      "tanpa"
+    ],
+    [
+      43,
+      "jati_diri"
+    ],
+    [
+      45,
+      "tanpa"
+    ],
+    [
+      45,
+      "jati_diri"
+    ],
+    [
+      46,
+      "tanpa"
+    ],
+    [
+      44,
+      "tanpa"
+    ],
+    [
+      44,
+      "jati_diri"
+    ],
+    [
+      42,
+      "jati_diri"
+    ],
+    [
+      46,
+      "jati_diri"
+    ]
+  ]
+}

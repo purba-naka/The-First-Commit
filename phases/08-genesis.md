@@ -37,7 +37,8 @@ Ekspor pohon keluarga, distribusi sifat dan kelangsungan garis keturunan. Ukur k
 
 ## Catatan pelaksanaan
 
-- **Status** — Lulus uji offline. Jati diri baru ditulis oleh fixture. Pengaruhnya terhadap keputusan belum pernah diukur dengan LLM.
+- **Status** — Lulus uji offline. Jati diri sudah diuji dengan LLM. Kelahiran dan pewarisan belum.
+- **Jati diri live** — [Analisis](../experiments/jati-20261224T191155-live/analysis.md) lima dunia. Nasib warga tidak berubah secara konsisten, tetapi mereka menyisakan lebih banyak barang sendiri di semua dunia. Ukuran keragaman rencana mentok dan harus diganti sebelum dipakai lagi.
 - **Eksperimen warisan** — [Hasil lima seed](../experiments/silsilah-20261224T185901-fixture/decision.md) selama 260 hari, sampai 13 generasi. Saat krisis, warisan dengan mutasi unggul atas sifat acak di tiga seed dan kalah di dua seed. Ini belum cukup untuk menyatakan warisan lebih baik.
 - **Seleksi** — Sifat hemat naik dari 0,47 menjadi sekitar 0,67 pada kelompok yang mewariskan, di semua seed. Sifat netral `ingin_tahu` juga ikut naik 0,04 sampai 0,09 karena kebetulan. Pergeseran hemat jauh lebih besar, jadi seleksi mungkin terjadi, tetapi belum terbukti.
 - **Kota runtuh** — Pada seed 46, kelompok warisan dan mutasi menyusut sampai satu orang, sedangkan kelompok acak bertahan. Pendirinya paling boros dari seed yang diperiksa, sehingga sedikit yang mampu membiayai kelahiran. Mutasi 5% terlalu jarang untuk menyelamatkannya.
