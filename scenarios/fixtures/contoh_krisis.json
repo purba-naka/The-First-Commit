@@ -1,0 +1,33 @@
+[
+  {
+    "day": 11,
+    "agent_id": "h01",
+    "outcome": "ok",
+    "decision": {
+      "action": "set_plan",
+      "sell": {"item": "food", "qty_per_day": 2, "price": 1},
+      "buy": {"item": "water", "qty_per_day": 3, "price": 2},
+      "valid_days": 7,
+      "review_on": ["supply_change"]
+    }
+  },
+  {"day": 11, "agent_id": "h02", "outcome": "ok", "decision": {"action": "keep_plan"}},
+  {
+    "day": 11,
+    "agent_id": "h03",
+    "outcome": "filtered",
+    "decision": {"action": "set_plan", "buy": {"item": "water", "qty_per_day": 50, "price": 100}}
+  },
+  {"day": 11, "agent_id": "h04", "outcome": "refused"},
+  {
+    "day": 11,
+    "agent_id": "h07",
+    "outcome": "ok",
+    "decision": {
+      "action": "set_plan",
+      "sell": {"item": "water", "qty_per_day": -2, "price": 1},
+      "valid_days": 3
+    }
+  },
+  {"day": 11, "agent_id": "h08", "outcome": "unavailable"}
+]

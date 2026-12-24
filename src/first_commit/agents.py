@@ -57,7 +57,21 @@ def fallback(obs: Observation) -> SetPlan:
     return baseline(obs).model_copy(update={"valid_days": 1, "review_on": []})
 
 
-POLICIES: dict[str, Policy] = {"baseline": baseline}
+HOARD_TARGET = 5
+HOARD_MAX_BUY = 3
+
+
+def hoarder(obs: Observation) -> SetPlan:
+    wanted_item = other_item(obs.produces)
+    wanted = min(HOARD_MAX_BUY, HOARD_TARGET + 1 - obs.stock[wanted_item])
+    return SetPlan(
+        sell=SellOrder(item=obs.produces, qty_per_day=2, price=1, keep=1),
+        buy=BuyOrder(item=wanted_item, qty_per_day=wanted, price=1) if wanted > 0 else None,
+        valid_days=1,
+    )
+
+
+POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder}
 
 
 def parse_action(body: Any, obs: Observation) -> SetPlan | KeepPlan:
