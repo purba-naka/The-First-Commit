@@ -12,6 +12,7 @@ from . import __version__
 from .aether import Ledger, LedgerError
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
+from .live import LIVE_LEDGER, LiveAccess, account, open_live_gateway, reconcile, verify_price
 from .models import RunConfig, TokenLimits
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
@@ -21,7 +22,6 @@ from .runs import create_run, export, find_run, open_store
 from .scenario import load_fixtures, load_scenario
 from .settings import API_KEY_NAME, load_settings
 
-LIVE_LEDGER = Path("private") / "billing.sqlite"
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
 STATUS_TEXT = {"paused": "dijeda", "reached": "berhenti di target", "finished": "selesai"}
@@ -37,6 +37,10 @@ FAILURES = (
     ReplayMismatch,
     sqlite3.Error,
 )
+
+
+def live_access() -> LiveAccess:
+    return LiveAccess.from_settings(load_settings())
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -60,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--days", type=int, help="panjang dunia, bawaan dari skenario")
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
+    run.add_argument("--api-agents", default="h01", help="mode live: rumah tangga yang memakai API, pisahkan koma")
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
     command("resume", "lepas jeda dan lanjutkan sampai akhir")
@@ -81,6 +86,10 @@ def build_parser() -> argparse.ArgumentParser:
     allow = commands.add_parser("allow-paid", help="buka kembali pengiriman berbayar")
     allow.add_argument("--note", help="catatan pemeriksaan untuk menutup semua anomali yang terbuka")
     commands.add_parser("models", help="daftar model, tarif dan status pengaturan .env")
+    commands.add_parser("preflight", help="cek key, saldo dan harga CosmosIn tanpa biaya")
+    settle = commands.add_parser("reconcile", help="cocokkan biaya nyata yang masih tertahan")
+    settle.add_argument("--decision", help="id keputusan, bila request id diisi manual")
+    settle.add_argument("--request-id", help="request id dari Dashboard CosmosIn, menu Logs")
 
     again = command("replay", "putar ulang rekaman dan cocokkan")
     again.add_argument("--from-day", type=int, default=0)
@@ -89,18 +98,26 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _run(args: argparse.Namespace) -> None:
-    if args.mode == "live":
-        raise ValueError("mode live belum tersedia sebelum PR 04")
     scenario = load_scenario(args.scenario)
+    access = live_access() if args.mode == "live" else None
+    if access and args.fixtures:
+        raise ValueError("mode live tidak memakai respons contoh")
+    names = {name.lower(): h.agent_id for h in scenario.households for name in (h.agent_id, h.name)}
+    chosen = [name.strip().lower() for name in args.api_agents.split(",")] if access else []
+    if unknown := [name for name in chosen if name not in names]:
+        raise LookupError(f"rumah tangga {', '.join(unknown)} tidak ada")
     config = RunConfig(
         seed=args.seed,
         policy=args.policy,
         days=scenario.days if args.days is None else args.days,
         seconds_per_day=args.seconds_per_day,
         energy_ae=args.energy_ae,
+        mode=args.mode,
+        model_id=access.settings.model if access else None,
+        api_agents=sorted({names[name] for name in chosen}),
     )
     fixtures = load_fixtures(args.fixtures) if args.fixtures else []
-    path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock())
+    path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock(), access)
     print(f"run {path.name}")
     _advance(path, engine, args.until)
 
@@ -115,7 +132,10 @@ def _advance(path: Path, engine: Engine, day: int | None) -> None:
 
 def _finish(path: Path, engine: Engine, status: str) -> None:
     summary = export(path, engine.store)["summary"]
-    print(f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · mode fixture")
+    print(
+        f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · "
+        f"mode {engine.manifest.config.mode}"
+    )
     print(f"skor {summary['score']}/{summary['max_score']} · kekurangan {summary['shortage_count']}")
     engine.close()
 
@@ -143,7 +163,47 @@ def _models() -> None:
     print(f"batas siklus {cap} · batas run ${settings.run_cap_usd} atau {settings.run_cap_calls} panggilan")
     missing = settings.missing_for_live()
     print(f"belum siap live: {', '.join(missing)}" if missing else "pengaturan live lengkap")
-    print("panggilan berbayar belum tersedia sebelum PR 04")
+
+
+def _preflight() -> None:
+    access = live_access()
+    price = access.settings.price
+    if price is None or access.settings.api_key is None:
+        raise ValueError(f"belum siap: {', '.join(access.settings.missing_for_live())}")
+    verify_price(access.client, price)
+    print(f"harga {price.model_id} cocok dengan katalog")
+    info = account(access.client)
+    print(f"key diterima, jenis {info['key_type']} · saldo ${info['balance_usd']}")
+    limit = info["spend_limit"]
+    if limit:
+        print(f"spend limit ${limit['amount']} per {limit['period']}, sisa ${limit['remaining']}")
+    else:
+        print("PERINGATAN: key ini belum punya spend limit")
+    missing = access.settings.missing_for_live()
+    print(f"belum siap live: {', '.join(missing)}" if missing else "siap live")
+
+
+def _reconcile(args: argparse.Namespace) -> None:
+    if args.request_id and not args.decision:
+        raise ValueError("--request-id butuh --decision")
+    if not LIVE_LEDGER.is_file():
+        print("belum ada ledger biaya nyata")
+        return
+    access = live_access()
+    ledger = Ledger(LIVE_LEDGER, "live")
+    try:
+        held = [a for a in ledger.statement()["attempts"] if a["status"] == "unknown"]
+        if args.decision:
+            held = [a for a in held if a["decision_id"] == args.decision]
+            if args.request_id and len(held) != 1:
+                raise LookupError(f"{len(held)} attempt tertahan untuk {args.decision}, harus tepat satu")
+        for a in held:
+            cost = reconcile(access, ledger, a["attempt_id"], args.request_id)
+            print(f"{a['decision_id']}  {'belum ditemukan, dana tetap ditahan' if cost is None else f'{cost} Æ final'}")
+        if not held:
+            print("tidak ada biaya yang tertahan")
+    finally:
+        ledger.close()
 
 
 def _switch(args: argparse.Namespace) -> None:
@@ -162,11 +222,17 @@ def _switch(args: argparse.Namespace) -> None:
 
 
 def _billing(args: argparse.Namespace) -> None:
-    path = LIVE_LEDGER if args.live else find_run(args.runs_dir, args.run) / LEDGER_NAME
+    live = args.live
+    if not live:
+        run = find_run(args.runs_dir, args.run)
+        store = open_store(run, SystemClock())
+        live = store.manifest().config.mode == "live"
+        store.close()
+    path = LIVE_LEDGER if live else run / LEDGER_NAME
     if not path.is_file():
-        print("belum ada ledger biaya nyata, 0 Æ terpakai" if args.live else "run ini dibuat sebelum ledger tersedia")
+        print("belum ada ledger biaya nyata, 0 Æ terpakai" if live else "run ini dibuat sebelum ledger tersedia")
         return
-    ledger = Ledger(path, "live" if args.live else "fixture")
+    ledger = Ledger(path, "live" if live else "fixture")
     try:
         print(render_statement(ledger.statement(), ledger.audit(), args.invoice_usd))
     finally:
@@ -200,9 +266,11 @@ def _existing(args: argparse.Namespace) -> None:
             f"{result.events} event identik · 0 tagihan"
         )
         return
+    manifest = store.manifest()
+    gateway = open_live_gateway(live_access(), manifest, clock) if manifest.config.mode == "live" else None
     if args.command == "resume":
         store.paused = False
-    engine = Engine(store, clock)
+    engine = Engine(store, clock, provider=gateway)
     if args.command in ("resume", "run-until"):
         _advance(path, engine, getattr(args, "day", None))
     elif args.command == "step-day":
@@ -223,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
             _run(args)
         elif args.command == "models":
             _models()
+        elif args.command == "preflight":
+            _preflight()
+        elif args.command == "reconcile":
+            _reconcile(args)
         elif args.command == "billing":
             _billing(args)
         elif args.command in ("stop-paid", "allow-paid"):

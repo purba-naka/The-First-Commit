@@ -146,7 +146,7 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
             ],
             "cost_ae": sum(d["cost_ae"] for d in decisions),
             "held_ae": sum(a["reserved_ae"] for a in attempts if a["billing_status"] == "unknown"),
-            "cost_kind": "sintetis, tanpa uang nyata",
+            "cost_kind": "uang nyata" if manifest.config.mode == "live" else "sintetis, tanpa uang nyata",
         },
         "daily": [
             {
@@ -280,6 +280,8 @@ def render_case(manifest: RunManifest, events: list[Event], agent_id: str, day: 
             f"keputusan   {made['decision_id']} · sumber {made['source']} · hasil {made['outcome']}{detail} · "
             f"tindakan {made['applied_action']} · pemicu {', '.join(made['triggers'])} · {made['cost_ae']} Æ"
         )
+        if made["model_version"]:
+            lines.append(f"model       {made['model_version']}")
         if attempt:
             cost = "belum pasti" if attempt["cost_ae"] is None else f"{attempt['cost_ae']} Æ"
             lines.append(

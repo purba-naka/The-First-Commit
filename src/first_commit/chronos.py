@@ -30,10 +30,10 @@ class Engine:
         self.store = store
         self.clock = clock or SystemClock()
         self.manifest = store.manifest()
-        if self.manifest.config.mode != "fixture":
-            raise ValueError(f"mode {self.manifest.config.mode} belum tersedia sebelum PR 04")
-        self.ledger = None
+        self.ledger = provider.ledger if isinstance(provider, Gateway) else None
         if provider is None:
+            if self.manifest.config.mode != "fixture":
+                raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")
             path = store.path.with_name(LEDGER_NAME) if store.path else ":memory:"
             self.ledger = fixture_ledger(path, self.manifest, self.clock)
             provider = Gateway(FixtureTransport(self.manifest.fixtures), self.ledger, self.manifest)
@@ -42,9 +42,11 @@ class Engine:
         self.state = state or self._recover()
 
     @classmethod
-    def create(cls, store: RunStore, manifest: RunManifest, clock: Clock | None = None) -> Engine:
+    def create(
+        cls, store: RunStore, manifest: RunManifest, clock: Clock | None = None, provider: Provider | None = None
+    ) -> Engine:
         store.initialize(manifest, initial_state(manifest))
-        return cls(store, clock)
+        return cls(store, clock, provider=provider)
 
     def close(self) -> None:
         self.store.close()

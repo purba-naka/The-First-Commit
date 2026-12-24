@@ -49,6 +49,10 @@ def _to_ae(tokens_cost: Decimal, fixed_usd: Decimal) -> int:
     return int((tokens_cost + fixed_usd * 1_000_000).to_integral_value(ROUND_CEILING))
 
 
+def usd_to_ae(usd: Decimal) -> int:
+    return _to_ae(Decimal(0), usd)
+
+
 def _rates(price: PriceVersion) -> tuple[Decimal, Decimal]:
     if price.input_per_mtok is None or price.output_per_mtok is None:
         raise PriceError(f"harga {price.model_id} tidak lengkap")

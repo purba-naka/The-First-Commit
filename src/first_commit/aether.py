@@ -5,12 +5,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
 from .clock import Clock, SystemClock
 from .models import RunManifest, TokenLimits, Usage
-from .pricing import PriceError, PriceVersion, actual_cost_ae, max_cost_ae
+from .pricing import PriceError, PriceVersion, actual_cost_ae, max_cost_ae, usd_to_ae
 
 LedgerKind = Literal["live", "fixture"]
 Scope = Literal["pool", "world", "run", "agent"]
@@ -337,13 +338,20 @@ class Ledger:
             if anomaly:
                 self._anomaly(attempt_id, "metering_missing", reason)
 
-    def settle(self, attempt_id: str, usage: Usage, provider_bill_id: str | None = None) -> int:
+    def settle(
+        self,
+        attempt_id: str,
+        usage: Usage,
+        provider_bill_id: str | None = None,
+        reported_usd: Decimal | None = None,
+    ) -> int:
         with self._transaction():
             row = self._row(attempt_id)
             body = self._db.execute(
                 "SELECT body FROM price_versions WHERE pricing_version = ?", (row["pricing_version"],)
             ).fetchone()["body"]
-            actual = actual_cost_ae(PriceVersion.model_validate_json(body), usage)
+            computed = actual_cost_ae(PriceVersion.model_validate_json(body), usage)
+            actual = computed if reported_usd is None else usd_to_ae(reported_usd)
             done = self._db.execute("SELECT * FROM settlements WHERE attempt_id = ?", (attempt_id,)).fetchone()
             if done:
                 if (done["actual_ae"], done["provider_bill_id"]) != (actual, provider_bill_id):
@@ -365,6 +373,8 @@ class Ledger:
                 (attempt_id, actual, provider_bill_id, usage.model_dump_json(), self._now()),
             )
             self._move(row, "settled", 0, actual)
+            if actual != computed:
+                self._anomaly(attempt_id, "cost_mismatch", f"provider {actual} Æ, hitungan tarif {computed} Æ")
             if actual > row["reserved_ae"]:
                 self._anomaly(attempt_id, "over_reservation", f"reservasi {row['reserved_ae']} Æ, aktual {actual} Æ")
             return actual

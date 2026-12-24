@@ -6,6 +6,7 @@ from typing import Any
 
 from .chronos import Engine
 from .clock import Clock
+from .live import LiveAccess, open_live_gateway
 from .models import FixtureResponse, RunConfig, Scenario
 from .report import build_report
 from .scenario import build_manifest
@@ -15,15 +16,21 @@ DB_NAME = "world.sqlite"
 
 
 def create_run(
-    runs_dir: Path, scenario: Scenario, config: RunConfig, fixtures: list[FixtureResponse], clock: Clock
+    runs_dir: Path,
+    scenario: Scenario,
+    config: RunConfig,
+    fixtures: list[FixtureResponse],
+    clock: Clock,
+    access: LiveAccess | None = None,
 ) -> tuple[Path, Engine]:
     now = clock.utcnow()
     run_id = f"{now:%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{config.seed}"
     path = runs_dir / run_id
-    path.mkdir(parents=True)
     manifest = build_manifest(scenario, config, now.isoformat(), run_id, fixtures)
+    gateway = open_live_gateway(access, manifest, clock) if config.mode == "live" else None
+    path.mkdir(parents=True)
     (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")
-    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock)
+    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway)
 
 
 def find_run(runs_dir: Path, name: str) -> Path:

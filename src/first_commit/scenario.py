@@ -6,7 +6,9 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
+from .models import PROMPT_VERSION as NO_PROMPT
 from .models import RULES_VERSION, FixtureResponse, RunConfig, RunManifest, Scenario
+from .prompts import PROMPT_VERSION
 
 _FIXTURES = TypeAdapter(list[FixtureResponse])
 _REPO_SCENARIOS = Path(__file__).resolve().parents[2] / "scenarios"
@@ -45,11 +47,15 @@ def build_manifest(
         "config": config.model_dump(mode="json", exclude={"seconds_per_day"}),
         "fixtures": [f.model_dump(mode="json") for f in fixtures],
     }
+    live = config.mode == "live"
+    if live:
+        content |= {"run_id": run_id, "prompt": PROMPT_VERSION}
     digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
     return RunManifest(
         run_id=run_id,
         world_id=f"{scenario.scenario_id}-s{config.seed}-{digest[:8]}",
         created_at=created_at,
+        prompt_version=PROMPT_VERSION if live else NO_PROMPT,
         config=config,
         scenario=scenario,
         fixtures=fixtures,

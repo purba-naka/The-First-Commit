@@ -82,5 +82,7 @@ def test_models_lists_catalog_without_printing_keys(cli, monkeypatch):
 
 def test_failures_are_reported_without_traceback(cli):
     assert "belum ada run" in cli("replay", code=1)
-    assert "PR 04" in cli("run", "--mode", "live", code=1)
+    assert "mode live belum siap: FIRST_COMMIT_MODEL" in cli("run", "--mode", "live", code=1)
+    assert "zorg tidak ada" in cli("run", "--mode", "live", "--api-agents", "nova,zorg", code=1)
+    assert "belum siap" in cli("preflight", code=1)
     assert "tidak ditemukan" in cli("run", "--scenario", "tidak_ada", code=1)

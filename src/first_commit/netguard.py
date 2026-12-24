@@ -15,6 +15,7 @@ _BLOCKED = frozenset(
     }
 )
 _depth = 0
+_allowed = 0
 _installed = False
 
 
@@ -23,8 +24,18 @@ class NetworkBlocked(RuntimeError):
 
 
 def _hook(name: str, args: tuple) -> None:
-    if _depth and name in _BLOCKED:
+    if _depth and not _allowed and name in _BLOCKED:
         raise NetworkBlocked(f"mode offline menolak {name}")
+
+
+@contextmanager
+def online() -> Iterator[None]:
+    global _allowed
+    _allowed += 1
+    try:
+        yield
+    finally:
+        _allowed -= 1
 
 
 @contextmanager

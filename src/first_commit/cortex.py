@@ -39,13 +39,14 @@ class Cortex:
     def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> tuple[dict[str, Any], Attempt | None]:
         decision_id = decision_id_for(obs)
         action: SetPlan | KeepPlan | None = None
-        source, outcome, reason, attempt = "rule", "ok", None, None
+        source, outcome, reason, attempt, model_version = "rule", "ok", None, None, None
         if decision_id in closed:
             outcome = closed[decision_id]
         elif (result := self._ask(decision_id, obs)) is None:
             action = self.policy(obs)
         else:
             source, outcome, reason, attempt = result.source, result.outcome, result.reason, result.attempt
+            model_version = result.model_version
             if outcome == "ok":
                 try:
                     action = parse_action(result.decision, obs)
@@ -66,7 +67,7 @@ class Cortex:
             "actor_id": obs.agent_id,
             "source": source,
             "rule_id": self.policy_name if source == "rule" else None,
-            "model_version": None,
+            "model_version": model_version,
             "triggers": list(obs.triggers),
             "outcome": outcome,
             "reason": reason,

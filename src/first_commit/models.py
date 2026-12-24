@@ -143,6 +143,7 @@ class Usage(Strict):
     cached_input_tokens: int = Field(default=0, ge=0)
     cache_write_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)
+    reasoning_tokens: int = Field(default=0, ge=0)
 
 
 class Attempt(Strict):
@@ -160,6 +161,7 @@ class ProviderResult(Strict):
     attempt: Attempt | None = None
     usage: Usage | None = None
     provider_request_id: str | None = None
+    model_version: str | None = None
 
 
 class FixtureResponse(Strict):
@@ -209,6 +211,8 @@ class RunConfig(Strict):
     days: int = Field(default=30, ge=1)
     seconds_per_day: float = Field(default=0, ge=0)
     energy_ae: int = Field(default=41_666, ge=0, le=6_000_000)
+    model_id: str | None = None
+    api_agents: list[str] = []
 
 
 class RunManifest(Strict):

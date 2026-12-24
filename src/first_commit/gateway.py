@@ -59,7 +59,7 @@ class Gateway:
             owner_id=f"{self.world_id}/{obs.agent_id}",
         )
         try:
-            self.ledger.reserve(key, self.transport.price, self.transport.limits)
+            self.ledger.reserve(key, self.transport.price, self.transport.limits(obs))
             self.ledger.mark_sent(ledger_id)
         except DuplicateAttempt:
             return self.lost(decision_id)
@@ -71,18 +71,24 @@ class Gateway:
         except NotSent:
             self.ledger.release(ledger_id, "transport memastikan belum terkirim")
             return self._result(decision_id, "unavailable", reason="belum_terkirim")
-        except DeliveryTimeout:
+        except DeliveryTimeout as timeout:
             self.ledger.hold(ledger_id, "timeout setelah kirim")
-            return self._result(decision_id, "unavailable", reason="timeout")
+            return self._result(
+                decision_id, "unavailable", reason="timeout", provider_request_id=timeout.request_id
+            )
 
         if reply.usage is None:
             self.ledger.hold(ledger_id, "respons tanpa usage", anomaly=reply.outcome in METERED_OUTCOMES)
         else:
-            self.ledger.settle(ledger_id, reply.usage, reply.bill_id)
+            self.ledger.settle(ledger_id, reply.usage, reply.bill_id, reply.reported_usd)
+        if reply.halt:
+            self.ledger.stop_paid(f"provider {reply.halt}")
         return self._result(
             decision_id,
             reply.outcome,
             decision=reply.decision,
+            reason=reply.reason,
             usage=reply.usage,
+            model_version=reply.model_version,
             provider_request_id=reply.provider_request_id,
         )

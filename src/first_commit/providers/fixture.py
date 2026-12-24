@@ -28,10 +28,12 @@ FIXTURE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 class FixtureTransport:
     source = "fixture"
     price = FIXTURE_PRICE
-    limits = FIXTURE_LIMITS
 
     def __init__(self, responses: list[FixtureResponse]):
         self._responses = {(r.agent_id, r.day): r for r in responses}
+
+    def limits(self, obs: Observation) -> TokenLimits:
+        return FIXTURE_LIMITS
 
     def handles(self, obs: Observation) -> bool:
         return (obs.agent_id, obs.day) in self._responses

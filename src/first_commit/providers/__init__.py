@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any, Protocol
 
 from ..models import Observation, Outcome, ProviderResult, Source, Strict, TokenLimits, Usage
@@ -11,7 +12,9 @@ class NotSent(Exception):
 
 
 class DeliveryTimeout(Exception):
-    pass
+    def __init__(self, request_id: str | None = None):
+        super().__init__("hasil pengiriman tidak diketahui")
+        self.request_id = request_id
 
 
 class Reply(Strict):
@@ -20,12 +23,17 @@ class Reply(Strict):
     usage: Usage | None = None
     bill_id: str | None = None
     provider_request_id: str | None = None
+    reason: str | None = None
+    halt: str | None = None
+    reported_usd: Decimal | None = None
+    model_version: str | None = None
 
 
 class Transport(Protocol):
     source: Source
     price: PriceVersion
-    limits: TokenLimits
+
+    def limits(self, obs: Observation) -> TokenLimits: ...
 
     def handles(self, obs: Observation) -> bool: ...
 
