@@ -1,0 +1,22 @@
+{
+  "trial_id": "trial-20261224T181323739728-crisis-live",
+  "created_at": "2026-12-24T18:13:23.739728+00:00",
+  "mode": "live",
+  "source": "experiments/exp-20261224T155245-live",
+  "category": "crisis",
+  "comparator": {
+    "name": "deepseek-v4.1-flash-1214@pasar-id-1",
+    "kind": "model",
+    "model_id": "deepseek-v4.1-flash-1214",
+    "prompt_version": "pasar-id-1"
+  },
+  "candidate": {
+    "name": "deepseek-v4.1-flash-1214@pasar-id-2",
+    "kind": "model",
+    "model_id": "deepseek-v4.1-flash-1214",
+    "prompt_version": "pasar-id-2"
+  },
+  "pairs_per_window": 20,
+  "cap_ae": 10000,
+  "paid_calls_allowed": true
+}

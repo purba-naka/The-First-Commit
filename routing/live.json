@@ -47,6 +47,27 @@
       "category": "crisis",
       "action": "jendela_dicatat",
       "detail": "aturan 75%, deepseek-v4.1-flash-1214@pasar-id-1 80%, belum memenuhi syarat"
+    },
+    {
+      "at": "2026-12-24T18:14:12.347164+00:00",
+      "trial_id": "trial-20261224T181323739728-crisis-live",
+      "category": "crisis",
+      "action": "jendela_dicatat",
+      "detail": "deepseek-v4.1-flash-1214@pasar-id-2 80%, deepseek-v4.1-flash-1214@pasar-id-1 75%, belum memenuhi syarat"
+    },
+    {
+      "at": "2026-12-24T18:14:12.347164+00:00",
+      "trial_id": "trial-20261224T181323739728-crisis-live",
+      "category": "crisis",
+      "action": "jendela_dicatat",
+      "detail": "deepseek-v4.1-flash-1214@pasar-id-2 80%, deepseek-v4.1-flash-1214@pasar-id-1 80%, belum memenuhi syarat"
+    },
+    {
+      "at": "2026-12-24T18:15:45.624776+00:00",
+      "trial_id": "trial-20261224T181420111438-crisis-live",
+      "category": "crisis",
+      "action": "promosi_ditolak",
+      "detail": "pilot mencapai 80%, di bawah 90%"
     }
   ]
 }
