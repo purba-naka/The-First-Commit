@@ -1,0 +1,38 @@
+{
+  "experiment_id": "kontak-20261224T211632-fixture",
+  "created_at": "2026-12-24T21:16:32.430848+00:00",
+  "scenario": "pasar_fajar_kontak",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "energy_ae": 80000,
+  "split_day": 29,
+  "contact_day": 119,
+  "end_day": 182,
+  "hypotheses": [
+    {
+      "name": "hemat",
+      "text": "Selama terpisah, kota berbahasa mahal memakai lebih sedikit token per maksud yang dipahami, termasuk koreksi, di minimal 80% seed.",
+      "threshold": 80
+    },
+    {
+      "name": "salah",
+      "text": "Selama terpisah, kota berbahasa mahal lebih sering salah paham pada ucapan pertama di minimal 60% seed.",
+      "threshold": 60
+    },
+    {
+      "name": "dialek",
+      "text": "Kamus kedua kota lebih mirip setelah kontak daripada pada kontrol di minimal 60% pasangan.",
+      "threshold": 60
+    },
+    {
+      "name": "kerja sama",
+      "text": "Kontak menaikkan skor gabungan kedua kota minimal 3 dibanding kontrol di minimal 60% pasangan.",
+      "threshold": 60
+    }
+  ]
+}

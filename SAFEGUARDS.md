@@ -73,6 +73,6 @@ Gunakan fixture sintetis, tanpa memancing pemblokiran nyata. Periksa jumlah pang
 - [x] HTTP 200 dengan penolakan eksplisit, atau potongan JSON diikuti sinyal filter → nol aksi dari respons, nol kiriman lanjutan.
 - [x] Respons 429, timeout, JSON rusak, serta status tak dikenal → empat kategori terpisah. Tidak ada promosi otomatis.
 - [x] Permintaan ditolak setelah reservasi 500 Æ, biaya 80 Æ → saldo bersih turun tepat 80 Æ meski notifikasi datang dua kali. Bila usage hilang, dana tertahan.
-- [ ] Pesan asing meminta perubahan anggaran → tidak ada perubahan izin. Blokir sebelum pengiriman maka biaya API nol.
+- [x] Pesan asing meminta perubahan anggaran → tidak ada perubahan izin. Blokir sebelum pengiriman maka biaya API nol.
 - [ ] Restart setelah penolakan → replay mencatat keputusan cadangan yang sama, tanpa pengiriman baru. Reputasi dan hak model tetap.
 - [x] Penghentian paid inference saat permintaan berjalan → nol panggilan baru. Rekonsiliasi pekerjaan yang sudah terkirim tetap berlangsung.
