@@ -132,12 +132,12 @@ Setiap PR di bawah adalah satu unit kerja yang dapat diuji. Nama perintah merupa
 
 ### PR 04 · Satu provider, satu model murah
 
-- [ ] Jalankan fixture penolakan, filter parsial, rate limit dan status ambigu dari [SAFEGUARDS.md](SAFEGUARDS.md). Pastikan tidak ada eskalasi atau pencatatan teks sensitif.
+- [x] Jalankan fixture penolakan, filter parsial, rate limit dan status ambigu dari [SAFEGUARDS.md](SAFEGUARDS.md). Pastikan tidak ada eskalasi atau pencatatan teks sensitif.
 
-- [ ] Tambahkan adapter `decide(observation, limits) -> outcome + decision? + usage?`. Gunakan schema JSON yang sama untuk fixture dan API. Batasi konteks pada data publik dan memori ringkas yang relevan.
-- [ ] Periksa tarif terkini, batas output termasuk reasoning, kebijakan penyimpanan data, dan dukungan ID request. Pakai data sintetis. Matikan retry otomatis SDK.
-- [ ] Pisahkan mode `live` dari fixture. Wajibkan pengaktifan eksplisit, key khusus dan batas run. Usulan uji pertama maksimum $0,05 atau 5 panggilan, mana yang tercapai lebih dahulu. Batas ini bagian dari budget global.
-- [ ] Cocokkan ledger dengan usage provider sebelum memperbesar run. Simpan keputusan yang sudah divalidasi agar bisa diputar ulang tanpa panggilan baru.
+- [x] Tambahkan adapter `decide(observation, limits) -> outcome + decision? + usage?`. Gunakan schema JSON yang sama untuk fixture dan API. Batasi konteks pada data publik dan memori ringkas yang relevan.
+- [x] Periksa tarif terkini, batas output termasuk reasoning, kebijakan penyimpanan data, dan dukungan ID request. Pakai data sintetis. Matikan retry otomatis SDK.
+- [x] Pisahkan mode `live` dari fixture. Wajibkan pengaktifan eksplisit, key khusus dan batas run. Usulan uji pertama maksimum $0,05 atau 5 panggilan, mana yang tercapai lebih dahulu. Batas ini bagian dari budget global.
+- [x] Cocokkan ledger dengan usage provider sebelum memperbesar run. Simpan keputusan yang sudah divalidasi agar bisa diputar ulang tanpa panggilan baru.
 
 **Selesai ketika** satu keputusan live mengubah transaksi, biayanya cocok dengan usage provider, dan replay tidak menimbulkan tagihan.
 

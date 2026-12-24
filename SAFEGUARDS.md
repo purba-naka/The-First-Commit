@@ -2,7 +2,7 @@
 
 [Master plan](MASTER_PLAN.md) · [MVP](PLAN.md) · [Adapter API](phases/03-api.md) · [Routing](phases/05-routing.md)
 
-**Status** — Spesifikasi implementasi dan uji offline. Belum ada hasil uji live. Tujuannya menjaga dunia tetap berjalan ketika sebuah permintaan tidak dapat diproses, sambil menghormati keputusan keselamatan provider.
+**Status** — Spesifikasi implementasi dan uji offline. Uji live pertama tidak memunculkan penolakan, jadi jalur penolakan baru terbukti lewat respons sintetis. Tujuannya menjaga dunia tetap berjalan ketika sebuah permintaan tidak dapat diproses, sambil menghormati keputusan keselamatan provider.
 
 ## 1 · Di mana masalah bisa muncul?
 
@@ -70,8 +70,8 @@ Enam model `abliterated` di katalog adalah modifikasi komunitas yang perilaku pe
 
 Gunakan fixture sintetis, tanpa memancing pemblokiran nyata. Periksa jumlah panggilan gateway, state pasar, ledger dan log. Daftar ini adalah pekerjaan implementasi.
 
-- [ ] HTTP 200 dengan penolakan eksplisit, atau potongan JSON diikuti sinyal filter → nol aksi dari respons, nol kiriman lanjutan.
-- [ ] Respons 429, timeout, JSON rusak, serta status tak dikenal → empat kategori terpisah. Tidak ada promosi otomatis.
+- [x] HTTP 200 dengan penolakan eksplisit, atau potongan JSON diikuti sinyal filter → nol aksi dari respons, nol kiriman lanjutan.
+- [x] Respons 429, timeout, JSON rusak, serta status tak dikenal → empat kategori terpisah. Tidak ada promosi otomatis.
 - [x] Permintaan ditolak setelah reservasi 500 Æ, biaya 80 Æ → saldo bersih turun tepat 80 Æ meski notifikasi datang dua kali. Bila usage hilang, dana tertahan.
 - [ ] Pesan asing meminta perubahan anggaran → tidak ada perubahan izin. Blokir sebelum pengiriman maka biaya API nol.
 - [ ] Restart setelah penolakan → replay mencatat keputusan cadangan yang sama, tanpa pengiriman baru. Reputasi dan hak model tetap.
