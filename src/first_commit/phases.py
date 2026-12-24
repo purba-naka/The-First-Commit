@@ -63,12 +63,22 @@ def observation(ctx: PhaseContext) -> None:
 
 def decision(ctx: PhaseContext) -> None:
     observations = ctx.state.observations
-    resolved = {
-        agent_id: ctx.cortex.resolve(obs, ctx.state.closed) for agent_id, obs in observations.items() if obs.triggers
-    }
+    agents = ctx.state.agents
+    queue = sorted(
+        (agent_id for agent_id, obs in observations.items() if obs.triggers),
+        key=lambda agent_id: (agents[agent_id].waiting_since or ctx.item.day, agent_id),
+    )
+    resolved = {agent_id: ctx.cortex.resolve(observations[agent_id], ctx.state.closed) for agent_id in queue}
     for agent_id in sorted(observations):
         if agent_id in resolved:
-            ctx.emit("decision_made", resolved[agent_id])
+            payload, attempt = resolved[agent_id]
+            made = ctx.emit("decision_made", payload)
+            if attempt:
+                ctx.emit(
+                    "attempt_recorded",
+                    {"owner_id": agent_id, "decision_id": payload["decision_id"], **attempt.model_dump(mode="json")},
+                    cause_id=made,
+                )
         else:
             plan = observations[agent_id].plan
             ctx.emit(

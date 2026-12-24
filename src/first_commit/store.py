@@ -28,6 +28,7 @@ class EventConflict(Exception):
 class RunStore:
     def __init__(self, path: Path | str, clock: Clock | None = None):
         self._clock = clock or SystemClock()
+        self.path = None if str(path) == ":memory:" else Path(path)
         self._db = sqlite3.connect(str(path), isolation_level=None)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")

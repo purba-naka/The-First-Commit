@@ -81,8 +81,17 @@ def _decision_made(s: WorldState, e: Event) -> None:
     if agent.plan is None or agent.plan.plan_id != plan.plan_id:
         agent.plan = plan
         agent.plan_event_id = e.event_id
+    if e.payload["outcome"] != "budget_denied":
+        agent.waiting_since = None
+    elif agent.waiting_since is None:
+        agent.waiting_since = e.day
     if e.payload["closed"]:
         s.closed[e.payload["decision_id"]] = e.payload["outcome"]
+
+
+def _attempt_recorded(s: WorldState, e: Event) -> None:
+    if e.payload["owner_id"] not in s.agents:
+        raise ReducerError(f"{e.event_id}: pemilik attempt {e.payload['owner_id']} tidak dikenal")
 
 
 def _plan_reused(s: WorldState, e: Event) -> None:
@@ -151,6 +160,7 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "produced": _produced,
     "observation_frozen": _observation_frozen,
     "decision_made": _decision_made,
+    "attempt_recorded": _attempt_recorded,
     "plan_reused": _plan_reused,
     "trade_executed": _trade_executed,
     "order_settled": _order_settled,

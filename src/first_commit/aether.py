@@ -1,0 +1,484 @@
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any, Literal
+
+from .clock import Clock, SystemClock
+from .models import RunManifest, TokenLimits, Usage
+from .pricing import PriceError, PriceVersion, actual_cost_ae, max_cost_ae
+
+LedgerKind = Literal["live", "fixture"]
+Scope = Literal["pool", "world", "run", "agent"]
+
+_PARENT = {"pool": "cycle", "world": "cycle", "run": "world", "agent": "world"}
+_SCOPE_COLUMN = {"pool": "pool", "world": "world_id", "run": "run_id", "agent": "owner_id"}
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS control (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cycles (
+    cycle_id TEXT PRIMARY KEY,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    cap_ae INTEGER NOT NULL CHECK (cap_ae >= 0)
+);
+CREATE TABLE IF NOT EXISTS allocations (
+    cycle_id TEXT NOT NULL REFERENCES cycles,
+    scope TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    parent TEXT NOT NULL,
+    limit_ae INTEGER NOT NULL CHECK (limit_ae >= 0),
+    daily_release_ae INTEGER,
+    max_calls INTEGER,
+    PRIMARY KEY (cycle_id, scope, owner)
+);
+CREATE TABLE IF NOT EXISTS price_versions (pricing_version TEXT PRIMARY KEY, body TEXT NOT NULL, added_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reservations (
+    attempt_id TEXT PRIMARY KEY,
+    decision_id TEXT NOT NULL,
+    cycle_id TEXT NOT NULL REFERENCES cycles,
+    pool TEXT NOT NULL,
+    world_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    pricing_version TEXT NOT NULL REFERENCES price_versions,
+    reserved_ae INTEGER NOT NULL CHECK (reserved_ae >= 0),
+    status TEXT NOT NULL CHECK (status IN ('reserved', 'sent', 'unknown', 'settled', 'released'))
+);
+CREATE TABLE IF NOT EXISTS settlements (
+    attempt_id TEXT PRIMARY KEY REFERENCES reservations,
+    actual_ae INTEGER NOT NULL CHECK (actual_ae >= 0),
+    provider_bill_id TEXT UNIQUE,
+    usage TEXT,
+    settled_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS transitions (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    attempt_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    held_ae INTEGER NOT NULL,
+    final_ae INTEGER NOT NULL,
+    detail TEXT
+);
+CREATE TABLE IF NOT EXISTS anomalies (
+    anomaly_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    attempt_id TEXT,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    resolution TEXT
+);
+"""
+
+_SPENT = """
+COALESCE(SUM(CASE r.status
+    WHEN 'settled' THEN s.actual_ae
+    WHEN 'released' THEN 0
+    ELSE r.reserved_ae END), 0)
+"""
+
+
+class LedgerError(Exception):
+    pass
+
+
+class Denied(LedgerError):
+    def __init__(self, reason: str):
+        super().__init__(f"pengiriman ditolak: {reason}")
+        self.reason = reason
+
+
+class DuplicateAttempt(LedgerError):
+    pass
+
+
+@dataclass(frozen=True)
+class AttemptKey:
+    attempt_id: str
+    decision_id: str
+    pool: str
+    world_id: str
+    run_id: str
+    owner_id: str
+
+
+class Ledger:
+    def __init__(self, path: Path | str, kind: LedgerKind, clock: Clock | None = None):
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.clock = clock or SystemClock()
+        self.kind = kind
+        self._db = sqlite3.connect(str(path), isolation_level=None)
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=FULL")
+        self._db.execute("PRAGMA foreign_keys=ON")
+        self._db.executescript(_SCHEMA)
+        self._db.execute("INSERT OR IGNORE INTO control VALUES ('kind', ?)", (kind,))
+        stored = self._control("kind")
+        if stored != kind:
+            self._db.close()
+            raise LedgerError(f"ledger {stored} tidak boleh dibuka sebagai {kind}")
+
+    def close(self) -> None:
+        self._db.close()
+
+    @contextmanager
+    def _transaction(self) -> Iterator[None]:
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._db.execute("COMMIT")
+        except BaseException:
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
+            raise
+
+    def _now(self) -> str:
+        return self.clock.utcnow().astimezone(UTC).isoformat()
+
+    def _control(self, key: str) -> str | None:
+        row = self._db.execute("SELECT value FROM control WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def _row(self, attempt_id: str) -> sqlite3.Row:
+        row = self._db.execute("SELECT * FROM reservations WHERE attempt_id = ?", (attempt_id,)).fetchone()
+        if row is None:
+            raise LedgerError(f"attempt {attempt_id} tidak dikenal")
+        return row
+
+    def open_cycle(self, cycle_id: str, starts_at: datetime, days: int, cap_ae: int) -> None:
+        start = starts_at.astimezone(UTC).isoformat()
+        end = (starts_at.astimezone(UTC) + timedelta(days=days)).isoformat()
+        with self._transaction():
+            known = self._db.execute("SELECT cap_ae FROM cycles WHERE cycle_id = ?", (cycle_id,)).fetchone()
+            if known:
+                if known["cap_ae"] != cap_ae:
+                    raise LedgerError(f"batas siklus {cycle_id} sudah ditetapkan {known['cap_ae']} Æ")
+                return
+            overlap = self._db.execute(
+                "SELECT cycle_id FROM cycles WHERE starts_at < ? AND ends_at > ?", (end, start)
+            ).fetchone()
+            if overlap:
+                raise LedgerError(f"siklus {cycle_id} bertumpuk dengan {overlap['cycle_id']}")
+            self._db.execute("INSERT INTO cycles VALUES (?, ?, ?, ?)", (cycle_id, start, end, cap_ae))
+
+    def current_cycle(self) -> sqlite3.Row | None:
+        now = self._now()
+        return self._db.execute("SELECT * FROM cycles WHERE starts_at <= ? AND ends_at > ?", (now, now)).fetchone()
+
+    def allocate(
+        self,
+        cycle_id: str,
+        scope: Scope,
+        owner: str,
+        limit_ae: int,
+        parent: str | None = None,
+        daily_release_ae: int | None = None,
+        max_calls: int | None = None,
+    ) -> None:
+        parent_scope = _PARENT[scope]
+        parent = cycle_id if parent_scope == "cycle" else parent
+        values = (cycle_id, scope, owner, parent, limit_ae, daily_release_ae, max_calls)
+        with self._transaction():
+            known = self._allocation(cycle_id, scope, owner)
+            if known:
+                if tuple(known) != values:
+                    raise LedgerError(f"alokasi {scope} {owner} sudah ditetapkan")
+                return
+            if parent_scope == "cycle":
+                row = self._db.execute("SELECT cap_ae AS cap FROM cycles WHERE cycle_id = ?", (cycle_id,)).fetchone()
+            else:
+                row = self._db.execute(
+                    "SELECT limit_ae AS cap FROM allocations WHERE cycle_id = ? AND scope = ? AND owner = ?",
+                    (cycle_id, parent_scope, parent),
+                ).fetchone()
+            if row is None:
+                raise LedgerError(f"induk {parent_scope} untuk {owner} belum punya alokasi")
+            taken = self._db.execute(
+                "SELECT COALESCE(SUM(limit_ae), 0) AS total FROM allocations "
+                "WHERE cycle_id = ? AND scope = ? AND parent = ?",
+                (cycle_id, scope, parent),
+            ).fetchone()["total"]
+            if taken + limit_ae > row["cap"]:
+                raise LedgerError(f"alokasi {scope} {owner} melebihi sisa induk {row['cap'] - taken} Æ")
+            self._db.execute("INSERT INTO allocations VALUES (?, ?, ?, ?, ?, ?, ?)", values)
+
+    def _allocation(self, cycle_id: str, scope: str, owner: str) -> sqlite3.Row | None:
+        return self._db.execute(
+            "SELECT * FROM allocations WHERE cycle_id = ? AND scope = ? AND owner = ?", (cycle_id, scope, owner)
+        ).fetchone()
+
+    def register_price(self, price: PriceVersion) -> None:
+        body = price.model_dump_json()
+        with self._transaction():
+            row = self._db.execute(
+                "SELECT body FROM price_versions WHERE pricing_version = ?", (price.pricing_version,)
+            ).fetchone()
+            if row is None:
+                self._db.execute(
+                    "INSERT INTO price_versions VALUES (?, ?, ?)", (price.pricing_version, body, self._now())
+                )
+            elif PriceVersion.model_validate_json(row["body"]) != price:
+                self._anomaly(None, "price_changed", f"isi {price.pricing_version} berubah tanpa versi baru")
+
+    def _spent(self, cycle_id: str, scope: str | None = None, owner: str | None = None) -> tuple[int, int]:
+        where, args = "r.cycle_id = ?", [cycle_id]
+        if scope:
+            where += f" AND r.{_SCOPE_COLUMN[scope]} = ?"
+            args.append(owner)
+        row = self._db.execute(
+            f"SELECT {_SPENT} AS spent, SUM(r.status != 'released') AS calls "
+            f"FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE {where}",
+            args,
+        ).fetchone()
+        return row["spent"], row["calls"] or 0
+
+    def _released_limit(self, cycle: sqlite3.Row, allocation: sqlite3.Row) -> int:
+        if allocation["daily_release_ae"] is None:
+            return allocation["limit_ae"]
+        elapsed = self.clock.utcnow().astimezone(UTC) - datetime.fromisoformat(cycle["starts_at"])
+        return min(allocation["limit_ae"], allocation["daily_release_ae"] * (elapsed.days + 1))
+
+    def available(self, scope: Scope | None = None, owner: str | None = None) -> int:
+        cycle = self.current_cycle()
+        if cycle is None:
+            return 0
+        if scope is None:
+            return cycle["cap_ae"] - self._spent(cycle["cycle_id"])[0]
+        allocation = self._allocation(cycle["cycle_id"], scope, owner)
+        if allocation is None:
+            return 0
+        return self._released_limit(cycle, allocation) - self._spent(cycle["cycle_id"], scope, owner)[0]
+
+    def reserve(self, key: AttemptKey, price: PriceVersion, limits: TokenLimits) -> int:
+        self.register_price(price)
+        with self._transaction():
+            if self._db.execute("SELECT 1 FROM reservations WHERE attempt_id = ?", (key.attempt_id,)).fetchone():
+                raise DuplicateAttempt(f"attempt {key.attempt_id} sudah pernah dicatat")
+            if self._control("stop_paid"):
+                raise Denied("stop_paid")
+            cycle = self.current_cycle()
+            if cycle is None:
+                raise Denied("tidak_ada_siklus")
+            try:
+                amount = max_cost_ae(price, limits)
+            except PriceError:
+                raise Denied("harga_tidak_terukur") from None
+            if amount > self.available():
+                raise Denied("saldo_global")
+            owners = {"pool": key.pool, "world": key.world_id, "run": key.run_id, "agent": key.owner_id}
+            for scope, owner in owners.items():
+                allocation = self._allocation(cycle["cycle_id"], scope, owner)
+                if allocation is None:
+                    raise Denied(f"alokasi_{scope}")
+                spent, calls = self._spent(cycle["cycle_id"], scope, owner)
+                if spent + amount > self._released_limit(cycle, allocation):
+                    raise Denied(f"saldo_{scope}")
+                if allocation["max_calls"] is not None and calls >= allocation["max_calls"]:
+                    raise Denied(f"jumlah_panggilan_{scope}")
+            self._db.execute(
+                "INSERT INTO reservations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'reserved')",
+                (
+                    key.attempt_id,
+                    key.decision_id,
+                    cycle["cycle_id"],
+                    key.pool,
+                    key.world_id,
+                    key.run_id,
+                    key.owner_id,
+                    price.pricing_version,
+                    amount,
+                ),
+            )
+            self._log(key.attempt_id, "reserved", amount, 0, None)
+            return amount
+
+    def _log(self, attempt_id: str, status: str, held: int, final: int, detail: str | None) -> None:
+        self._db.execute(
+            "INSERT INTO transitions (at, attempt_id, status, held_ae, final_ae, detail) VALUES (?, ?, ?, ?, ?, ?)",
+            (self._now(), attempt_id, status, held, final, detail),
+        )
+
+    def _move(self, row: sqlite3.Row, status: str, held: int, final: int, detail: str | None = None) -> None:
+        self._db.execute("UPDATE reservations SET status = ? WHERE attempt_id = ?", (status, row["attempt_id"]))
+        self._log(row["attempt_id"], status, held, final, detail)
+
+    def _anomaly(self, attempt_id: str | None, kind: str, detail: str) -> None:
+        self._db.execute(
+            "INSERT INTO anomalies (at, attempt_id, kind, detail) VALUES (?, ?, ?, ?)",
+            (self._now(), attempt_id, kind, detail),
+        )
+        self._db.execute("INSERT OR IGNORE INTO control VALUES ('stop_paid', ?)", (f"anomali {kind}",))
+
+    def mark_sent(self, attempt_id: str) -> None:
+        with self._transaction():
+            row = self._row(attempt_id)
+            if row["status"] != "reserved":
+                raise LedgerError(f"attempt {attempt_id} berstatus {row['status']}, tidak bisa dikirim")
+            if not self._control("stop_paid"):
+                self._move(row, "sent", row["reserved_ae"], 0)
+                return
+            self._move(row, "released", 0, 0, "stop_paid sebelum kirim")
+        raise Denied("stop_paid")
+
+    def hold(self, attempt_id: str, reason: str, anomaly: bool = False) -> None:
+        with self._transaction():
+            row = self._row(attempt_id)
+            if row["status"] == "sent":
+                self._move(row, "unknown", row["reserved_ae"], 0, reason)
+            elif row["status"] != "unknown":
+                raise LedgerError(f"attempt {attempt_id} berstatus {row['status']}, tidak bisa ditahan")
+            if anomaly:
+                self._anomaly(attempt_id, "metering_missing", reason)
+
+    def settle(self, attempt_id: str, usage: Usage, provider_bill_id: str | None = None) -> int:
+        with self._transaction():
+            row = self._row(attempt_id)
+            body = self._db.execute(
+                "SELECT body FROM price_versions WHERE pricing_version = ?", (row["pricing_version"],)
+            ).fetchone()["body"]
+            actual = actual_cost_ae(PriceVersion.model_validate_json(body), usage)
+            done = self._db.execute("SELECT * FROM settlements WHERE attempt_id = ?", (attempt_id,)).fetchone()
+            if done:
+                if (done["actual_ae"], done["provider_bill_id"]) != (actual, provider_bill_id):
+                    self._anomaly(attempt_id, "settlement_conflict", f"tercatat {done['actual_ae']} Æ, datang {actual} Æ")
+                return done["actual_ae"]
+            if row["status"] == "reserved":
+                raise LedgerError(f"attempt {attempt_id} belum dikirim, tidak bisa diselesaikan")
+            if row["status"] == "released":
+                self._anomaly(attempt_id, "billed_after_release", f"tagihan {actual} Æ datang setelah dana dilepas")
+            if provider_bill_id is not None:
+                other = self._db.execute(
+                    "SELECT attempt_id FROM settlements WHERE provider_bill_id = ?", (provider_bill_id,)
+                ).fetchone()
+                if other:
+                    self._anomaly(attempt_id, "bill_id_reused", f"tagihan sama dengan {other['attempt_id']}")
+                    provider_bill_id = None
+            self._db.execute(
+                "INSERT INTO settlements VALUES (?, ?, ?, ?, ?)",
+                (attempt_id, actual, provider_bill_id, usage.model_dump_json(), self._now()),
+            )
+            self._move(row, "settled", 0, actual)
+            if actual > row["reserved_ae"]:
+                self._anomaly(attempt_id, "over_reservation", f"reservasi {row['reserved_ae']} Æ, aktual {actual} Æ")
+            return actual
+
+    def release(self, attempt_id: str, evidence: str | None = None) -> None:
+        with self._transaction():
+            row = self._row(attempt_id)
+            if row["status"] == "released":
+                return
+            if row["status"] == "settled" or (row["status"] != "reserved" and not evidence):
+                raise LedgerError(f"attempt {attempt_id} berstatus {row['status']}, butuh bukti tidak ditagih")
+            self._move(row, "released", 0, 0, evidence)
+
+    def recover(self, run_id: str) -> None:
+        with self._transaction():
+            rows = self._db.execute(
+                "SELECT * FROM reservations WHERE run_id = ? AND status IN ('reserved', 'sent')", (run_id,)
+            ).fetchall()
+            for row in rows:
+                if row["status"] == "sent":
+                    self._move(row, "unknown", row["reserved_ae"], 0, "proses berhenti setelah kirim")
+                else:
+                    self._move(row, "released", 0, 0, "proses berhenti sebelum kirim")
+
+    def attempt(self, attempt_id: str) -> dict[str, Any] | None:
+        row = self._db.execute(
+            "SELECT r.*, s.actual_ae FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE attempt_id = ?",
+            (attempt_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+    @property
+    def stop_reason(self) -> str | None:
+        return self._control("stop_paid")
+
+    def stop_paid(self, reason: str) -> None:
+        self._db.execute("INSERT OR IGNORE INTO control VALUES ('stop_paid', ?)", (reason,))
+
+    def allow_paid(self) -> None:
+        with self._transaction():
+            if self._db.execute("SELECT 1 FROM anomalies WHERE resolution IS NULL").fetchone():
+                raise LedgerError("masih ada anomali yang belum diselesaikan")
+            self._db.execute("DELETE FROM control WHERE key = 'stop_paid'")
+
+    def resolve_anomaly(self, anomaly_id: int, resolution: str) -> None:
+        changed = self._db.execute(
+            "UPDATE anomalies SET resolution = ? WHERE anomaly_id = ? AND resolution IS NULL", (resolution, anomaly_id)
+        )
+        if not changed.rowcount:
+            raise LedgerError(f"anomali {anomaly_id} tidak ada atau sudah selesai")
+
+    def statement(self) -> dict[str, Any]:
+        cycles = []
+        for cycle in self._db.execute("SELECT * FROM cycles ORDER BY starts_at").fetchall():
+            row = self._db.execute(
+                "SELECT COALESCE(SUM(s.actual_ae), 0) AS final, "
+                "COALESCE(SUM(CASE WHEN r.status IN ('reserved', 'sent', 'unknown') THEN r.reserved_ae END), 0) AS held "
+                "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.cycle_id = ?",
+                (cycle["cycle_id"],),
+            ).fetchone()
+            cycles.append(
+                {
+                    **dict(cycle),
+                    "final_ae": row["final"],
+                    "held_ae": row["held"],
+                    "available_ae": cycle["cap_ae"] - row["final"] - row["held"],
+                }
+            )
+        attempts = self._db.execute(
+            "SELECT r.*, s.actual_ae FROM reservations r LEFT JOIN settlements s USING (attempt_id) ORDER BY r.rowid"
+        ).fetchall()
+        anomalies = self._db.execute("SELECT * FROM anomalies ORDER BY anomaly_id").fetchall()
+        return {
+            "kind": self.kind,
+            "stop_reason": self.stop_reason,
+            "cycles": cycles,
+            "attempts": [dict(a) for a in attempts],
+            "anomalies": [dict(a) for a in anomalies],
+        }
+
+    def audit(self) -> list[str]:
+        last: dict[str, sqlite3.Row] = {}
+        for row in self._db.execute("SELECT * FROM transitions ORDER BY seq"):
+            last[row["attempt_id"]] = row
+        problems = []
+        for a in self.statement()["attempts"]:
+            log = last.pop(a["attempt_id"], None)
+            held = a["reserved_ae"] if a["status"] in ("reserved", "sent", "unknown") else 0
+            expected = (a["status"], held, a["actual_ae"] or 0)
+            found = (log["status"], log["held_ae"], log["final_ae"]) if log else None
+            if found != expected:
+                problems.append(f"{a['attempt_id']}: log {found}, tabel {expected}")
+        return problems + [f"{attempt_id}: hanya ada di log" for attempt_id in last]
+
+
+FIXTURE_CYCLE = "contoh"
+FIXTURE_CAP_AE = 10_000_000
+
+
+def fixture_ledger(path: Path | str, manifest: RunManifest, clock: Clock) -> Ledger:
+    ledger = Ledger(path, "fixture", clock)
+    energy = manifest.config.energy_ae
+    ledger.open_cycle(FIXTURE_CYCLE, clock.utcnow(), 36_500, FIXTURE_CAP_AE)
+    for pool, percent in (("life", 60), ("research", 25), ("reserve", 15)):
+        ledger.allocate(FIXTURE_CYCLE, "pool", pool, FIXTURE_CAP_AE * percent // 100)
+    ledger.allocate(FIXTURE_CYCLE, "world", manifest.world_id, energy)
+    ledger.allocate(FIXTURE_CYCLE, "run", manifest.run_id, energy, parent=manifest.world_id)
+    households = manifest.scenario.households
+    for h in households:
+        ledger.allocate(
+            FIXTURE_CYCLE,
+            "agent",
+            f"{manifest.world_id}/{h.agent_id}",
+            energy // len(households),
+            parent=manifest.world_id,
+        )
+    return ledger

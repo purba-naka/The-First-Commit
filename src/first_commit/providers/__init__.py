@@ -1,8 +1,37 @@
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
-from ..models import Observation, ProviderResult, Source
+from ..models import Observation, Outcome, ProviderResult, Source, Strict, TokenLimits, Usage
+from ..pricing import PriceVersion
+
+
+class NotSent(Exception):
+    pass
+
+
+class DeliveryTimeout(Exception):
+    pass
+
+
+class Reply(Strict):
+    outcome: Outcome
+    decision: Any = None
+    usage: Usage | None = None
+    bill_id: str | None = None
+    provider_request_id: str | None = None
+
+
+class Transport(Protocol):
+    source: Source
+    price: PriceVersion
+    limits: TokenLimits
+
+    def handles(self, obs: Observation) -> bool: ...
+
+    def blocks(self, obs: Observation) -> bool: ...
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply: ...
 
 
 class Provider(Protocol):
@@ -12,3 +41,5 @@ class Provider(Protocol):
     def handles(self, decision_id: str, obs: Observation) -> bool: ...
 
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult: ...
+
+    def lost(self, decision_id: str) -> ProviderResult: ...

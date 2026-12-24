@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
+from .models import Attempt, Observation, ProviderResult, RunManifest, Source
+from .providers import DeliveryTimeout, NotSent, Transport
+
+METERED_OUTCOMES = frozenset({"ok", "invalid", "refused", "filtered"})
+
+
+class Gateway:
+    def __init__(self, transport: Transport, ledger: Ledger, manifest: RunManifest, pool: str = "life"):
+        if (transport.source == "api") != (ledger.kind == "live"):
+            raise ValueError(f"transport {transport.source} tidak boleh memakai ledger {ledger.kind}")
+        self.transport = transport
+        self.ledger = ledger
+        self.world_id = manifest.world_id
+        self.run_id = manifest.run_id
+        self.pool = pool
+        ledger.recover(self.run_id)
+
+    @property
+    def source(self) -> Source:
+        return self.transport.source
+
+    def handles(self, decision_id: str, obs: Observation) -> bool:
+        return self.transport.handles(obs)
+
+    def _ledger_id(self, decision_id: str) -> str:
+        return f"{self.run_id}/{decision_id}-a1"
+
+    def _attempt(self, decision_id: str) -> Attempt | None:
+        row = self.ledger.attempt(self._ledger_id(decision_id))
+        if row is None:
+            return None
+        status = "unknown" if row["status"] in ("reserved", "sent") else row["status"]
+        return Attempt(
+            attempt_id=f"{decision_id}-a1",
+            billing_status=status,
+            reserved_ae=row["reserved_ae"],
+            cost_ae={"settled": row["actual_ae"], "released": 0}.get(status),
+        )
+
+    def _result(self, decision_id: str, outcome: str, **extra) -> ProviderResult:
+        return ProviderResult(source=self.source, outcome=outcome, attempt=self._attempt(decision_id), **extra)
+
+    def lost(self, decision_id: str) -> ProviderResult:
+        return self._result(decision_id, "unknown")
+
+    def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
+        if self.transport.blocks(obs):
+            return ProviderResult(source=self.source, outcome="local_block")
+        ledger_id = self._ledger_id(decision_id)
+        key = AttemptKey(
+            attempt_id=ledger_id,
+            decision_id=decision_id,
+            pool=self.pool,
+            world_id=self.world_id,
+            run_id=self.run_id,
+            owner_id=f"{self.world_id}/{obs.agent_id}",
+        )
+        try:
+            self.ledger.reserve(key, self.transport.price, self.transport.limits)
+            self.ledger.mark_sent(ledger_id)
+        except DuplicateAttempt:
+            return self.lost(decision_id)
+        except Denied as denied:
+            return self._result(decision_id, "budget_denied", reason=denied.reason)
+
+        try:
+            reply = self.transport.send(ledger_id, obs)
+        except NotSent:
+            self.ledger.release(ledger_id, "transport memastikan belum terkirim")
+            return self._result(decision_id, "unavailable", reason="belum_terkirim")
+        except DeliveryTimeout:
+            self.ledger.hold(ledger_id, "timeout setelah kirim")
+            return self._result(decision_id, "unavailable", reason="timeout")
+
+        if reply.usage is None:
+            self.ledger.hold(ledger_id, "respons tanpa usage", anomaly=reply.outcome in METERED_OUTCOMES)
+        else:
+            self.ledger.settle(ledger_id, reply.usage, reply.bill_id)
+        return self._result(
+            decision_id,
+            reply.outcome,
+            decision=reply.decision,
+            usage=reply.usage,
+            provider_request_id=reply.provider_request_id,
+        )

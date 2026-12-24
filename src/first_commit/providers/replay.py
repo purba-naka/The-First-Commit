@@ -24,6 +24,9 @@ class ReplayProvider:
             raise MissingDecisionTrace(decision_id)
         return self._sources[decision_id] != "rule"
 
+    def lost(self, decision_id: str) -> ProviderResult:
+        raise MissingDecisionTrace(decision_id)
+
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
         entry = self._recording.journal_entry(decision_id)
         if entry is None or entry[1] is None:

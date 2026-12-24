@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from .agents import InvalidAction, Policy, fallback, parse_action
-from .models import CLOSING_OUTCOMES, KeepPlan, Observation, Outcome, Plan, ProviderResult, SetPlan
+from .models import CLOSING_OUTCOMES, Attempt, KeepPlan, Observation, Outcome, Plan, ProviderResult, SetPlan
 from .providers import Provider
 from .store import RunStore
 
@@ -22,9 +22,9 @@ class Cortex:
     def _ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
         if entry is not None:
-            source, result = entry
+            result = entry[1]
             if result is None:
-                result = ProviderResult(source=source, outcome="unknown")
+                result = self.provider.lost(decision_id)
                 self.journal.journal_resolve(decision_id, result)
             return result
         if not self.provider.handles(decision_id, obs):
@@ -36,16 +36,16 @@ class Cortex:
         self.journal.journal_resolve(decision_id, result)
         return result
 
-    def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> dict[str, Any]:
+    def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> tuple[dict[str, Any], Attempt | None]:
         decision_id = decision_id_for(obs)
         action: SetPlan | KeepPlan | None = None
-        source, outcome, reason = "rule", "ok", None
+        source, outcome, reason, attempt = "rule", "ok", None, None
         if decision_id in closed:
             outcome = closed[decision_id]
         elif (result := self._ask(decision_id, obs)) is None:
             action = self.policy(obs)
         else:
-            source, outcome = result.source, result.outcome
+            source, outcome, reason, attempt = result.source, result.outcome, result.reason, result.attempt
             if outcome == "ok":
                 try:
                     action = parse_action(result.decision, obs)
@@ -60,7 +60,7 @@ class Cortex:
             applied, plan = "continue_plan", obs.plan
         else:
             applied, plan = "fallback", self._plan(decision_id, obs, fallback(obs), "fallback")
-        return {
+        payload = {
             "decision_id": decision_id,
             "observation_id": obs.observation_id,
             "actor_id": obs.agent_id,
@@ -72,9 +72,10 @@ class Cortex:
             "reason": reason,
             "applied_action": applied,
             "closed": outcome in CLOSING_OUTCOMES,
-            "cost_ae": 0,
+            "cost_ae": attempt.cost_ae or 0 if attempt else 0,
             "plan": plan.model_dump(mode="json"),
         }
+        return payload, attempt
 
     @staticmethod
     def _plan(decision_id: str, obs: Observation, action: SetPlan, origin: str) -> Plan:

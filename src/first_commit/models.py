@@ -17,8 +17,17 @@ ReviewTrigger = Literal["supply_change", "trade_failed"]
 Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed"]
 Source = Literal["rule", "fixture", "api"]
 Outcome = Literal[
-    "ok", "local_block", "refused", "filtered", "invalid", "rate_limited", "unavailable", "unknown"
+    "ok",
+    "local_block",
+    "budget_denied",
+    "refused",
+    "filtered",
+    "invalid",
+    "rate_limited",
+    "unavailable",
+    "unknown",
 ]
+BillingStatus = Literal["settled", "unknown", "released", "denied"]
 
 
 class Strict(BaseModel):
@@ -124,11 +133,32 @@ class Observation(Strict):
     triggers: list[Trigger]
 
 
+class TokenLimits(Strict):
+    max_input_tokens: int = Field(ge=1)
+    max_output_tokens: int = Field(ge=1)
+
+
+class Usage(Strict):
+    input_tokens: int = Field(default=0, ge=0)
+    cached_input_tokens: int = Field(default=0, ge=0)
+    cache_write_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+
+
+class Attempt(Strict):
+    attempt_id: str
+    billing_status: BillingStatus
+    reserved_ae: int = 0
+    cost_ae: int | None = None
+
+
 class ProviderResult(Strict):
     source: Source
     outcome: Outcome
     decision: Any = None
-    usage: dict[str, int] | None = None
+    reason: str | None = None
+    attempt: Attempt | None = None
+    usage: Usage | None = None
     provider_request_id: str | None = None
 
 
@@ -137,6 +167,8 @@ class FixtureResponse(Strict):
     agent_id: str
     outcome: Outcome
     decision: Any = None
+    usage: Usage | None = Usage(input_tokens=650, output_tokens=200)
+    sent: bool = True
 
 
 class Household(Strict):
@@ -176,6 +208,7 @@ class RunConfig(Strict):
     policy: Literal["baseline", "hoarder"] = "baseline"
     days: int = Field(default=30, ge=1)
     seconds_per_day: float = Field(default=0, ge=0)
+    energy_ae: int = Field(default=41_666, ge=0, le=6_000_000)
 
 
 class RunManifest(Strict):
@@ -204,6 +237,7 @@ class AgentState(Strict):
     plan_event_id: str | None = None
     triggers: list[ReviewTrigger] = []
     days_met: int = 0
+    waiting_since: int | None = None
 
 
 class WorldState(Strict):

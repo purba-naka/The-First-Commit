@@ -2,17 +2,20 @@ from __future__ import annotations
 
 from typing import Literal
 
+from .aether import fixture_ledger
 from .agents import POLICIES
 from .clock import Clock, SystemClock
 from .cortex import Cortex
+from .gateway import Gateway
 from .models import QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
 from .providers import Provider
-from .providers.fixture import FixtureProvider
+from .providers.fixture import FixtureTransport
 from .reducer import initial_state, reduce
 from .store import RunStore
 
+LEDGER_NAME = "billing-fixture.sqlite"
 RunStatus = Literal["paused", "reached", "finished"]
 
 
@@ -29,16 +32,24 @@ class Engine:
         self.manifest = store.manifest()
         if self.manifest.config.mode != "fixture":
             raise ValueError(f"mode {self.manifest.config.mode} belum tersedia sebelum PR 04")
+        self.ledger = None
+        if provider is None:
+            path = store.path.with_name(LEDGER_NAME) if store.path else ":memory:"
+            self.ledger = fixture_ledger(path, self.manifest, self.clock)
+            provider = Gateway(FixtureTransport(self.manifest.fixtures), self.ledger, self.manifest)
         policy = self.manifest.config.policy
-        self.cortex = Cortex(
-            policy, POLICIES[policy], provider or FixtureProvider(self.manifest.fixtures), store
-        )
+        self.cortex = Cortex(policy, POLICIES[policy], provider, store)
         self.state = state or self._recover()
 
     @classmethod
     def create(cls, store: RunStore, manifest: RunManifest, clock: Clock | None = None) -> Engine:
         store.initialize(manifest, initial_state(manifest))
         return cls(store, clock)
+
+    def close(self) -> None:
+        self.store.close()
+        if self.ledger:
+            self.ledger.close()
 
     def _recover(self) -> WorldState:
         checkpoint = self.store.checkpoint()

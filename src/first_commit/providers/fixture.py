@@ -1,17 +1,49 @@
 from __future__ import annotations
 
-from ..models import FixtureResponse, Observation, ProviderResult
+from datetime import date
+from decimal import Decimal
+
+from ..models import FixtureResponse, Observation, TokenLimits, Usage
+from ..pricing import PriceVersion
+from . import DeliveryTimeout, NotSent, Reply
+
+FIXTURE_PRICE = PriceVersion(
+    pricing_version="contoh-1",
+    provider_id="fixture",
+    model_id="contoh-murah",
+    label="Tarif contoh",
+    input_per_mtok=Decimal("0.10"),
+    cached_input_per_mtok=Decimal("0.01"),
+    cache_write_per_mtok=Decimal("0.10"),
+    output_per_mtok=Decimal("1.60"),
+    max_output_tokens=1000,
+    output_cap_covers_reasoning=True,
+    reasoning_can_be_off=True,
+    verified_on=date(2026, 12, 24),
+    source_url="fixture",
+)
+FIXTURE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 
 
-class FixtureProvider:
+class FixtureTransport:
     source = "fixture"
+    price = FIXTURE_PRICE
+    limits = FIXTURE_LIMITS
 
     def __init__(self, responses: list[FixtureResponse]):
         self._responses = {(r.agent_id, r.day): r for r in responses}
 
-    def handles(self, decision_id: str, obs: Observation) -> bool:
+    def handles(self, obs: Observation) -> bool:
         return (obs.agent_id, obs.day) in self._responses
 
-    def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
+    def blocks(self, obs: Observation) -> bool:
+        return self._responses[obs.agent_id, obs.day].outcome == "local_block"
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply:
         response = self._responses[obs.agent_id, obs.day]
-        return ProviderResult(source=self.source, outcome=response.outcome, decision=response.decision)
+        if not response.sent:
+            raise NotSent
+        if response.outcome == "unavailable":
+            raise DeliveryTimeout
+        usage = Usage() if response.outcome == "rate_limited" else response.usage
+        return Reply(outcome=response.outcome, decision=response.decision, usage=usage, bill_id=f"contoh-{attempt_id}")
