@@ -24,6 +24,7 @@ from .report import find_agent, render_case, render_statement, render_summary
 from .routing import hand_over_grants, snapshot
 from .runs import create_run, export, find_run, open_store, reopen
 from .scenario import load_fixtures, load_scenario
+from .selfhood import create_selfhood_design, run_selfhood
 from .settings import API_KEY_NAME, load_settings
 from .skills import (
     disable_skill,
@@ -136,6 +137,14 @@ def build_parser() -> argparse.ArgumentParser:
     heritage = commands.add_parser("lineage", help="bandingkan warisan, mutasi dan sifat acak")
     heritage.add_argument("--seeds", default="42,43,44,45,46")
     heritage.add_argument("--root", type=Path, default=Path("experiments"))
+    selfhood = commands.add_parser("selfhood", help="bandingkan warga dengan dan tanpa jati diri")
+    selfhood.add_argument("--mode", choices=["fixture", "live"], default="fixture")
+    selfhood.add_argument("--seeds", default="42,43,44,45,46")
+    selfhood.add_argument("--run-cap-ae", type=int, default=400_000)
+    selfhood.add_argument("--max-calls", type=int, default=300)
+    selfhood.add_argument("--total-cap-ae", type=int, default=0, help="batas Æ seluruh eksperimen, wajib untuk live")
+    selfhood.add_argument("--root", type=Path, default=Path("experiments"))
+    selfhood.add_argument("--resume", metavar="ID")
     command("stories", "rantai cerita dan kesetiaannya pada rekaman asli")
     skill = commands.add_parser("skill", help="verifikasi, nilai atau nonaktifkan aturan bersama")
     skill.add_argument("action", choices=["list", "verify", "value", "disable"])
@@ -262,6 +271,31 @@ def _skill(args: argparse.Namespace) -> None:
     else:
         disable_skill(args.akasha, args.target, args.reason)
         print(f"{args.target} dinonaktifkan")
+
+
+def _selfhood(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    live = args.resume.endswith("-live") if args.resume else args.mode == "live"
+    access = live_access() if live else None
+    if access and (missing := access.settings.missing_for_live()):
+        raise ValueError(f"mode live belum siap: {', '.join(missing)}")
+    if args.resume:
+        path = args.root / args.resume
+    else:
+        if live and args.total_cap_ae < 1:
+            raise ValueError("eksperimen live butuh --total-cap-ae")
+        path, _ = create_selfhood_design(
+            args.root,
+            [int(seed) for seed in args.seeds.split(",")],
+            clock,
+            args.run_cap_ae,
+            args.max_calls,
+            args.total_cap_ae,
+            access.settings.model if access else None,
+        )
+    print(f"eksperimen {path.name}", flush=True)
+    run_selfhood(path, clock, access, lambda line: print(line, flush=True))
+    print(f"hasil: {path / 'decision.md'}")
 
 
 def _trial(args: argparse.Namespace) -> None:
@@ -473,6 +507,8 @@ def main(argv: list[str] | None = None) -> int:
             _compare_hiring(args)
         elif args.command == "skill":
             _skill(args)
+        elif args.command == "selfhood":
+            _selfhood(args)
         elif args.command == "lineage":
             clock = SystemClock()
             path, _ = create_lineage_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)

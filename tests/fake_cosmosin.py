@@ -53,6 +53,7 @@ class FakeCosmosin:
         self.generations = {}
         self.price = load_catalog()[MODEL]
         self.by_model = {}
+        self.portrait = None
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -96,6 +97,8 @@ class FakeCosmosin:
                 outer.posts.append((dict(self.headers), json.loads(raw), len(raw)))
                 asked = outer.posts[-1][1]["model"]
                 reply = outer.replies.pop(0) if outer.replies else outer.by_model.get(asked, outer.default)
+                if outer.portrait and "jati_diri" in outer.posts[-1][1]["messages"][0]["content"]:
+                    reply = outer.portrait
                 if reply.get("drop"):
                     self.close_connection = True
                     self.connection.close()

@@ -170,7 +170,7 @@ def measure(design: Design, arm: Arm, run: Path, access: LiveAccess | None, cloc
     }
 
 
-def _is_complete(run: Path, clock: Clock) -> bool:
+def is_complete(run: Path, clock: Clock) -> bool:
     if not (run / DB_NAME).is_file():
         return False
     store = open_store(run, clock)
@@ -182,7 +182,7 @@ def _is_complete(run: Path, clock: Clock) -> bool:
         store.close()
 
 
-def _is_started(run: Path, clock: Clock) -> bool:
+def is_started(run: Path, clock: Clock) -> bool:
     if not (run / DB_NAME).is_file():
         return False
     store = open_store(run, clock)
@@ -207,7 +207,7 @@ def _arm_access(design: Design, access: LiveAccess | None) -> LiveAccess | None:
     return replace(access, settings=access.settings.model_copy(update=limits), pool="research")
 
 
-def _settle_held(run_id: str, access: LiveAccess, clock: Clock) -> str | None:
+def settle_held(run_id: str, access: LiveAccess, clock: Clock) -> str | None:
     ledger = Ledger(access.ledger_path, "live", clock)
     try:
         for a in ledger.statement()["attempts"]:
@@ -231,13 +231,13 @@ def run_experiment(
         run = runs / design.run_id(arm)
         config = _config(design, arm)
         live = config.mode == "live"
-        fresh = not _is_complete(run, clock)
+        fresh = not is_complete(run, clock)
         stopped = None
         if fresh:
             spent = sum(row["cost_ae"] + row["held_ae"] for row in rows if row["source"] == "live")
             if live and spent + design.run_cap_ae > design.total_cap_ae:
                 raise ExperimentStopped(f"batas eksperimen {design.total_cap_ae} Æ hampir tercapai, terpakai {spent} Æ")
-            if _is_started(run, clock):
+            if is_started(run, clock):
                 engine = reopen(run, clock, access)
             else:
                 scenario = load_scenario(arm.scenario)
@@ -248,7 +248,7 @@ def run_experiment(
             finally:
                 engine.close()
             if live:
-                stopped = _settle_held(design.run_id(arm), access, clock)
+                stopped = settle_held(design.run_id(arm), access, clock)
         row = measure(design, arm, run, access, clock)
         rows.append(row)
         log(
