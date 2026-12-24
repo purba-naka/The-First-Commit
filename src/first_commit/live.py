@@ -15,6 +15,7 @@ from .prompts import PROMPT_VERSIONS, PromptUnfit, check_prompt, check_routes, n
 from .providers import DeliveryTimeout, NotSent
 from .providers.cosmosin import CosmosinClient, CosmosinTransport, PortraitWriter, parse_usage, request_key
 from .routing import RULE, RoutedProvider
+from .senate import energy_shares
 from .settings import Settings
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
@@ -99,6 +100,37 @@ def _candidate(name: str) -> tuple[PriceVersion, str]:
     return price, prompt
 
 
+@dataclass(frozen=True)
+class EnergySplit:
+    run_cap_ae: int
+    shares: dict[str, int]
+    premium_ae: int
+
+    @property
+    def shared_ae(self) -> int:
+        return sum(self.shares.values())
+
+    @property
+    def unshared_ae(self) -> int:
+        return self.run_cap_ae - self.shared_ae
+
+
+def split_energy(manifest: RunManifest, run_cap_ae: int) -> EnergySplit:
+    config, premium = manifest.config, len(manifest.config.grants)
+    if not config.genesis:
+        share = run_cap_ae // (len(config.api_agents) + premium)
+        return EnergySplit(run_cap_ae, dict.fromkeys(config.api_agents, share), share if premium else 0)
+    if config.energy_ae > run_cap_ae:
+        raise LiveNotReady(
+            f"dunia membagikan {config.energy_ae} Æ, tetapi batas run hanya {run_cap_ae} Æ. "
+            "Kecilkan --energy-ae atau naikkan FIRST_COMMIT_RUN_CAP_USD"
+        )
+    split = EnergySplit(run_cap_ae, energy_shares(config, [h.agent_id for h in manifest.scenario.households]), 0)
+    if premium and split.unshared_ae < premium:
+        raise LiveNotReady("tidak ada sisa batas run untuk hak model premium")
+    return EnergySplit(run_cap_ae, split.shares, split.unshared_ae // premium if premium else 0)
+
+
 def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
     if remote := getattr(access, "open_run", None):
         return remote(manifest)
@@ -120,6 +152,10 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         raise LiveNotReady("bahasa warga belum tersedia di mode live")
     if config.sun or config.token_price_percent != 100:
         raise LiveNotReady("jatah energi harian dan harga buatan hanya untuk contoh")
+    founders = {h.agent_id for h in manifest.scenario.households}
+    if strangers := sorted(set(config.api_agents) - founders):
+        raise LiveNotReady(f"izin API untuk {', '.join(strangers)} tidak sah, bukan warga awal")
+    split = split_energy(manifest, _ae(settings.run_cap_usd))
     if manifest.prompt_version not in PROMPT_VERSIONS:
         raise LiveNotReady(f"prompt {manifest.prompt_version} tidak dikenal")
     try:
@@ -140,22 +176,22 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         run_cap = _ae(settings.run_cap_usd)
         cycle_id = ensure_live_cycle(access, ledger, clock)
         world, run = manifest.world_id, manifest.run_id
+        if config.genesis and ledger.funded_elsewhere(world, cycle_id):
+            raise LiveNotReady("dunia dengan kelahiran tidak bisa menyeberang siklus biaya, lanjutkan sebagai cabang offline")
         ledger.allocate(cycle_id, "world", world, run_cap)
         ledger.allocate(cycle_id, "run", run, run_cap, parent=world, max_calls=settings.run_cap_calls)
-        share = run_cap // (len(config.api_agents) + len(premium))
-        reach = None if config.genesis else config.api_agents
-        for agent_id in config.api_agents:
+        for agent_id, share in split.shares.items():
             ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", share, parent=world)
 
         def gateway(priced: PriceVersion, prompt: str, owner: str | None = None, label: str = "a1") -> Gateway:
-            transport = CosmosinTransport(access.client, priced, manifest.scenario, reach, prompt)
+            transport = CosmosinTransport(access.client, priced, manifest.scenario, config.api_agents, prompt)
             return Gateway(transport, ledger, manifest, access.pool, owner, label)
 
         if not config.routes:
             return gateway(price, manifest.prompt_version)
         for category, grant in config.grants.items():
             owner = f"{world}/hak-{category}"
-            ledger.allocate(cycle_id, "agent", owner, share, parent=world, max_calls=grant.uses)
+            ledger.allocate(cycle_id, "agent", owner, split.premium_ae, parent=world, max_calls=grant.uses)
         defaults = {c: gateway(*candidate) for c, candidate in routes.items()}
         granted = {c: gateway(*candidate, f"hak-{c}", "hak") for c, candidate in premium.items()}
         if not defaults and not granted:
@@ -171,8 +207,7 @@ def open_live_portraits(access: Any, manifest: RunManifest, gateway: Any) -> Any
         return None
     if remote := getattr(gateway, "portraits", None):
         return remote()
-    reach = None if manifest.config.genesis else manifest.config.api_agents
-    writer = PortraitWriter(access.client, access.settings.price, manifest.scenario, reach)
+    writer = PortraitWriter(access.client, access.settings.price, manifest.scenario, manifest.config.api_agents)
     return Gateway(writer, gateway.ledger, manifest, access.pool, label="jati")
 
 

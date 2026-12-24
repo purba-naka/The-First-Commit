@@ -66,6 +66,12 @@ CREATE TABLE IF NOT EXISTS transfers (
     amount_ae INTEGER NOT NULL CHECK (amount_ae > 0),
     reason TEXT NOT NULL UNIQUE
 );
+CREATE TABLE IF NOT EXISTS short_transfers (
+    reason TEXT PRIMARY KEY,
+    at TEXT NOT NULL,
+    requested_ae INTEGER NOT NULL,
+    moved_ae INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS transitions (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
@@ -269,15 +275,32 @@ class Ledger:
         ).fetchone()
         return row["net"]
 
+    def funded_elsewhere(self, world_id: str, cycle_id: str) -> bool:
+        return bool(
+            self._db.execute(
+                "SELECT 1 FROM allocations WHERE scope = 'world' AND owner = ? AND cycle_id != ?", (world_id, cycle_id)
+            ).fetchone()
+        )
+
     def adopt(self, world_id: str, owner: str) -> None:
         cycle = self.current_cycle()
         if cycle is None:
             raise LedgerError("tidak ada siklus aktif")
         self.allocate(cycle["cycle_id"], "agent", owner, 0, parent=world_id)
 
-    def transfer(self, giver: str, receiver: str, amount_ae: int, reason: str) -> None:
+    def _repeated(self, giver: str, receiver: str, amount_ae: int, reason: str) -> bool:
+        done = self._db.execute("SELECT * FROM transfers WHERE reason = ?", (reason,)).fetchone()
+        short = self._db.execute("SELECT * FROM short_transfers WHERE reason = ?", (reason,)).fetchone()
+        if done is None and short is None:
+            return False
+        asked = short["requested_ae"] if short else done["amount_ae"]
+        if asked != amount_ae or (done and (done["giver"], done["receiver"]) != (giver, receiver)):
+            raise LedgerError(f"transfer {reason} sudah tercatat dengan isi berbeda, periksa dunia dan ledger")
+        return True
+
+    def transfer(self, giver: str, receiver: str, amount_ae: int, reason: str, allow_short: bool = False) -> None:
         with self._transaction():
-            if self._db.execute("SELECT 1 FROM transfers WHERE reason = ?", (reason,)).fetchone():
+            if self._repeated(giver, receiver, amount_ae, reason):
                 return
             cycle = self.current_cycle()
             if cycle is None:
@@ -285,8 +308,16 @@ class Ledger:
             sides = [self._allocation(cycle["cycle_id"], "agent", owner) for owner in (giver, receiver)]
             if giver == receiver or None in sides or sides[0]["parent"] != sides[1]["parent"]:
                 raise LedgerError("realokasi hanya antar warga di dunia yang sama")
-            if amount_ae < 1 or amount_ae > self.available("agent", giver):
+            free = max(0, self.available("agent", giver))
+            if amount_ae < 1 or (amount_ae > free and not allow_short):
                 raise LedgerError(f"{giver} tidak punya {amount_ae} Æ yang bebas")
+            if amount_ae > free:
+                self._db.execute(
+                    "INSERT INTO short_transfers VALUES (?, ?, ?, ?)", (reason, self._now(), amount_ae, free)
+                )
+                amount_ae = free
+            if not amount_ae:
+                return
             self._db.execute(
                 "INSERT INTO transfers (at, cycle_id, giver, receiver, amount_ae, reason) VALUES (?, ?, ?, ?, ?, ?)",
                 (self._now(), cycle["cycle_id"], giver, receiver, amount_ae, reason),

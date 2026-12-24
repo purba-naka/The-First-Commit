@@ -288,6 +288,9 @@ def _run(args: argparse.Namespace) -> None:
     print(f"run {path.name}")
     if access:
         print(f"prompt {engine.manifest.prompt_version}")
+    if access and config.genesis:
+        shared = config.energy_ae // len(scenario.households) * len(scenario.households)
+        print(f"hak energi {shared} Æ dibagi ke {len(scenario.households)} warga, izin API hanya {', '.join(config.api_agents)}")
     _advance(path, engine, args.until)
 
 

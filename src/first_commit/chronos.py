@@ -120,7 +120,7 @@ class Engine:
             for giver, receiver, amount in moves:
                 if amount:
                     reason = f"{world}:{event.event_id}:{giver}:{receiver}"
-                    self.ledger.transfer(f"{world}/{giver}", f"{world}/{receiver}", amount, reason)
+                    self.ledger.transfer(f"{world}/{giver}", f"{world}/{receiver}", amount, reason, True)
 
     def close(self) -> None:
         self.store.close()

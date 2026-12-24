@@ -179,11 +179,19 @@ class RemoteLedger:
     def __init__(self, access: RemoteAccess, run_id: str):
         self._access, self._run_id = access, run_id
 
+    def _mirror(self, op: str, args: tuple[Any, ...]) -> None:
+        if self._access.lost:
+            return
+        try:
+            self._access.ask(op, run_id=self._run_id, args=args)
+        except GatewayMissing:
+            return
+
     def adopt(self, *args: Any) -> None:
-        self._access.ask("adopt", run_id=self._run_id, args=args)
+        self._mirror("adopt", args)
 
     def transfer(self, *args: Any) -> None:
-        self._access.ask("transfer", run_id=self._run_id, args=args)
+        self._mirror("transfer", args)
 
     def close(self) -> None:
         self._access.close_run(self._run_id)
