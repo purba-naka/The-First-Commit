@@ -1,0 +1,195 @@
+{
+  "run_id": "ketahanan-20261224T221058-fixture-pasar-s42-matahari-padam",
+  "world_id": "pasar_fajar_ketahanan-s42-eb6a1eb6",
+  "parent_id": "pasar_fajar_ketahanan-s42-c276b6c2",
+  "created_at": "2026-12-24T22:11:27.462397+00:00",
+  "schema_version": 2,
+  "rules_version": "pasar-1",
+  "prompt_version": "none",
+  "config": {
+    "seed": 42,
+    "mode": "fixture",
+    "policy": "baseline",
+    "strategy": "planned",
+    "fixture_policy": "planner",
+    "days": 90,
+    "seconds_per_day": 0.0,
+    "energy_ae": 200000,
+    "model_id": null,
+    "prompt_version": null,
+    "api_agents": [],
+    "routes": {},
+    "grants": {},
+    "hiring": "trust",
+    "consultants": {
+      "h01": {
+        "ask": 3,
+        "policy": "planner",
+        "premium": false,
+        "delivers": true,
+        "honest": true,
+        "claim": null
+      },
+      "h06": {
+        "ask": 3,
+        "policy": "planner",
+        "premium": false,
+        "delivers": true,
+        "honest": true,
+        "claim": null
+      }
+    },
+    "memory": true,
+    "storytelling": false,
+    "skills": [],
+    "skill_users": [],
+    "skill_shutdown": {},
+    "author_leaves_on": null,
+    "genesis": null,
+    "portraits": false,
+    "senate": null,
+    "speech": null,
+    "sun": {
+      "daily_ae": 90,
+      "start_ae": 1000
+    },
+    "token_price_percent": 100,
+    "interventions": [
+      {
+        "intervention_id": "matahari_padam-31",
+        "author": "eksperimen",
+        "kind": "matahari_padam",
+        "from_day": 31,
+        "days": null,
+        "percent": 100,
+        "stop_below_percent": null
+      }
+    ]
+  },
+  "scenario": {
+    "scenario_id": "pasar_fajar_ketahanan",
+    "title": "Tiga musim di Pasar Fajar",
+    "days": 90,
+    "households": [
+      {
+        "agent_id": "h01",
+        "name": "Nova",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h02",
+        "name": "Bima",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h03",
+        "name": "Sari",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h04",
+        "name": "Raka",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h05",
+        "name": "Laras",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h06",
+        "name": "Tirta",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h07",
+        "name": "Danu",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h08",
+        "name": "Wulan",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h09",
+        "name": "Banyu",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h10",
+        "name": "Intan",
+        "produces": "water"
+      }
+    ],
+    "initial_stock": {
+      "food": 2,
+      "water": 2
+    },
+    "initial_credits": 100,
+    "production": {
+      "food": 3,
+      "water": 3
+    },
+    "supply_windows": [
+      {
+        "item": "water",
+        "from_day": 11,
+        "to_day": 20,
+        "per_producer": 1
+      },
+      {
+        "item": "water",
+        "from_day": 41,
+        "to_day": 50,
+        "per_producer": 1
+      },
+      {
+        "item": "water",
+        "from_day": 71,
+        "to_day": 80,
+        "per_producer": 1
+      }
+    ],
+    "storage_cap": 5
+  },
+  "fixtures": [],
+  "content_sha256": "eb6a1eb6e744fe73784144b32803d8b3d89120cd5d39ae2243ca4b7d55c2526c",
+  "fork": {
+    "kind": "fork",
+    "parent_run_id": "ketahanan-20261224T221058-fixture-pasar-s42-induk",
+    "fork_event_id": "d0030-report-00-001",
+    "fork_day": 30,
+    "fork_seq": 2783,
+    "parent_state_sha256": "e6b5e51d173d07c3cdd29ee314ce1e07ff647b152a262893e14ef8ad6259f11c",
+    "changes": {
+      "interventions": [
+        [],
+        [
+          {
+            "intervention_id": "matahari_padam-31",
+            "author": "eksperimen",
+            "kind": "matahari_padam",
+            "from_day": 31,
+            "days": null,
+            "percent": 100,
+            "stop_below_percent": null
+          }
+        ]
+      ]
+    },
+    "opening_energy": {
+      "h01": 620,
+      "h02": 2160,
+      "h03": 1775,
+      "h04": 2160,
+      "h05": 1775,
+      "h06": 1390,
+      "h07": 1775,
+      "h08": 1775,
+      "h09": 1775,
+      "h10": 1775,
+      "matahari": 163000
+    }
+  }
+}

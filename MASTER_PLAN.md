@@ -4,7 +4,7 @@
 
 Mulai dengan sepuluh rumah tangga di Pasar Fajar. Ikuti satu keputusan pembelian air dari biaya API, ke hasil perdagangan, sampai dampaknya terhadap warga. Pada v1.0, ulangi krisis yang sama setelah beberapa generasi mewarisi teknologi dan uji apa yang tetap berjalan ketika akses API dihentikan.
 
-**Mulai di [fase 00](phases/00-chronos.md)** untuk menulis kode pertama. [PLAN.md](PLAN.md) menyimpan aturan rinci MVP yang sudah disepakati sebagai titik awal. Dokumen ini memetakan arah sampai v1.0. Tiap tautan fase membuka daftar pekerjaan, uji penerimaan dan bukti selesai. Kotak yang tercentang sudah lulus uji. Fase 00 sampai 05 selesai, fase 06 sampai 11 lulus uji offline, fase lain masih rencana.
+**Mulai di [fase 00](phases/00-chronos.md)** untuk menulis kode pertama. [PLAN.md](PLAN.md) menyimpan aturan rinci MVP yang sudah disepakati sebagai titik awal. Dokumen ini memetakan arah sampai v1.0. Tiap tautan fase membuka daftar pekerjaan, uji penerimaan dan bukti selesai. Kotak yang tercentang sudah lulus uji. Fase 00 sampai 05 selesai, fase 06 sampai 11 dan 13 lulus uji offline, fase 12 ditunda. Cara menjalankan, menghentikan dan memulihkan ada di [OPERATIONS.md](OPERATIONS.md).
 
 ## 1 · Peta jalan
 

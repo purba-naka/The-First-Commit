@@ -3,6 +3,8 @@
 **The First Commit · v0.7**  
 [Master plan](../MASTER_PLAN.md) · [Aturan MVP](../PLAN.md) · [← Fase 11](11-contact.md) · [Fase 13 →](13-god-mode.md)
 
+**Status** — Ditunda atas keputusan pemilik, 24 Desember 2026. Fase 13 dikerjakan lebih dulu.
+
 ## Target demo
 
 **Dari pengeluaran global sampai satu tindakan warga.** Pemilik bisa menjawab ke mana energi pergi, siapa yang gagal memperoleh air dan apakah dunia masih bergerak saat API dimatikan. Mulai dari data rekaman agar pengembangan UI gratis.

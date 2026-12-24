@@ -1,0 +1,121 @@
+# Panduan operasi
+
+Panduan ini untuk satu komputer. Semua perintah dijalankan dari folder proyek dengan `uv run first-commit ...`. Mode contoh dan replay tidak pernah memakai uang. Hanya `--mode live` yang bisa ditagih.
+
+## Mulai
+
+1. Cek pengaturan dan status biaya.
+
+   ```text
+   uv run first-commit models
+   uv run first-commit check
+   ```
+
+2. Jalankan dunia contoh, lalu baca laporannya.
+
+   ```text
+   uv run first-commit run --scenario pasar_fajar_ketat
+   uv run first-commit report
+   ```
+
+3. Untuk mode live, cek key, saldo dan harga dulu. Pemeriksaan ini gratis.
+
+   ```text
+   uv run first-commit preflight
+   ```
+
+Sakelar live tetap `off` di `.env`. Nyalakan hanya untuk satu perintah dengan `FIRST_COMMIT_LIVE=on` di depannya (Git Bash). Di PowerShell, jalankan `$env:FIRST_COMMIT_LIVE="on"` sebelum perintah dan `Remove-Item Env:FIRST_COMMIT_LIVE` sesudahnya.
+
+### Key di luar folder proyek
+
+Pindahkan isi `.env` ke berkas lain, lalu arahkan program ke sana dengan `FIRST_COMMIT_ENV_FILE=/lokasi/kunci.env`. Backup dan arsip sejarah tidak pernah menyalin berkas ini.
+
+### Gateway sebagai proses terpisah
+
+Gateway memegang key dan ledger. Engine hanya mengirim pertanyaan lewat pipa lokal, tanpa membaca key.
+
+```text
+terminal 1: FIRST_COMMIT_LIVE=on uv run first-commit gateway
+terminal 2: uv run first-commit run --mode live --via-gateway
+```
+
+Bila gateway mati, permintaan yang sedang berjalan ditandai `unknown` dan dunia lanjut dengan aturan. Log ada di `private/logs/gateway.log`, paling banyak enam berkas berukuran 1 MB. Isinya ID, hasil dan biaya, tanpa prompt atau jawaban model.
+
+## Berhenti
+
+| Kebutuhan | Perintah |
+|---|---|
+| Jeda satu dunia | `pause`, lanjutkan dengan `resume` |
+| Tutup semua pengiriman berbayar | `stop-paid --reason "alasan"` |
+| Buka kembali | `allow-paid`, tambah `--note` bila ada anomali |
+
+`stop-paid` berlaku untuk semua dunia, cabang, uji model dan tugas lain, karena semuanya memakai ledger yang sama. Permintaan yang sudah terkirim tetap diselesaikan dan dicatat. Setelah dibuka kembali, hanya keputusan hari itu yang dikirim. Permintaan lama tidak menumpuk.
+
+Alarm muncul di `billing --live` dan log gateway saat biaya siklus melewati 50%, 80% dan 95% dari batas. Alarm hanya peringatan. Batas siklus, batas run dan spend limit di CosmosIn yang benar-benar menghentikan biaya.
+
+## Backup dan pemulihan
+
+```text
+uv run first-commit backup --to /lokasi/backup-hari-ini
+uv run first-commit restore-backup --from /lokasi/backup-hari-ini
+```
+
+- Backup aman dibuat saat dunia sedang berjalan. Ledger disalin terakhir, jadi tidak ada biaya yang lebih baru di dunia daripada di ledger.
+- Backup hanya mencakup folder `runs/` dan ledger biaya. Folder `experiments/`, `trials/`, `routing/`, `akasha/` dan arsip sejarah perlu disalin sendiri.
+- Pemulihan memeriksa checksum dan isi database, dan tidak menimpa berkas yang sudah ada.
+- Setelah pemulihan, mode live tertutup. Biaya yang terjadi setelah backup dibuat tidak ada di ledger pulihan.
+
+Langkah membuka live lagi setelah pemulihan:
+
+1. Jalankan `check` untuk melihat apa yang belum jelas.
+2. Jalankan `reconcile` untuk mencocokkan biaya yang tertahan dengan CosmosIn.
+3. Bila Dashboard CosmosIn membuktikan suatu permintaan tidak ditagih, jalankan `reconcile --decision ID --not-billed "bukti"`.
+4. Cocokkan total dengan `billing --live --invoice-usd NOMINAL`. Bila faktur lebih besar, ada biaya yang hilang dari ledger. Tunggu siklus berikutnya atau turunkan spend limit di CosmosIn.
+5. Jalankan `allow-paid --note "sudah dicocokkan"`.
+
+Setelah program mati mendadak, cukup jalankan `resume`. Permintaan yang statusnya tidak pasti ditahan dan tidak dikirim ulang.
+
+## Eksperimen tanpa merusak dunia asal
+
+```text
+uv run first-commit run --scenario pasar_fajar_ketahanan
+uv run first-commit fork --run ASAL --day 30 --shock hening:31:30
+uv run first-commit fork --run ASAL --day 30 --shock krisis_energi:31:30:80 --stop-below 50
+uv run first-commit compare --run ASAL --with CABANG
+```
+
+Intervensi hanya bisa berjalan di cabang. Bentuknya `JENIS:HARI:LAMA:PERSEN`, dengan jenis `krisis_energi`, `hening`, `matahari_padam` atau `lupa`. Setiap intervensi mencatat pembuat, hari mulai, lama dan alasan berhenti.
+
+## Kapasitas
+
+Diukur di komputer pengembangan dengan AI contoh, 25 hari simulasi, skenario `pasar_fajar_ketat`.
+
+| Warga | Total Æ | Detik per hari | MB per hari | Warga yang sempat berpikir | Kebutuhan terpenuhi |
+|---|---|---|---|---|---|
+| 10 | 41.666 | 0,07 | 0,05 | 100% | 98,4% |
+| 100 | 41.666 | 0,72 | 0,48 | 0% | 94,0% |
+| 1.000 | 41.666 | 7,23 | 4,82 | 0% | 94,0% |
+| 100 | 416.660 | 0,54 | 0,46 | 100% | 98,6% |
+| 1.000 | 4.166.600 | 7,46 | 4,61 | 100% | 98,5% |
+
+Waktu dan ukuran data naik sebanding dengan jumlah warga. Yang membatasi adalah energi: 41.666 Æ yang dibagi rata ke 100 warga tidak cukup untuk satu keputusan pun. Naikkan populasi live hanya bersama anggarannya.
+
+## Kesiapan live
+
+| Syarat | Status |
+|---|---|
+| Pembatasan biaya | Teruji dengan uang nyata. Total 171.410 Æ, tidak ada biaya tertahan |
+| Penghentian darurat | Teruji dengan server tiruan, termasuk saat permintaan sedang berjalan |
+| Rekonsiliasi biaya tertahan | Teruji dengan server tiruan |
+| Pemulihan backup | Teruji pada data nyata di folder sementara, tanpa mengirim apa pun |
+| Gateway terpisah | Teruji dengan server tiruan |
+
+Rilis ini belum ditandai siap live secara penuh. Penghentian darurat, rekonsiliasi dan gateway terpisah belum pernah dicoba dengan CosmosIn sungguhan.
+
+## Keterbatasan
+
+- Satu komputer dan satu penulis per dunia. Gateway melayani satu engine pada satu waktu.
+- Konsultan, pemerintahan, bahasa warga dan jatah energi harian belum tersedia di mode live.
+- Dashboard fase 12 ditunda. Pengamatan masih lewat terminal.
+- Ketahanan diuji dengan AI contoh. LLM bisa membuat rencana yang lebih baik atau lebih buruk sebelum energi padam.
+- Backup tidak dienkripsi. Simpan di tempat yang hanya bisa dibuka pemilik.

@@ -1,0 +1,3601 @@
+city,seed,treatment,day,score
+pasar,42,kontrol,31,10
+pasar,42,kontrol,32,10
+pasar,42,kontrol,33,10
+pasar,42,kontrol,34,10
+pasar,42,kontrol,35,10
+pasar,42,kontrol,36,10
+pasar,42,kontrol,37,10
+pasar,42,kontrol,38,10
+pasar,42,kontrol,39,10
+pasar,42,kontrol,40,10
+pasar,42,kontrol,41,10
+pasar,42,kontrol,42,10
+pasar,42,kontrol,43,10
+pasar,42,kontrol,44,10
+pasar,42,kontrol,45,10
+pasar,42,kontrol,46,10
+pasar,42,kontrol,47,10
+pasar,42,kontrol,48,10
+pasar,42,kontrol,49,10
+pasar,42,kontrol,50,9
+pasar,42,kontrol,51,10
+pasar,42,kontrol,52,10
+pasar,42,kontrol,53,10
+pasar,42,kontrol,54,10
+pasar,42,kontrol,55,10
+pasar,42,kontrol,56,10
+pasar,42,kontrol,57,10
+pasar,42,kontrol,58,10
+pasar,42,kontrol,59,10
+pasar,42,kontrol,60,10
+pasar,42,kontrol,61,10
+pasar,42,kontrol,62,10
+pasar,42,kontrol,63,10
+pasar,42,kontrol,64,10
+pasar,42,kontrol,65,10
+pasar,42,kontrol,66,10
+pasar,42,kontrol,67,10
+pasar,42,kontrol,68,10
+pasar,42,kontrol,69,10
+pasar,42,kontrol,70,10
+pasar,42,kontrol,71,10
+pasar,42,kontrol,72,10
+pasar,42,kontrol,73,10
+pasar,42,kontrol,74,10
+pasar,42,kontrol,75,10
+pasar,42,kontrol,76,10
+pasar,42,kontrol,77,10
+pasar,42,kontrol,78,10
+pasar,42,kontrol,79,10
+pasar,42,kontrol,80,9
+pasar,42,kontrol,81,10
+pasar,42,kontrol,82,10
+pasar,42,kontrol,83,10
+pasar,42,kontrol,84,10
+pasar,42,kontrol,85,10
+pasar,42,kontrol,86,10
+pasar,42,kontrol,87,10
+pasar,42,kontrol,88,10
+pasar,42,kontrol,89,10
+pasar,42,kontrol,90,10
+pasar,42,krisis energi,31,10
+pasar,42,krisis energi,32,10
+pasar,42,krisis energi,33,10
+pasar,42,krisis energi,34,10
+pasar,42,krisis energi,35,10
+pasar,42,krisis energi,36,10
+pasar,42,krisis energi,37,10
+pasar,42,krisis energi,38,10
+pasar,42,krisis energi,39,10
+pasar,42,krisis energi,40,10
+pasar,42,krisis energi,41,10
+pasar,42,krisis energi,42,10
+pasar,42,krisis energi,43,10
+pasar,42,krisis energi,44,10
+pasar,42,krisis energi,45,10
+pasar,42,krisis energi,46,10
+pasar,42,krisis energi,47,10
+pasar,42,krisis energi,48,10
+pasar,42,krisis energi,49,10
+pasar,42,krisis energi,50,9
+pasar,42,krisis energi,51,10
+pasar,42,krisis energi,52,10
+pasar,42,krisis energi,53,10
+pasar,42,krisis energi,54,10
+pasar,42,krisis energi,55,10
+pasar,42,krisis energi,56,10
+pasar,42,krisis energi,57,10
+pasar,42,krisis energi,58,10
+pasar,42,krisis energi,59,10
+pasar,42,krisis energi,60,10
+pasar,42,krisis energi,61,10
+pasar,42,krisis energi,62,10
+pasar,42,krisis energi,63,10
+pasar,42,krisis energi,64,10
+pasar,42,krisis energi,65,10
+pasar,42,krisis energi,66,10
+pasar,42,krisis energi,67,10
+pasar,42,krisis energi,68,10
+pasar,42,krisis energi,69,10
+pasar,42,krisis energi,70,10
+pasar,42,krisis energi,71,10
+pasar,42,krisis energi,72,10
+pasar,42,krisis energi,73,10
+pasar,42,krisis energi,74,10
+pasar,42,krisis energi,75,10
+pasar,42,krisis energi,76,10
+pasar,42,krisis energi,77,10
+pasar,42,krisis energi,78,10
+pasar,42,krisis energi,79,10
+pasar,42,krisis energi,80,9
+pasar,42,krisis energi,81,10
+pasar,42,krisis energi,82,10
+pasar,42,krisis energi,83,10
+pasar,42,krisis energi,84,10
+pasar,42,krisis energi,85,10
+pasar,42,krisis energi,86,10
+pasar,42,krisis energi,87,10
+pasar,42,krisis energi,88,10
+pasar,42,krisis energi,89,10
+pasar,42,krisis energi,90,10
+pasar,42,hening,31,10
+pasar,42,hening,32,10
+pasar,42,hening,33,10
+pasar,42,hening,34,10
+pasar,42,hening,35,10
+pasar,42,hening,36,10
+pasar,42,hening,37,10
+pasar,42,hening,38,10
+pasar,42,hening,39,10
+pasar,42,hening,40,10
+pasar,42,hening,41,10
+pasar,42,hening,42,10
+pasar,42,hening,43,10
+pasar,42,hening,44,10
+pasar,42,hening,45,10
+pasar,42,hening,46,10
+pasar,42,hening,47,10
+pasar,42,hening,48,10
+pasar,42,hening,49,10
+pasar,42,hening,50,9
+pasar,42,hening,51,10
+pasar,42,hening,52,10
+pasar,42,hening,53,10
+pasar,42,hening,54,10
+pasar,42,hening,55,10
+pasar,42,hening,56,10
+pasar,42,hening,57,10
+pasar,42,hening,58,10
+pasar,42,hening,59,10
+pasar,42,hening,60,10
+pasar,42,hening,61,10
+pasar,42,hening,62,10
+pasar,42,hening,63,10
+pasar,42,hening,64,10
+pasar,42,hening,65,10
+pasar,42,hening,66,10
+pasar,42,hening,67,10
+pasar,42,hening,68,10
+pasar,42,hening,69,10
+pasar,42,hening,70,10
+pasar,42,hening,71,10
+pasar,42,hening,72,10
+pasar,42,hening,73,10
+pasar,42,hening,74,10
+pasar,42,hening,75,10
+pasar,42,hening,76,10
+pasar,42,hening,77,10
+pasar,42,hening,78,10
+pasar,42,hening,79,10
+pasar,42,hening,80,9
+pasar,42,hening,81,10
+pasar,42,hening,82,10
+pasar,42,hening,83,10
+pasar,42,hening,84,10
+pasar,42,hening,85,10
+pasar,42,hening,86,10
+pasar,42,hening,87,10
+pasar,42,hening,88,10
+pasar,42,hening,89,10
+pasar,42,hening,90,10
+pasar,42,matahari padam,31,10
+pasar,42,matahari padam,32,10
+pasar,42,matahari padam,33,10
+pasar,42,matahari padam,34,10
+pasar,42,matahari padam,35,10
+pasar,42,matahari padam,36,10
+pasar,42,matahari padam,37,10
+pasar,42,matahari padam,38,10
+pasar,42,matahari padam,39,10
+pasar,42,matahari padam,40,10
+pasar,42,matahari padam,41,10
+pasar,42,matahari padam,42,10
+pasar,42,matahari padam,43,10
+pasar,42,matahari padam,44,10
+pasar,42,matahari padam,45,10
+pasar,42,matahari padam,46,10
+pasar,42,matahari padam,47,10
+pasar,42,matahari padam,48,10
+pasar,42,matahari padam,49,10
+pasar,42,matahari padam,50,9
+pasar,42,matahari padam,51,10
+pasar,42,matahari padam,52,10
+pasar,42,matahari padam,53,10
+pasar,42,matahari padam,54,10
+pasar,42,matahari padam,55,10
+pasar,42,matahari padam,56,10
+pasar,42,matahari padam,57,10
+pasar,42,matahari padam,58,10
+pasar,42,matahari padam,59,10
+pasar,42,matahari padam,60,10
+pasar,42,matahari padam,61,10
+pasar,42,matahari padam,62,10
+pasar,42,matahari padam,63,10
+pasar,42,matahari padam,64,10
+pasar,42,matahari padam,65,10
+pasar,42,matahari padam,66,10
+pasar,42,matahari padam,67,10
+pasar,42,matahari padam,68,10
+pasar,42,matahari padam,69,10
+pasar,42,matahari padam,70,10
+pasar,42,matahari padam,71,10
+pasar,42,matahari padam,72,10
+pasar,42,matahari padam,73,10
+pasar,42,matahari padam,74,10
+pasar,42,matahari padam,75,9
+pasar,42,matahari padam,76,7
+pasar,42,matahari padam,77,5
+pasar,42,matahari padam,78,5
+pasar,42,matahari padam,79,5
+pasar,42,matahari padam,80,5
+pasar,42,matahari padam,81,10
+pasar,42,matahari padam,82,10
+pasar,42,matahari padam,83,10
+pasar,42,matahari padam,84,10
+pasar,42,matahari padam,85,10
+pasar,42,matahari padam,86,10
+pasar,42,matahari padam,87,10
+pasar,42,matahari padam,88,10
+pasar,42,matahari padam,89,10
+pasar,42,matahari padam,90,10
+pasar,42,harga tiga kali,31,10
+pasar,42,harga tiga kali,32,10
+pasar,42,harga tiga kali,33,10
+pasar,42,harga tiga kali,34,10
+pasar,42,harga tiga kali,35,10
+pasar,42,harga tiga kali,36,10
+pasar,42,harga tiga kali,37,10
+pasar,42,harga tiga kali,38,10
+pasar,42,harga tiga kali,39,10
+pasar,42,harga tiga kali,40,10
+pasar,42,harga tiga kali,41,10
+pasar,42,harga tiga kali,42,10
+pasar,42,harga tiga kali,43,10
+pasar,42,harga tiga kali,44,10
+pasar,42,harga tiga kali,45,10
+pasar,42,harga tiga kali,46,10
+pasar,42,harga tiga kali,47,10
+pasar,42,harga tiga kali,48,10
+pasar,42,harga tiga kali,49,10
+pasar,42,harga tiga kali,50,9
+pasar,42,harga tiga kali,51,10
+pasar,42,harga tiga kali,52,10
+pasar,42,harga tiga kali,53,10
+pasar,42,harga tiga kali,54,10
+pasar,42,harga tiga kali,55,10
+pasar,42,harga tiga kali,56,10
+pasar,42,harga tiga kali,57,10
+pasar,42,harga tiga kali,58,10
+pasar,42,harga tiga kali,59,10
+pasar,42,harga tiga kali,60,10
+pasar,42,harga tiga kali,61,10
+pasar,42,harga tiga kali,62,10
+pasar,42,harga tiga kali,63,10
+pasar,42,harga tiga kali,64,10
+pasar,42,harga tiga kali,65,10
+pasar,42,harga tiga kali,66,10
+pasar,42,harga tiga kali,67,10
+pasar,42,harga tiga kali,68,10
+pasar,42,harga tiga kali,69,10
+pasar,42,harga tiga kali,70,10
+pasar,42,harga tiga kali,71,10
+pasar,42,harga tiga kali,72,10
+pasar,42,harga tiga kali,73,10
+pasar,42,harga tiga kali,74,10
+pasar,42,harga tiga kali,75,10
+pasar,42,harga tiga kali,76,10
+pasar,42,harga tiga kali,77,10
+pasar,42,harga tiga kali,78,10
+pasar,42,harga tiga kali,79,10
+pasar,42,harga tiga kali,80,9
+pasar,42,harga tiga kali,81,10
+pasar,42,harga tiga kali,82,10
+pasar,42,harga tiga kali,83,10
+pasar,42,harga tiga kali,84,10
+pasar,42,harga tiga kali,85,10
+pasar,42,harga tiga kali,86,10
+pasar,42,harga tiga kali,87,10
+pasar,42,harga tiga kali,88,10
+pasar,42,harga tiga kali,89,10
+pasar,42,harga tiga kali,90,10
+pasar,42,model lain,31,10
+pasar,42,model lain,32,10
+pasar,42,model lain,33,10
+pasar,42,model lain,34,10
+pasar,42,model lain,35,10
+pasar,42,model lain,36,10
+pasar,42,model lain,37,10
+pasar,42,model lain,38,10
+pasar,42,model lain,39,10
+pasar,42,model lain,40,10
+pasar,42,model lain,41,10
+pasar,42,model lain,42,10
+pasar,42,model lain,43,10
+pasar,42,model lain,44,10
+pasar,42,model lain,45,10
+pasar,42,model lain,46,10
+pasar,42,model lain,47,10
+pasar,42,model lain,48,10
+pasar,42,model lain,49,10
+pasar,42,model lain,50,9
+pasar,42,model lain,51,10
+pasar,42,model lain,52,10
+pasar,42,model lain,53,10
+pasar,42,model lain,54,10
+pasar,42,model lain,55,10
+pasar,42,model lain,56,10
+pasar,42,model lain,57,10
+pasar,42,model lain,58,10
+pasar,42,model lain,59,10
+pasar,42,model lain,60,10
+pasar,42,model lain,61,10
+pasar,42,model lain,62,10
+pasar,42,model lain,63,10
+pasar,42,model lain,64,10
+pasar,42,model lain,65,10
+pasar,42,model lain,66,10
+pasar,42,model lain,67,10
+pasar,42,model lain,68,10
+pasar,42,model lain,69,10
+pasar,42,model lain,70,10
+pasar,42,model lain,71,10
+pasar,42,model lain,72,10
+pasar,42,model lain,73,10
+pasar,42,model lain,74,10
+pasar,42,model lain,75,10
+pasar,42,model lain,76,10
+pasar,42,model lain,77,10
+pasar,42,model lain,78,10
+pasar,42,model lain,79,10
+pasar,42,model lain,80,9
+pasar,42,model lain,81,10
+pasar,42,model lain,82,10
+pasar,42,model lain,83,10
+pasar,42,model lain,84,10
+pasar,42,model lain,85,10
+pasar,42,model lain,86,10
+pasar,42,model lain,87,10
+pasar,42,model lain,88,10
+pasar,42,model lain,89,10
+pasar,42,model lain,90,10
+pasar,43,kontrol,31,10
+pasar,43,kontrol,32,10
+pasar,43,kontrol,33,10
+pasar,43,kontrol,34,10
+pasar,43,kontrol,35,10
+pasar,43,kontrol,36,10
+pasar,43,kontrol,37,10
+pasar,43,kontrol,38,10
+pasar,43,kontrol,39,10
+pasar,43,kontrol,40,10
+pasar,43,kontrol,41,10
+pasar,43,kontrol,42,10
+pasar,43,kontrol,43,10
+pasar,43,kontrol,44,10
+pasar,43,kontrol,45,10
+pasar,43,kontrol,46,10
+pasar,43,kontrol,47,10
+pasar,43,kontrol,48,10
+pasar,43,kontrol,49,10
+pasar,43,kontrol,50,9
+pasar,43,kontrol,51,10
+pasar,43,kontrol,52,10
+pasar,43,kontrol,53,10
+pasar,43,kontrol,54,10
+pasar,43,kontrol,55,10
+pasar,43,kontrol,56,10
+pasar,43,kontrol,57,10
+pasar,43,kontrol,58,10
+pasar,43,kontrol,59,10
+pasar,43,kontrol,60,10
+pasar,43,kontrol,61,10
+pasar,43,kontrol,62,10
+pasar,43,kontrol,63,10
+pasar,43,kontrol,64,10
+pasar,43,kontrol,65,10
+pasar,43,kontrol,66,10
+pasar,43,kontrol,67,10
+pasar,43,kontrol,68,10
+pasar,43,kontrol,69,10
+pasar,43,kontrol,70,10
+pasar,43,kontrol,71,10
+pasar,43,kontrol,72,10
+pasar,43,kontrol,73,10
+pasar,43,kontrol,74,10
+pasar,43,kontrol,75,10
+pasar,43,kontrol,76,10
+pasar,43,kontrol,77,10
+pasar,43,kontrol,78,10
+pasar,43,kontrol,79,10
+pasar,43,kontrol,80,10
+pasar,43,kontrol,81,10
+pasar,43,kontrol,82,10
+pasar,43,kontrol,83,10
+pasar,43,kontrol,84,10
+pasar,43,kontrol,85,10
+pasar,43,kontrol,86,10
+pasar,43,kontrol,87,10
+pasar,43,kontrol,88,10
+pasar,43,kontrol,89,10
+pasar,43,kontrol,90,10
+pasar,43,krisis energi,31,10
+pasar,43,krisis energi,32,10
+pasar,43,krisis energi,33,10
+pasar,43,krisis energi,34,10
+pasar,43,krisis energi,35,10
+pasar,43,krisis energi,36,10
+pasar,43,krisis energi,37,10
+pasar,43,krisis energi,38,10
+pasar,43,krisis energi,39,10
+pasar,43,krisis energi,40,10
+pasar,43,krisis energi,41,10
+pasar,43,krisis energi,42,10
+pasar,43,krisis energi,43,10
+pasar,43,krisis energi,44,10
+pasar,43,krisis energi,45,10
+pasar,43,krisis energi,46,10
+pasar,43,krisis energi,47,10
+pasar,43,krisis energi,48,10
+pasar,43,krisis energi,49,10
+pasar,43,krisis energi,50,9
+pasar,43,krisis energi,51,10
+pasar,43,krisis energi,52,10
+pasar,43,krisis energi,53,10
+pasar,43,krisis energi,54,10
+pasar,43,krisis energi,55,10
+pasar,43,krisis energi,56,10
+pasar,43,krisis energi,57,10
+pasar,43,krisis energi,58,10
+pasar,43,krisis energi,59,10
+pasar,43,krisis energi,60,10
+pasar,43,krisis energi,61,10
+pasar,43,krisis energi,62,10
+pasar,43,krisis energi,63,10
+pasar,43,krisis energi,64,10
+pasar,43,krisis energi,65,10
+pasar,43,krisis energi,66,10
+pasar,43,krisis energi,67,10
+pasar,43,krisis energi,68,10
+pasar,43,krisis energi,69,10
+pasar,43,krisis energi,70,10
+pasar,43,krisis energi,71,10
+pasar,43,krisis energi,72,10
+pasar,43,krisis energi,73,10
+pasar,43,krisis energi,74,10
+pasar,43,krisis energi,75,10
+pasar,43,krisis energi,76,10
+pasar,43,krisis energi,77,10
+pasar,43,krisis energi,78,10
+pasar,43,krisis energi,79,10
+pasar,43,krisis energi,80,10
+pasar,43,krisis energi,81,10
+pasar,43,krisis energi,82,10
+pasar,43,krisis energi,83,10
+pasar,43,krisis energi,84,10
+pasar,43,krisis energi,85,10
+pasar,43,krisis energi,86,10
+pasar,43,krisis energi,87,10
+pasar,43,krisis energi,88,10
+pasar,43,krisis energi,89,10
+pasar,43,krisis energi,90,10
+pasar,43,hening,31,10
+pasar,43,hening,32,10
+pasar,43,hening,33,10
+pasar,43,hening,34,10
+pasar,43,hening,35,10
+pasar,43,hening,36,10
+pasar,43,hening,37,10
+pasar,43,hening,38,10
+pasar,43,hening,39,10
+pasar,43,hening,40,10
+pasar,43,hening,41,10
+pasar,43,hening,42,10
+pasar,43,hening,43,10
+pasar,43,hening,44,10
+pasar,43,hening,45,10
+pasar,43,hening,46,10
+pasar,43,hening,47,10
+pasar,43,hening,48,10
+pasar,43,hening,49,10
+pasar,43,hening,50,9
+pasar,43,hening,51,10
+pasar,43,hening,52,10
+pasar,43,hening,53,10
+pasar,43,hening,54,10
+pasar,43,hening,55,10
+pasar,43,hening,56,10
+pasar,43,hening,57,10
+pasar,43,hening,58,10
+pasar,43,hening,59,10
+pasar,43,hening,60,10
+pasar,43,hening,61,10
+pasar,43,hening,62,10
+pasar,43,hening,63,10
+pasar,43,hening,64,10
+pasar,43,hening,65,10
+pasar,43,hening,66,10
+pasar,43,hening,67,10
+pasar,43,hening,68,10
+pasar,43,hening,69,10
+pasar,43,hening,70,10
+pasar,43,hening,71,10
+pasar,43,hening,72,10
+pasar,43,hening,73,10
+pasar,43,hening,74,10
+pasar,43,hening,75,10
+pasar,43,hening,76,10
+pasar,43,hening,77,10
+pasar,43,hening,78,10
+pasar,43,hening,79,10
+pasar,43,hening,80,10
+pasar,43,hening,81,10
+pasar,43,hening,82,10
+pasar,43,hening,83,10
+pasar,43,hening,84,10
+pasar,43,hening,85,10
+pasar,43,hening,86,10
+pasar,43,hening,87,10
+pasar,43,hening,88,10
+pasar,43,hening,89,10
+pasar,43,hening,90,10
+pasar,43,matahari padam,31,10
+pasar,43,matahari padam,32,10
+pasar,43,matahari padam,33,10
+pasar,43,matahari padam,34,10
+pasar,43,matahari padam,35,10
+pasar,43,matahari padam,36,10
+pasar,43,matahari padam,37,10
+pasar,43,matahari padam,38,10
+pasar,43,matahari padam,39,10
+pasar,43,matahari padam,40,10
+pasar,43,matahari padam,41,10
+pasar,43,matahari padam,42,10
+pasar,43,matahari padam,43,10
+pasar,43,matahari padam,44,10
+pasar,43,matahari padam,45,10
+pasar,43,matahari padam,46,10
+pasar,43,matahari padam,47,10
+pasar,43,matahari padam,48,10
+pasar,43,matahari padam,49,10
+pasar,43,matahari padam,50,9
+pasar,43,matahari padam,51,10
+pasar,43,matahari padam,52,10
+pasar,43,matahari padam,53,10
+pasar,43,matahari padam,54,10
+pasar,43,matahari padam,55,10
+pasar,43,matahari padam,56,10
+pasar,43,matahari padam,57,10
+pasar,43,matahari padam,58,10
+pasar,43,matahari padam,59,10
+pasar,43,matahari padam,60,10
+pasar,43,matahari padam,61,10
+pasar,43,matahari padam,62,10
+pasar,43,matahari padam,63,10
+pasar,43,matahari padam,64,10
+pasar,43,matahari padam,65,10
+pasar,43,matahari padam,66,10
+pasar,43,matahari padam,67,10
+pasar,43,matahari padam,68,10
+pasar,43,matahari padam,69,10
+pasar,43,matahari padam,70,10
+pasar,43,matahari padam,71,10
+pasar,43,matahari padam,72,10
+pasar,43,matahari padam,73,10
+pasar,43,matahari padam,74,10
+pasar,43,matahari padam,75,10
+pasar,43,matahari padam,76,6
+pasar,43,matahari padam,77,5
+pasar,43,matahari padam,78,5
+pasar,43,matahari padam,79,5
+pasar,43,matahari padam,80,5
+pasar,43,matahari padam,81,10
+pasar,43,matahari padam,82,10
+pasar,43,matahari padam,83,10
+pasar,43,matahari padam,84,10
+pasar,43,matahari padam,85,10
+pasar,43,matahari padam,86,10
+pasar,43,matahari padam,87,10
+pasar,43,matahari padam,88,10
+pasar,43,matahari padam,89,10
+pasar,43,matahari padam,90,10
+pasar,43,harga tiga kali,31,10
+pasar,43,harga tiga kali,32,10
+pasar,43,harga tiga kali,33,10
+pasar,43,harga tiga kali,34,10
+pasar,43,harga tiga kali,35,10
+pasar,43,harga tiga kali,36,10
+pasar,43,harga tiga kali,37,10
+pasar,43,harga tiga kali,38,10
+pasar,43,harga tiga kali,39,10
+pasar,43,harga tiga kali,40,10
+pasar,43,harga tiga kali,41,10
+pasar,43,harga tiga kali,42,10
+pasar,43,harga tiga kali,43,10
+pasar,43,harga tiga kali,44,10
+pasar,43,harga tiga kali,45,10
+pasar,43,harga tiga kali,46,10
+pasar,43,harga tiga kali,47,10
+pasar,43,harga tiga kali,48,10
+pasar,43,harga tiga kali,49,10
+pasar,43,harga tiga kali,50,9
+pasar,43,harga tiga kali,51,10
+pasar,43,harga tiga kali,52,10
+pasar,43,harga tiga kali,53,10
+pasar,43,harga tiga kali,54,10
+pasar,43,harga tiga kali,55,10
+pasar,43,harga tiga kali,56,10
+pasar,43,harga tiga kali,57,10
+pasar,43,harga tiga kali,58,10
+pasar,43,harga tiga kali,59,10
+pasar,43,harga tiga kali,60,10
+pasar,43,harga tiga kali,61,10
+pasar,43,harga tiga kali,62,10
+pasar,43,harga tiga kali,63,10
+pasar,43,harga tiga kali,64,10
+pasar,43,harga tiga kali,65,10
+pasar,43,harga tiga kali,66,10
+pasar,43,harga tiga kali,67,10
+pasar,43,harga tiga kali,68,10
+pasar,43,harga tiga kali,69,10
+pasar,43,harga tiga kali,70,10
+pasar,43,harga tiga kali,71,10
+pasar,43,harga tiga kali,72,10
+pasar,43,harga tiga kali,73,10
+pasar,43,harga tiga kali,74,10
+pasar,43,harga tiga kali,75,10
+pasar,43,harga tiga kali,76,10
+pasar,43,harga tiga kali,77,10
+pasar,43,harga tiga kali,78,10
+pasar,43,harga tiga kali,79,10
+pasar,43,harga tiga kali,80,10
+pasar,43,harga tiga kali,81,10
+pasar,43,harga tiga kali,82,10
+pasar,43,harga tiga kali,83,10
+pasar,43,harga tiga kali,84,10
+pasar,43,harga tiga kali,85,10
+pasar,43,harga tiga kali,86,10
+pasar,43,harga tiga kali,87,10
+pasar,43,harga tiga kali,88,10
+pasar,43,harga tiga kali,89,10
+pasar,43,harga tiga kali,90,10
+pasar,43,model lain,31,10
+pasar,43,model lain,32,10
+pasar,43,model lain,33,10
+pasar,43,model lain,34,10
+pasar,43,model lain,35,10
+pasar,43,model lain,36,10
+pasar,43,model lain,37,10
+pasar,43,model lain,38,10
+pasar,43,model lain,39,10
+pasar,43,model lain,40,10
+pasar,43,model lain,41,10
+pasar,43,model lain,42,10
+pasar,43,model lain,43,10
+pasar,43,model lain,44,10
+pasar,43,model lain,45,10
+pasar,43,model lain,46,10
+pasar,43,model lain,47,10
+pasar,43,model lain,48,10
+pasar,43,model lain,49,10
+pasar,43,model lain,50,9
+pasar,43,model lain,51,10
+pasar,43,model lain,52,10
+pasar,43,model lain,53,10
+pasar,43,model lain,54,10
+pasar,43,model lain,55,10
+pasar,43,model lain,56,10
+pasar,43,model lain,57,10
+pasar,43,model lain,58,10
+pasar,43,model lain,59,10
+pasar,43,model lain,60,10
+pasar,43,model lain,61,10
+pasar,43,model lain,62,10
+pasar,43,model lain,63,10
+pasar,43,model lain,64,10
+pasar,43,model lain,65,10
+pasar,43,model lain,66,10
+pasar,43,model lain,67,10
+pasar,43,model lain,68,10
+pasar,43,model lain,69,10
+pasar,43,model lain,70,10
+pasar,43,model lain,71,10
+pasar,43,model lain,72,10
+pasar,43,model lain,73,10
+pasar,43,model lain,74,10
+pasar,43,model lain,75,10
+pasar,43,model lain,76,10
+pasar,43,model lain,77,10
+pasar,43,model lain,78,10
+pasar,43,model lain,79,10
+pasar,43,model lain,80,10
+pasar,43,model lain,81,10
+pasar,43,model lain,82,10
+pasar,43,model lain,83,10
+pasar,43,model lain,84,10
+pasar,43,model lain,85,10
+pasar,43,model lain,86,10
+pasar,43,model lain,87,10
+pasar,43,model lain,88,10
+pasar,43,model lain,89,10
+pasar,43,model lain,90,10
+pasar,44,kontrol,31,10
+pasar,44,kontrol,32,10
+pasar,44,kontrol,33,10
+pasar,44,kontrol,34,10
+pasar,44,kontrol,35,10
+pasar,44,kontrol,36,10
+pasar,44,kontrol,37,10
+pasar,44,kontrol,38,10
+pasar,44,kontrol,39,10
+pasar,44,kontrol,40,10
+pasar,44,kontrol,41,10
+pasar,44,kontrol,42,10
+pasar,44,kontrol,43,10
+pasar,44,kontrol,44,10
+pasar,44,kontrol,45,10
+pasar,44,kontrol,46,10
+pasar,44,kontrol,47,10
+pasar,44,kontrol,48,10
+pasar,44,kontrol,49,10
+pasar,44,kontrol,50,9
+pasar,44,kontrol,51,10
+pasar,44,kontrol,52,10
+pasar,44,kontrol,53,10
+pasar,44,kontrol,54,10
+pasar,44,kontrol,55,10
+pasar,44,kontrol,56,10
+pasar,44,kontrol,57,10
+pasar,44,kontrol,58,10
+pasar,44,kontrol,59,10
+pasar,44,kontrol,60,10
+pasar,44,kontrol,61,10
+pasar,44,kontrol,62,10
+pasar,44,kontrol,63,10
+pasar,44,kontrol,64,10
+pasar,44,kontrol,65,10
+pasar,44,kontrol,66,10
+pasar,44,kontrol,67,10
+pasar,44,kontrol,68,10
+pasar,44,kontrol,69,10
+pasar,44,kontrol,70,10
+pasar,44,kontrol,71,10
+pasar,44,kontrol,72,10
+pasar,44,kontrol,73,10
+pasar,44,kontrol,74,10
+pasar,44,kontrol,75,10
+pasar,44,kontrol,76,10
+pasar,44,kontrol,77,10
+pasar,44,kontrol,78,10
+pasar,44,kontrol,79,10
+pasar,44,kontrol,80,10
+pasar,44,kontrol,81,10
+pasar,44,kontrol,82,10
+pasar,44,kontrol,83,10
+pasar,44,kontrol,84,10
+pasar,44,kontrol,85,10
+pasar,44,kontrol,86,10
+pasar,44,kontrol,87,10
+pasar,44,kontrol,88,10
+pasar,44,kontrol,89,10
+pasar,44,kontrol,90,10
+pasar,44,krisis energi,31,10
+pasar,44,krisis energi,32,10
+pasar,44,krisis energi,33,10
+pasar,44,krisis energi,34,10
+pasar,44,krisis energi,35,10
+pasar,44,krisis energi,36,10
+pasar,44,krisis energi,37,10
+pasar,44,krisis energi,38,10
+pasar,44,krisis energi,39,10
+pasar,44,krisis energi,40,10
+pasar,44,krisis energi,41,10
+pasar,44,krisis energi,42,10
+pasar,44,krisis energi,43,10
+pasar,44,krisis energi,44,10
+pasar,44,krisis energi,45,10
+pasar,44,krisis energi,46,10
+pasar,44,krisis energi,47,10
+pasar,44,krisis energi,48,10
+pasar,44,krisis energi,49,10
+pasar,44,krisis energi,50,9
+pasar,44,krisis energi,51,10
+pasar,44,krisis energi,52,10
+pasar,44,krisis energi,53,10
+pasar,44,krisis energi,54,10
+pasar,44,krisis energi,55,10
+pasar,44,krisis energi,56,10
+pasar,44,krisis energi,57,10
+pasar,44,krisis energi,58,10
+pasar,44,krisis energi,59,10
+pasar,44,krisis energi,60,10
+pasar,44,krisis energi,61,10
+pasar,44,krisis energi,62,10
+pasar,44,krisis energi,63,10
+pasar,44,krisis energi,64,10
+pasar,44,krisis energi,65,10
+pasar,44,krisis energi,66,10
+pasar,44,krisis energi,67,10
+pasar,44,krisis energi,68,10
+pasar,44,krisis energi,69,10
+pasar,44,krisis energi,70,10
+pasar,44,krisis energi,71,10
+pasar,44,krisis energi,72,10
+pasar,44,krisis energi,73,10
+pasar,44,krisis energi,74,10
+pasar,44,krisis energi,75,10
+pasar,44,krisis energi,76,10
+pasar,44,krisis energi,77,10
+pasar,44,krisis energi,78,10
+pasar,44,krisis energi,79,10
+pasar,44,krisis energi,80,10
+pasar,44,krisis energi,81,10
+pasar,44,krisis energi,82,10
+pasar,44,krisis energi,83,10
+pasar,44,krisis energi,84,10
+pasar,44,krisis energi,85,10
+pasar,44,krisis energi,86,10
+pasar,44,krisis energi,87,10
+pasar,44,krisis energi,88,10
+pasar,44,krisis energi,89,10
+pasar,44,krisis energi,90,10
+pasar,44,hening,31,10
+pasar,44,hening,32,10
+pasar,44,hening,33,10
+pasar,44,hening,34,10
+pasar,44,hening,35,10
+pasar,44,hening,36,10
+pasar,44,hening,37,10
+pasar,44,hening,38,10
+pasar,44,hening,39,10
+pasar,44,hening,40,10
+pasar,44,hening,41,10
+pasar,44,hening,42,10
+pasar,44,hening,43,10
+pasar,44,hening,44,10
+pasar,44,hening,45,10
+pasar,44,hening,46,10
+pasar,44,hening,47,10
+pasar,44,hening,48,10
+pasar,44,hening,49,10
+pasar,44,hening,50,9
+pasar,44,hening,51,10
+pasar,44,hening,52,10
+pasar,44,hening,53,10
+pasar,44,hening,54,10
+pasar,44,hening,55,10
+pasar,44,hening,56,10
+pasar,44,hening,57,10
+pasar,44,hening,58,10
+pasar,44,hening,59,10
+pasar,44,hening,60,10
+pasar,44,hening,61,10
+pasar,44,hening,62,10
+pasar,44,hening,63,10
+pasar,44,hening,64,10
+pasar,44,hening,65,10
+pasar,44,hening,66,10
+pasar,44,hening,67,10
+pasar,44,hening,68,10
+pasar,44,hening,69,10
+pasar,44,hening,70,10
+pasar,44,hening,71,10
+pasar,44,hening,72,10
+pasar,44,hening,73,10
+pasar,44,hening,74,10
+pasar,44,hening,75,10
+pasar,44,hening,76,10
+pasar,44,hening,77,10
+pasar,44,hening,78,10
+pasar,44,hening,79,10
+pasar,44,hening,80,10
+pasar,44,hening,81,10
+pasar,44,hening,82,10
+pasar,44,hening,83,10
+pasar,44,hening,84,10
+pasar,44,hening,85,10
+pasar,44,hening,86,10
+pasar,44,hening,87,10
+pasar,44,hening,88,10
+pasar,44,hening,89,10
+pasar,44,hening,90,10
+pasar,44,matahari padam,31,10
+pasar,44,matahari padam,32,10
+pasar,44,matahari padam,33,10
+pasar,44,matahari padam,34,10
+pasar,44,matahari padam,35,10
+pasar,44,matahari padam,36,10
+pasar,44,matahari padam,37,10
+pasar,44,matahari padam,38,10
+pasar,44,matahari padam,39,10
+pasar,44,matahari padam,40,10
+pasar,44,matahari padam,41,10
+pasar,44,matahari padam,42,10
+pasar,44,matahari padam,43,10
+pasar,44,matahari padam,44,10
+pasar,44,matahari padam,45,10
+pasar,44,matahari padam,46,10
+pasar,44,matahari padam,47,10
+pasar,44,matahari padam,48,10
+pasar,44,matahari padam,49,10
+pasar,44,matahari padam,50,9
+pasar,44,matahari padam,51,10
+pasar,44,matahari padam,52,10
+pasar,44,matahari padam,53,10
+pasar,44,matahari padam,54,10
+pasar,44,matahari padam,55,10
+pasar,44,matahari padam,56,10
+pasar,44,matahari padam,57,10
+pasar,44,matahari padam,58,10
+pasar,44,matahari padam,59,10
+pasar,44,matahari padam,60,10
+pasar,44,matahari padam,61,10
+pasar,44,matahari padam,62,10
+pasar,44,matahari padam,63,10
+pasar,44,matahari padam,64,10
+pasar,44,matahari padam,65,10
+pasar,44,matahari padam,66,10
+pasar,44,matahari padam,67,10
+pasar,44,matahari padam,68,10
+pasar,44,matahari padam,69,10
+pasar,44,matahari padam,70,10
+pasar,44,matahari padam,71,10
+pasar,44,matahari padam,72,10
+pasar,44,matahari padam,73,10
+pasar,44,matahari padam,74,10
+pasar,44,matahari padam,75,10
+pasar,44,matahari padam,76,6
+pasar,44,matahari padam,77,5
+pasar,44,matahari padam,78,5
+pasar,44,matahari padam,79,5
+pasar,44,matahari padam,80,5
+pasar,44,matahari padam,81,10
+pasar,44,matahari padam,82,10
+pasar,44,matahari padam,83,10
+pasar,44,matahari padam,84,10
+pasar,44,matahari padam,85,10
+pasar,44,matahari padam,86,10
+pasar,44,matahari padam,87,10
+pasar,44,matahari padam,88,10
+pasar,44,matahari padam,89,10
+pasar,44,matahari padam,90,10
+pasar,44,harga tiga kali,31,10
+pasar,44,harga tiga kali,32,10
+pasar,44,harga tiga kali,33,10
+pasar,44,harga tiga kali,34,10
+pasar,44,harga tiga kali,35,10
+pasar,44,harga tiga kali,36,10
+pasar,44,harga tiga kali,37,10
+pasar,44,harga tiga kali,38,10
+pasar,44,harga tiga kali,39,10
+pasar,44,harga tiga kali,40,10
+pasar,44,harga tiga kali,41,10
+pasar,44,harga tiga kali,42,10
+pasar,44,harga tiga kali,43,10
+pasar,44,harga tiga kali,44,10
+pasar,44,harga tiga kali,45,10
+pasar,44,harga tiga kali,46,10
+pasar,44,harga tiga kali,47,10
+pasar,44,harga tiga kali,48,10
+pasar,44,harga tiga kali,49,10
+pasar,44,harga tiga kali,50,9
+pasar,44,harga tiga kali,51,10
+pasar,44,harga tiga kali,52,10
+pasar,44,harga tiga kali,53,10
+pasar,44,harga tiga kali,54,10
+pasar,44,harga tiga kali,55,10
+pasar,44,harga tiga kali,56,10
+pasar,44,harga tiga kali,57,10
+pasar,44,harga tiga kali,58,10
+pasar,44,harga tiga kali,59,10
+pasar,44,harga tiga kali,60,10
+pasar,44,harga tiga kali,61,10
+pasar,44,harga tiga kali,62,10
+pasar,44,harga tiga kali,63,10
+pasar,44,harga tiga kali,64,10
+pasar,44,harga tiga kali,65,10
+pasar,44,harga tiga kali,66,10
+pasar,44,harga tiga kali,67,10
+pasar,44,harga tiga kali,68,10
+pasar,44,harga tiga kali,69,10
+pasar,44,harga tiga kali,70,10
+pasar,44,harga tiga kali,71,10
+pasar,44,harga tiga kali,72,10
+pasar,44,harga tiga kali,73,10
+pasar,44,harga tiga kali,74,10
+pasar,44,harga tiga kali,75,10
+pasar,44,harga tiga kali,76,10
+pasar,44,harga tiga kali,77,10
+pasar,44,harga tiga kali,78,10
+pasar,44,harga tiga kali,79,10
+pasar,44,harga tiga kali,80,10
+pasar,44,harga tiga kali,81,10
+pasar,44,harga tiga kali,82,10
+pasar,44,harga tiga kali,83,10
+pasar,44,harga tiga kali,84,10
+pasar,44,harga tiga kali,85,10
+pasar,44,harga tiga kali,86,10
+pasar,44,harga tiga kali,87,10
+pasar,44,harga tiga kali,88,10
+pasar,44,harga tiga kali,89,10
+pasar,44,harga tiga kali,90,10
+pasar,44,model lain,31,10
+pasar,44,model lain,32,10
+pasar,44,model lain,33,10
+pasar,44,model lain,34,10
+pasar,44,model lain,35,10
+pasar,44,model lain,36,10
+pasar,44,model lain,37,10
+pasar,44,model lain,38,10
+pasar,44,model lain,39,10
+pasar,44,model lain,40,10
+pasar,44,model lain,41,10
+pasar,44,model lain,42,10
+pasar,44,model lain,43,10
+pasar,44,model lain,44,10
+pasar,44,model lain,45,10
+pasar,44,model lain,46,10
+pasar,44,model lain,47,10
+pasar,44,model lain,48,10
+pasar,44,model lain,49,10
+pasar,44,model lain,50,9
+pasar,44,model lain,51,10
+pasar,44,model lain,52,10
+pasar,44,model lain,53,10
+pasar,44,model lain,54,10
+pasar,44,model lain,55,10
+pasar,44,model lain,56,10
+pasar,44,model lain,57,10
+pasar,44,model lain,58,10
+pasar,44,model lain,59,10
+pasar,44,model lain,60,10
+pasar,44,model lain,61,10
+pasar,44,model lain,62,10
+pasar,44,model lain,63,10
+pasar,44,model lain,64,10
+pasar,44,model lain,65,10
+pasar,44,model lain,66,10
+pasar,44,model lain,67,10
+pasar,44,model lain,68,10
+pasar,44,model lain,69,10
+pasar,44,model lain,70,10
+pasar,44,model lain,71,10
+pasar,44,model lain,72,10
+pasar,44,model lain,73,10
+pasar,44,model lain,74,10
+pasar,44,model lain,75,10
+pasar,44,model lain,76,10
+pasar,44,model lain,77,10
+pasar,44,model lain,78,10
+pasar,44,model lain,79,10
+pasar,44,model lain,80,10
+pasar,44,model lain,81,10
+pasar,44,model lain,82,10
+pasar,44,model lain,83,10
+pasar,44,model lain,84,10
+pasar,44,model lain,85,10
+pasar,44,model lain,86,10
+pasar,44,model lain,87,10
+pasar,44,model lain,88,10
+pasar,44,model lain,89,10
+pasar,44,model lain,90,10
+pasar,45,kontrol,31,10
+pasar,45,kontrol,32,10
+pasar,45,kontrol,33,10
+pasar,45,kontrol,34,10
+pasar,45,kontrol,35,10
+pasar,45,kontrol,36,10
+pasar,45,kontrol,37,10
+pasar,45,kontrol,38,10
+pasar,45,kontrol,39,10
+pasar,45,kontrol,40,10
+pasar,45,kontrol,41,10
+pasar,45,kontrol,42,10
+pasar,45,kontrol,43,10
+pasar,45,kontrol,44,10
+pasar,45,kontrol,45,10
+pasar,45,kontrol,46,10
+pasar,45,kontrol,47,10
+pasar,45,kontrol,48,10
+pasar,45,kontrol,49,10
+pasar,45,kontrol,50,9
+pasar,45,kontrol,51,10
+pasar,45,kontrol,52,10
+pasar,45,kontrol,53,10
+pasar,45,kontrol,54,10
+pasar,45,kontrol,55,10
+pasar,45,kontrol,56,10
+pasar,45,kontrol,57,10
+pasar,45,kontrol,58,10
+pasar,45,kontrol,59,10
+pasar,45,kontrol,60,10
+pasar,45,kontrol,61,10
+pasar,45,kontrol,62,10
+pasar,45,kontrol,63,10
+pasar,45,kontrol,64,10
+pasar,45,kontrol,65,10
+pasar,45,kontrol,66,10
+pasar,45,kontrol,67,10
+pasar,45,kontrol,68,10
+pasar,45,kontrol,69,10
+pasar,45,kontrol,70,10
+pasar,45,kontrol,71,10
+pasar,45,kontrol,72,10
+pasar,45,kontrol,73,10
+pasar,45,kontrol,74,10
+pasar,45,kontrol,75,10
+pasar,45,kontrol,76,10
+pasar,45,kontrol,77,10
+pasar,45,kontrol,78,10
+pasar,45,kontrol,79,10
+pasar,45,kontrol,80,9
+pasar,45,kontrol,81,10
+pasar,45,kontrol,82,10
+pasar,45,kontrol,83,10
+pasar,45,kontrol,84,10
+pasar,45,kontrol,85,10
+pasar,45,kontrol,86,10
+pasar,45,kontrol,87,10
+pasar,45,kontrol,88,10
+pasar,45,kontrol,89,10
+pasar,45,kontrol,90,10
+pasar,45,krisis energi,31,10
+pasar,45,krisis energi,32,10
+pasar,45,krisis energi,33,10
+pasar,45,krisis energi,34,10
+pasar,45,krisis energi,35,10
+pasar,45,krisis energi,36,10
+pasar,45,krisis energi,37,10
+pasar,45,krisis energi,38,10
+pasar,45,krisis energi,39,10
+pasar,45,krisis energi,40,10
+pasar,45,krisis energi,41,10
+pasar,45,krisis energi,42,10
+pasar,45,krisis energi,43,10
+pasar,45,krisis energi,44,10
+pasar,45,krisis energi,45,10
+pasar,45,krisis energi,46,10
+pasar,45,krisis energi,47,10
+pasar,45,krisis energi,48,10
+pasar,45,krisis energi,49,10
+pasar,45,krisis energi,50,9
+pasar,45,krisis energi,51,10
+pasar,45,krisis energi,52,10
+pasar,45,krisis energi,53,10
+pasar,45,krisis energi,54,10
+pasar,45,krisis energi,55,10
+pasar,45,krisis energi,56,10
+pasar,45,krisis energi,57,10
+pasar,45,krisis energi,58,10
+pasar,45,krisis energi,59,10
+pasar,45,krisis energi,60,10
+pasar,45,krisis energi,61,10
+pasar,45,krisis energi,62,10
+pasar,45,krisis energi,63,10
+pasar,45,krisis energi,64,10
+pasar,45,krisis energi,65,10
+pasar,45,krisis energi,66,10
+pasar,45,krisis energi,67,10
+pasar,45,krisis energi,68,10
+pasar,45,krisis energi,69,10
+pasar,45,krisis energi,70,10
+pasar,45,krisis energi,71,10
+pasar,45,krisis energi,72,10
+pasar,45,krisis energi,73,10
+pasar,45,krisis energi,74,10
+pasar,45,krisis energi,75,10
+pasar,45,krisis energi,76,10
+pasar,45,krisis energi,77,10
+pasar,45,krisis energi,78,10
+pasar,45,krisis energi,79,10
+pasar,45,krisis energi,80,9
+pasar,45,krisis energi,81,10
+pasar,45,krisis energi,82,10
+pasar,45,krisis energi,83,10
+pasar,45,krisis energi,84,10
+pasar,45,krisis energi,85,10
+pasar,45,krisis energi,86,10
+pasar,45,krisis energi,87,10
+pasar,45,krisis energi,88,10
+pasar,45,krisis energi,89,10
+pasar,45,krisis energi,90,10
+pasar,45,hening,31,10
+pasar,45,hening,32,10
+pasar,45,hening,33,10
+pasar,45,hening,34,10
+pasar,45,hening,35,10
+pasar,45,hening,36,10
+pasar,45,hening,37,10
+pasar,45,hening,38,10
+pasar,45,hening,39,10
+pasar,45,hening,40,10
+pasar,45,hening,41,10
+pasar,45,hening,42,10
+pasar,45,hening,43,10
+pasar,45,hening,44,10
+pasar,45,hening,45,10
+pasar,45,hening,46,10
+pasar,45,hening,47,10
+pasar,45,hening,48,10
+pasar,45,hening,49,10
+pasar,45,hening,50,9
+pasar,45,hening,51,10
+pasar,45,hening,52,10
+pasar,45,hening,53,10
+pasar,45,hening,54,10
+pasar,45,hening,55,10
+pasar,45,hening,56,10
+pasar,45,hening,57,10
+pasar,45,hening,58,10
+pasar,45,hening,59,10
+pasar,45,hening,60,10
+pasar,45,hening,61,10
+pasar,45,hening,62,10
+pasar,45,hening,63,10
+pasar,45,hening,64,10
+pasar,45,hening,65,10
+pasar,45,hening,66,10
+pasar,45,hening,67,10
+pasar,45,hening,68,10
+pasar,45,hening,69,10
+pasar,45,hening,70,10
+pasar,45,hening,71,10
+pasar,45,hening,72,10
+pasar,45,hening,73,10
+pasar,45,hening,74,10
+pasar,45,hening,75,10
+pasar,45,hening,76,10
+pasar,45,hening,77,10
+pasar,45,hening,78,10
+pasar,45,hening,79,10
+pasar,45,hening,80,9
+pasar,45,hening,81,10
+pasar,45,hening,82,10
+pasar,45,hening,83,10
+pasar,45,hening,84,10
+pasar,45,hening,85,10
+pasar,45,hening,86,10
+pasar,45,hening,87,10
+pasar,45,hening,88,10
+pasar,45,hening,89,10
+pasar,45,hening,90,10
+pasar,45,matahari padam,31,10
+pasar,45,matahari padam,32,10
+pasar,45,matahari padam,33,10
+pasar,45,matahari padam,34,10
+pasar,45,matahari padam,35,10
+pasar,45,matahari padam,36,10
+pasar,45,matahari padam,37,10
+pasar,45,matahari padam,38,10
+pasar,45,matahari padam,39,10
+pasar,45,matahari padam,40,10
+pasar,45,matahari padam,41,10
+pasar,45,matahari padam,42,10
+pasar,45,matahari padam,43,10
+pasar,45,matahari padam,44,10
+pasar,45,matahari padam,45,10
+pasar,45,matahari padam,46,10
+pasar,45,matahari padam,47,10
+pasar,45,matahari padam,48,10
+pasar,45,matahari padam,49,10
+pasar,45,matahari padam,50,9
+pasar,45,matahari padam,51,10
+pasar,45,matahari padam,52,10
+pasar,45,matahari padam,53,10
+pasar,45,matahari padam,54,10
+pasar,45,matahari padam,55,10
+pasar,45,matahari padam,56,10
+pasar,45,matahari padam,57,10
+pasar,45,matahari padam,58,10
+pasar,45,matahari padam,59,10
+pasar,45,matahari padam,60,10
+pasar,45,matahari padam,61,10
+pasar,45,matahari padam,62,10
+pasar,45,matahari padam,63,10
+pasar,45,matahari padam,64,10
+pasar,45,matahari padam,65,10
+pasar,45,matahari padam,66,10
+pasar,45,matahari padam,67,10
+pasar,45,matahari padam,68,10
+pasar,45,matahari padam,69,10
+pasar,45,matahari padam,70,10
+pasar,45,matahari padam,71,10
+pasar,45,matahari padam,72,10
+pasar,45,matahari padam,73,10
+pasar,45,matahari padam,74,10
+pasar,45,matahari padam,75,9
+pasar,45,matahari padam,76,7
+pasar,45,matahari padam,77,5
+pasar,45,matahari padam,78,5
+pasar,45,matahari padam,79,5
+pasar,45,matahari padam,80,5
+pasar,45,matahari padam,81,10
+pasar,45,matahari padam,82,10
+pasar,45,matahari padam,83,10
+pasar,45,matahari padam,84,10
+pasar,45,matahari padam,85,10
+pasar,45,matahari padam,86,10
+pasar,45,matahari padam,87,10
+pasar,45,matahari padam,88,10
+pasar,45,matahari padam,89,10
+pasar,45,matahari padam,90,10
+pasar,45,harga tiga kali,31,10
+pasar,45,harga tiga kali,32,10
+pasar,45,harga tiga kali,33,10
+pasar,45,harga tiga kali,34,10
+pasar,45,harga tiga kali,35,10
+pasar,45,harga tiga kali,36,10
+pasar,45,harga tiga kali,37,10
+pasar,45,harga tiga kali,38,10
+pasar,45,harga tiga kali,39,10
+pasar,45,harga tiga kali,40,10
+pasar,45,harga tiga kali,41,10
+pasar,45,harga tiga kali,42,10
+pasar,45,harga tiga kali,43,10
+pasar,45,harga tiga kali,44,10
+pasar,45,harga tiga kali,45,10
+pasar,45,harga tiga kali,46,10
+pasar,45,harga tiga kali,47,10
+pasar,45,harga tiga kali,48,10
+pasar,45,harga tiga kali,49,10
+pasar,45,harga tiga kali,50,9
+pasar,45,harga tiga kali,51,10
+pasar,45,harga tiga kali,52,10
+pasar,45,harga tiga kali,53,10
+pasar,45,harga tiga kali,54,10
+pasar,45,harga tiga kali,55,10
+pasar,45,harga tiga kali,56,10
+pasar,45,harga tiga kali,57,10
+pasar,45,harga tiga kali,58,10
+pasar,45,harga tiga kali,59,10
+pasar,45,harga tiga kali,60,10
+pasar,45,harga tiga kali,61,10
+pasar,45,harga tiga kali,62,10
+pasar,45,harga tiga kali,63,10
+pasar,45,harga tiga kali,64,10
+pasar,45,harga tiga kali,65,10
+pasar,45,harga tiga kali,66,10
+pasar,45,harga tiga kali,67,10
+pasar,45,harga tiga kali,68,10
+pasar,45,harga tiga kali,69,10
+pasar,45,harga tiga kali,70,10
+pasar,45,harga tiga kali,71,10
+pasar,45,harga tiga kali,72,10
+pasar,45,harga tiga kali,73,10
+pasar,45,harga tiga kali,74,10
+pasar,45,harga tiga kali,75,10
+pasar,45,harga tiga kali,76,10
+pasar,45,harga tiga kali,77,10
+pasar,45,harga tiga kali,78,10
+pasar,45,harga tiga kali,79,10
+pasar,45,harga tiga kali,80,9
+pasar,45,harga tiga kali,81,10
+pasar,45,harga tiga kali,82,10
+pasar,45,harga tiga kali,83,10
+pasar,45,harga tiga kali,84,10
+pasar,45,harga tiga kali,85,10
+pasar,45,harga tiga kali,86,10
+pasar,45,harga tiga kali,87,10
+pasar,45,harga tiga kali,88,10
+pasar,45,harga tiga kali,89,10
+pasar,45,harga tiga kali,90,10
+pasar,45,model lain,31,10
+pasar,45,model lain,32,10
+pasar,45,model lain,33,10
+pasar,45,model lain,34,10
+pasar,45,model lain,35,10
+pasar,45,model lain,36,10
+pasar,45,model lain,37,10
+pasar,45,model lain,38,10
+pasar,45,model lain,39,10
+pasar,45,model lain,40,10
+pasar,45,model lain,41,10
+pasar,45,model lain,42,10
+pasar,45,model lain,43,10
+pasar,45,model lain,44,10
+pasar,45,model lain,45,10
+pasar,45,model lain,46,10
+pasar,45,model lain,47,10
+pasar,45,model lain,48,10
+pasar,45,model lain,49,10
+pasar,45,model lain,50,9
+pasar,45,model lain,51,10
+pasar,45,model lain,52,10
+pasar,45,model lain,53,10
+pasar,45,model lain,54,10
+pasar,45,model lain,55,10
+pasar,45,model lain,56,10
+pasar,45,model lain,57,10
+pasar,45,model lain,58,10
+pasar,45,model lain,59,10
+pasar,45,model lain,60,10
+pasar,45,model lain,61,10
+pasar,45,model lain,62,10
+pasar,45,model lain,63,10
+pasar,45,model lain,64,10
+pasar,45,model lain,65,10
+pasar,45,model lain,66,10
+pasar,45,model lain,67,10
+pasar,45,model lain,68,10
+pasar,45,model lain,69,10
+pasar,45,model lain,70,10
+pasar,45,model lain,71,10
+pasar,45,model lain,72,10
+pasar,45,model lain,73,10
+pasar,45,model lain,74,10
+pasar,45,model lain,75,10
+pasar,45,model lain,76,10
+pasar,45,model lain,77,10
+pasar,45,model lain,78,10
+pasar,45,model lain,79,10
+pasar,45,model lain,80,8
+pasar,45,model lain,81,10
+pasar,45,model lain,82,10
+pasar,45,model lain,83,10
+pasar,45,model lain,84,10
+pasar,45,model lain,85,10
+pasar,45,model lain,86,10
+pasar,45,model lain,87,10
+pasar,45,model lain,88,10
+pasar,45,model lain,89,10
+pasar,45,model lain,90,10
+pasar,46,kontrol,31,10
+pasar,46,kontrol,32,10
+pasar,46,kontrol,33,10
+pasar,46,kontrol,34,10
+pasar,46,kontrol,35,10
+pasar,46,kontrol,36,10
+pasar,46,kontrol,37,10
+pasar,46,kontrol,38,10
+pasar,46,kontrol,39,10
+pasar,46,kontrol,40,10
+pasar,46,kontrol,41,10
+pasar,46,kontrol,42,10
+pasar,46,kontrol,43,10
+pasar,46,kontrol,44,10
+pasar,46,kontrol,45,10
+pasar,46,kontrol,46,10
+pasar,46,kontrol,47,10
+pasar,46,kontrol,48,10
+pasar,46,kontrol,49,10
+pasar,46,kontrol,50,9
+pasar,46,kontrol,51,10
+pasar,46,kontrol,52,10
+pasar,46,kontrol,53,10
+pasar,46,kontrol,54,10
+pasar,46,kontrol,55,10
+pasar,46,kontrol,56,10
+pasar,46,kontrol,57,10
+pasar,46,kontrol,58,10
+pasar,46,kontrol,59,10
+pasar,46,kontrol,60,10
+pasar,46,kontrol,61,10
+pasar,46,kontrol,62,10
+pasar,46,kontrol,63,10
+pasar,46,kontrol,64,10
+pasar,46,kontrol,65,10
+pasar,46,kontrol,66,10
+pasar,46,kontrol,67,10
+pasar,46,kontrol,68,10
+pasar,46,kontrol,69,10
+pasar,46,kontrol,70,10
+pasar,46,kontrol,71,10
+pasar,46,kontrol,72,10
+pasar,46,kontrol,73,10
+pasar,46,kontrol,74,10
+pasar,46,kontrol,75,10
+pasar,46,kontrol,76,10
+pasar,46,kontrol,77,10
+pasar,46,kontrol,78,10
+pasar,46,kontrol,79,10
+pasar,46,kontrol,80,9
+pasar,46,kontrol,81,10
+pasar,46,kontrol,82,10
+pasar,46,kontrol,83,10
+pasar,46,kontrol,84,10
+pasar,46,kontrol,85,10
+pasar,46,kontrol,86,10
+pasar,46,kontrol,87,10
+pasar,46,kontrol,88,10
+pasar,46,kontrol,89,10
+pasar,46,kontrol,90,10
+pasar,46,krisis energi,31,10
+pasar,46,krisis energi,32,10
+pasar,46,krisis energi,33,10
+pasar,46,krisis energi,34,10
+pasar,46,krisis energi,35,10
+pasar,46,krisis energi,36,10
+pasar,46,krisis energi,37,10
+pasar,46,krisis energi,38,10
+pasar,46,krisis energi,39,10
+pasar,46,krisis energi,40,10
+pasar,46,krisis energi,41,10
+pasar,46,krisis energi,42,10
+pasar,46,krisis energi,43,10
+pasar,46,krisis energi,44,10
+pasar,46,krisis energi,45,10
+pasar,46,krisis energi,46,10
+pasar,46,krisis energi,47,10
+pasar,46,krisis energi,48,10
+pasar,46,krisis energi,49,10
+pasar,46,krisis energi,50,9
+pasar,46,krisis energi,51,10
+pasar,46,krisis energi,52,10
+pasar,46,krisis energi,53,10
+pasar,46,krisis energi,54,10
+pasar,46,krisis energi,55,10
+pasar,46,krisis energi,56,10
+pasar,46,krisis energi,57,10
+pasar,46,krisis energi,58,10
+pasar,46,krisis energi,59,10
+pasar,46,krisis energi,60,10
+pasar,46,krisis energi,61,10
+pasar,46,krisis energi,62,10
+pasar,46,krisis energi,63,10
+pasar,46,krisis energi,64,10
+pasar,46,krisis energi,65,10
+pasar,46,krisis energi,66,10
+pasar,46,krisis energi,67,10
+pasar,46,krisis energi,68,10
+pasar,46,krisis energi,69,10
+pasar,46,krisis energi,70,10
+pasar,46,krisis energi,71,10
+pasar,46,krisis energi,72,10
+pasar,46,krisis energi,73,10
+pasar,46,krisis energi,74,10
+pasar,46,krisis energi,75,10
+pasar,46,krisis energi,76,10
+pasar,46,krisis energi,77,10
+pasar,46,krisis energi,78,10
+pasar,46,krisis energi,79,10
+pasar,46,krisis energi,80,9
+pasar,46,krisis energi,81,10
+pasar,46,krisis energi,82,10
+pasar,46,krisis energi,83,10
+pasar,46,krisis energi,84,10
+pasar,46,krisis energi,85,10
+pasar,46,krisis energi,86,10
+pasar,46,krisis energi,87,10
+pasar,46,krisis energi,88,10
+pasar,46,krisis energi,89,10
+pasar,46,krisis energi,90,10
+pasar,46,hening,31,10
+pasar,46,hening,32,10
+pasar,46,hening,33,10
+pasar,46,hening,34,10
+pasar,46,hening,35,10
+pasar,46,hening,36,10
+pasar,46,hening,37,10
+pasar,46,hening,38,10
+pasar,46,hening,39,10
+pasar,46,hening,40,10
+pasar,46,hening,41,10
+pasar,46,hening,42,10
+pasar,46,hening,43,10
+pasar,46,hening,44,10
+pasar,46,hening,45,10
+pasar,46,hening,46,10
+pasar,46,hening,47,10
+pasar,46,hening,48,10
+pasar,46,hening,49,10
+pasar,46,hening,50,9
+pasar,46,hening,51,10
+pasar,46,hening,52,10
+pasar,46,hening,53,10
+pasar,46,hening,54,10
+pasar,46,hening,55,10
+pasar,46,hening,56,10
+pasar,46,hening,57,10
+pasar,46,hening,58,10
+pasar,46,hening,59,10
+pasar,46,hening,60,10
+pasar,46,hening,61,10
+pasar,46,hening,62,10
+pasar,46,hening,63,10
+pasar,46,hening,64,10
+pasar,46,hening,65,10
+pasar,46,hening,66,10
+pasar,46,hening,67,10
+pasar,46,hening,68,10
+pasar,46,hening,69,10
+pasar,46,hening,70,10
+pasar,46,hening,71,10
+pasar,46,hening,72,10
+pasar,46,hening,73,10
+pasar,46,hening,74,10
+pasar,46,hening,75,10
+pasar,46,hening,76,10
+pasar,46,hening,77,10
+pasar,46,hening,78,10
+pasar,46,hening,79,10
+pasar,46,hening,80,9
+pasar,46,hening,81,10
+pasar,46,hening,82,10
+pasar,46,hening,83,10
+pasar,46,hening,84,10
+pasar,46,hening,85,10
+pasar,46,hening,86,10
+pasar,46,hening,87,10
+pasar,46,hening,88,10
+pasar,46,hening,89,10
+pasar,46,hening,90,10
+pasar,46,matahari padam,31,10
+pasar,46,matahari padam,32,10
+pasar,46,matahari padam,33,10
+pasar,46,matahari padam,34,10
+pasar,46,matahari padam,35,10
+pasar,46,matahari padam,36,10
+pasar,46,matahari padam,37,10
+pasar,46,matahari padam,38,10
+pasar,46,matahari padam,39,10
+pasar,46,matahari padam,40,10
+pasar,46,matahari padam,41,10
+pasar,46,matahari padam,42,10
+pasar,46,matahari padam,43,10
+pasar,46,matahari padam,44,10
+pasar,46,matahari padam,45,10
+pasar,46,matahari padam,46,10
+pasar,46,matahari padam,47,10
+pasar,46,matahari padam,48,10
+pasar,46,matahari padam,49,10
+pasar,46,matahari padam,50,9
+pasar,46,matahari padam,51,10
+pasar,46,matahari padam,52,10
+pasar,46,matahari padam,53,10
+pasar,46,matahari padam,54,10
+pasar,46,matahari padam,55,10
+pasar,46,matahari padam,56,10
+pasar,46,matahari padam,57,10
+pasar,46,matahari padam,58,10
+pasar,46,matahari padam,59,10
+pasar,46,matahari padam,60,10
+pasar,46,matahari padam,61,10
+pasar,46,matahari padam,62,10
+pasar,46,matahari padam,63,10
+pasar,46,matahari padam,64,10
+pasar,46,matahari padam,65,10
+pasar,46,matahari padam,66,10
+pasar,46,matahari padam,67,10
+pasar,46,matahari padam,68,10
+pasar,46,matahari padam,69,10
+pasar,46,matahari padam,70,10
+pasar,46,matahari padam,71,10
+pasar,46,matahari padam,72,10
+pasar,46,matahari padam,73,10
+pasar,46,matahari padam,74,10
+pasar,46,matahari padam,75,9
+pasar,46,matahari padam,76,6
+pasar,46,matahari padam,77,5
+pasar,46,matahari padam,78,5
+pasar,46,matahari padam,79,5
+pasar,46,matahari padam,80,5
+pasar,46,matahari padam,81,10
+pasar,46,matahari padam,82,10
+pasar,46,matahari padam,83,10
+pasar,46,matahari padam,84,10
+pasar,46,matahari padam,85,10
+pasar,46,matahari padam,86,10
+pasar,46,matahari padam,87,10
+pasar,46,matahari padam,88,10
+pasar,46,matahari padam,89,10
+pasar,46,matahari padam,90,10
+pasar,46,harga tiga kali,31,10
+pasar,46,harga tiga kali,32,10
+pasar,46,harga tiga kali,33,10
+pasar,46,harga tiga kali,34,10
+pasar,46,harga tiga kali,35,10
+pasar,46,harga tiga kali,36,10
+pasar,46,harga tiga kali,37,10
+pasar,46,harga tiga kali,38,10
+pasar,46,harga tiga kali,39,10
+pasar,46,harga tiga kali,40,10
+pasar,46,harga tiga kali,41,10
+pasar,46,harga tiga kali,42,10
+pasar,46,harga tiga kali,43,10
+pasar,46,harga tiga kali,44,10
+pasar,46,harga tiga kali,45,10
+pasar,46,harga tiga kali,46,10
+pasar,46,harga tiga kali,47,10
+pasar,46,harga tiga kali,48,10
+pasar,46,harga tiga kali,49,10
+pasar,46,harga tiga kali,50,9
+pasar,46,harga tiga kali,51,10
+pasar,46,harga tiga kali,52,10
+pasar,46,harga tiga kali,53,10
+pasar,46,harga tiga kali,54,10
+pasar,46,harga tiga kali,55,10
+pasar,46,harga tiga kali,56,10
+pasar,46,harga tiga kali,57,10
+pasar,46,harga tiga kali,58,10
+pasar,46,harga tiga kali,59,10
+pasar,46,harga tiga kali,60,10
+pasar,46,harga tiga kali,61,10
+pasar,46,harga tiga kali,62,10
+pasar,46,harga tiga kali,63,10
+pasar,46,harga tiga kali,64,10
+pasar,46,harga tiga kali,65,10
+pasar,46,harga tiga kali,66,10
+pasar,46,harga tiga kali,67,10
+pasar,46,harga tiga kali,68,10
+pasar,46,harga tiga kali,69,10
+pasar,46,harga tiga kali,70,10
+pasar,46,harga tiga kali,71,10
+pasar,46,harga tiga kali,72,10
+pasar,46,harga tiga kali,73,10
+pasar,46,harga tiga kali,74,10
+pasar,46,harga tiga kali,75,10
+pasar,46,harga tiga kali,76,10
+pasar,46,harga tiga kali,77,10
+pasar,46,harga tiga kali,78,10
+pasar,46,harga tiga kali,79,10
+pasar,46,harga tiga kali,80,9
+pasar,46,harga tiga kali,81,10
+pasar,46,harga tiga kali,82,10
+pasar,46,harga tiga kali,83,10
+pasar,46,harga tiga kali,84,10
+pasar,46,harga tiga kali,85,10
+pasar,46,harga tiga kali,86,10
+pasar,46,harga tiga kali,87,10
+pasar,46,harga tiga kali,88,10
+pasar,46,harga tiga kali,89,10
+pasar,46,harga tiga kali,90,10
+pasar,46,model lain,31,10
+pasar,46,model lain,32,10
+pasar,46,model lain,33,10
+pasar,46,model lain,34,10
+pasar,46,model lain,35,10
+pasar,46,model lain,36,10
+pasar,46,model lain,37,10
+pasar,46,model lain,38,10
+pasar,46,model lain,39,10
+pasar,46,model lain,40,10
+pasar,46,model lain,41,10
+pasar,46,model lain,42,10
+pasar,46,model lain,43,10
+pasar,46,model lain,44,10
+pasar,46,model lain,45,10
+pasar,46,model lain,46,10
+pasar,46,model lain,47,10
+pasar,46,model lain,48,10
+pasar,46,model lain,49,10
+pasar,46,model lain,50,9
+pasar,46,model lain,51,10
+pasar,46,model lain,52,10
+pasar,46,model lain,53,10
+pasar,46,model lain,54,10
+pasar,46,model lain,55,10
+pasar,46,model lain,56,10
+pasar,46,model lain,57,10
+pasar,46,model lain,58,10
+pasar,46,model lain,59,10
+pasar,46,model lain,60,10
+pasar,46,model lain,61,10
+pasar,46,model lain,62,10
+pasar,46,model lain,63,10
+pasar,46,model lain,64,10
+pasar,46,model lain,65,10
+pasar,46,model lain,66,10
+pasar,46,model lain,67,10
+pasar,46,model lain,68,10
+pasar,46,model lain,69,10
+pasar,46,model lain,70,10
+pasar,46,model lain,71,10
+pasar,46,model lain,72,10
+pasar,46,model lain,73,10
+pasar,46,model lain,74,10
+pasar,46,model lain,75,10
+pasar,46,model lain,76,10
+pasar,46,model lain,77,10
+pasar,46,model lain,78,10
+pasar,46,model lain,79,10
+pasar,46,model lain,80,9
+pasar,46,model lain,81,10
+pasar,46,model lain,82,10
+pasar,46,model lain,83,10
+pasar,46,model lain,84,10
+pasar,46,model lain,85,10
+pasar,46,model lain,86,10
+pasar,46,model lain,87,10
+pasar,46,model lain,88,10
+pasar,46,model lain,89,10
+pasar,46,model lain,90,10
+bicara,42,kontrol,31,10
+bicara,42,kontrol,32,10
+bicara,42,kontrol,33,10
+bicara,42,kontrol,34,10
+bicara,42,kontrol,35,10
+bicara,42,kontrol,36,10
+bicara,42,kontrol,37,10
+bicara,42,kontrol,38,10
+bicara,42,kontrol,39,10
+bicara,42,kontrol,40,10
+bicara,42,kontrol,41,10
+bicara,42,kontrol,42,10
+bicara,42,kontrol,43,10
+bicara,42,kontrol,44,10
+bicara,42,kontrol,45,10
+bicara,42,kontrol,46,10
+bicara,42,kontrol,47,10
+bicara,42,kontrol,48,10
+bicara,42,kontrol,49,10
+bicara,42,kontrol,50,5
+bicara,42,kontrol,51,10
+bicara,42,kontrol,52,10
+bicara,42,kontrol,53,5
+bicara,42,kontrol,54,10
+bicara,42,kontrol,55,10
+bicara,42,kontrol,56,10
+bicara,42,kontrol,57,10
+bicara,42,kontrol,58,10
+bicara,42,kontrol,59,10
+bicara,42,kontrol,60,10
+bicara,42,kontrol,61,10
+bicara,42,kontrol,62,10
+bicara,42,kontrol,63,10
+bicara,42,kontrol,64,10
+bicara,42,kontrol,65,10
+bicara,42,kontrol,66,10
+bicara,42,kontrol,67,10
+bicara,42,kontrol,68,10
+bicara,42,kontrol,69,10
+bicara,42,kontrol,70,10
+bicara,42,kontrol,71,10
+bicara,42,kontrol,72,10
+bicara,42,kontrol,73,10
+bicara,42,kontrol,74,10
+bicara,42,kontrol,75,10
+bicara,42,kontrol,76,10
+bicara,42,kontrol,77,10
+bicara,42,kontrol,78,10
+bicara,42,kontrol,79,10
+bicara,42,kontrol,80,5
+bicara,42,kontrol,81,10
+bicara,42,kontrol,82,10
+bicara,42,kontrol,83,5
+bicara,42,kontrol,84,10
+bicara,42,kontrol,85,10
+bicara,42,kontrol,86,10
+bicara,42,kontrol,87,10
+bicara,42,kontrol,88,10
+bicara,42,kontrol,89,10
+bicara,42,kontrol,90,10
+bicara,42,krisis energi,31,10
+bicara,42,krisis energi,32,10
+bicara,42,krisis energi,33,10
+bicara,42,krisis energi,34,10
+bicara,42,krisis energi,35,10
+bicara,42,krisis energi,36,10
+bicara,42,krisis energi,37,10
+bicara,42,krisis energi,38,10
+bicara,42,krisis energi,39,10
+bicara,42,krisis energi,40,10
+bicara,42,krisis energi,41,10
+bicara,42,krisis energi,42,10
+bicara,42,krisis energi,43,10
+bicara,42,krisis energi,44,10
+bicara,42,krisis energi,45,10
+bicara,42,krisis energi,46,10
+bicara,42,krisis energi,47,10
+bicara,42,krisis energi,48,10
+bicara,42,krisis energi,49,10
+bicara,42,krisis energi,50,5
+bicara,42,krisis energi,51,9
+bicara,42,krisis energi,52,9
+bicara,42,krisis energi,53,5
+bicara,42,krisis energi,54,10
+bicara,42,krisis energi,55,10
+bicara,42,krisis energi,56,10
+bicara,42,krisis energi,57,10
+bicara,42,krisis energi,58,9
+bicara,42,krisis energi,59,9
+bicara,42,krisis energi,60,9
+bicara,42,krisis energi,61,9
+bicara,42,krisis energi,62,9
+bicara,42,krisis energi,63,9
+bicara,42,krisis energi,64,9
+bicara,42,krisis energi,65,9
+bicara,42,krisis energi,66,10
+bicara,42,krisis energi,67,10
+bicara,42,krisis energi,68,10
+bicara,42,krisis energi,69,10
+bicara,42,krisis energi,70,10
+bicara,42,krisis energi,71,10
+bicara,42,krisis energi,72,10
+bicara,42,krisis energi,73,10
+bicara,42,krisis energi,74,10
+bicara,42,krisis energi,75,10
+bicara,42,krisis energi,76,10
+bicara,42,krisis energi,77,10
+bicara,42,krisis energi,78,9
+bicara,42,krisis energi,79,9
+bicara,42,krisis energi,80,5
+bicara,42,krisis energi,81,9
+bicara,42,krisis energi,82,9
+bicara,42,krisis energi,83,5
+bicara,42,krisis energi,84,9
+bicara,42,krisis energi,85,9
+bicara,42,krisis energi,86,9
+bicara,42,krisis energi,87,10
+bicara,42,krisis energi,88,10
+bicara,42,krisis energi,89,10
+bicara,42,krisis energi,90,10
+bicara,42,hening,31,10
+bicara,42,hening,32,10
+bicara,42,hening,33,10
+bicara,42,hening,34,10
+bicara,42,hening,35,10
+bicara,42,hening,36,0
+bicara,42,hening,37,0
+bicara,42,hening,38,0
+bicara,42,hening,39,0
+bicara,42,hening,40,0
+bicara,42,hening,41,0
+bicara,42,hening,42,0
+bicara,42,hening,43,0
+bicara,42,hening,44,0
+bicara,42,hening,45,0
+bicara,42,hening,46,0
+bicara,42,hening,47,0
+bicara,42,hening,48,0
+bicara,42,hening,49,0
+bicara,42,hening,50,0
+bicara,42,hening,51,0
+bicara,42,hening,52,0
+bicara,42,hening,53,0
+bicara,42,hening,54,0
+bicara,42,hening,55,0
+bicara,42,hening,56,0
+bicara,42,hening,57,0
+bicara,42,hening,58,0
+bicara,42,hening,59,0
+bicara,42,hening,60,0
+bicara,42,hening,61,0
+bicara,42,hening,62,0
+bicara,42,hening,63,10
+bicara,42,hening,64,10
+bicara,42,hening,65,10
+bicara,42,hening,66,10
+bicara,42,hening,67,10
+bicara,42,hening,68,10
+bicara,42,hening,69,10
+bicara,42,hening,70,10
+bicara,42,hening,71,10
+bicara,42,hening,72,10
+bicara,42,hening,73,10
+bicara,42,hening,74,10
+bicara,42,hening,75,10
+bicara,42,hening,76,10
+bicara,42,hening,77,10
+bicara,42,hening,78,10
+bicara,42,hening,79,10
+bicara,42,hening,80,5
+bicara,42,hening,81,10
+bicara,42,hening,82,10
+bicara,42,hening,83,5
+bicara,42,hening,84,10
+bicara,42,hening,85,10
+bicara,42,hening,86,10
+bicara,42,hening,87,10
+bicara,42,hening,88,10
+bicara,42,hening,89,10
+bicara,42,hening,90,10
+bicara,42,matahari padam,31,10
+bicara,42,matahari padam,32,10
+bicara,42,matahari padam,33,10
+bicara,42,matahari padam,34,10
+bicara,42,matahari padam,35,10
+bicara,42,matahari padam,36,0
+bicara,42,matahari padam,37,0
+bicara,42,matahari padam,38,0
+bicara,42,matahari padam,39,0
+bicara,42,matahari padam,40,0
+bicara,42,matahari padam,41,0
+bicara,42,matahari padam,42,0
+bicara,42,matahari padam,43,0
+bicara,42,matahari padam,44,0
+bicara,42,matahari padam,45,0
+bicara,42,matahari padam,46,0
+bicara,42,matahari padam,47,0
+bicara,42,matahari padam,48,0
+bicara,42,matahari padam,49,0
+bicara,42,matahari padam,50,0
+bicara,42,matahari padam,51,0
+bicara,42,matahari padam,52,0
+bicara,42,matahari padam,53,0
+bicara,42,matahari padam,54,0
+bicara,42,matahari padam,55,0
+bicara,42,matahari padam,56,0
+bicara,42,matahari padam,57,0
+bicara,42,matahari padam,58,0
+bicara,42,matahari padam,59,0
+bicara,42,matahari padam,60,0
+bicara,42,matahari padam,61,0
+bicara,42,matahari padam,62,0
+bicara,42,matahari padam,63,0
+bicara,42,matahari padam,64,0
+bicara,42,matahari padam,65,0
+bicara,42,matahari padam,66,0
+bicara,42,matahari padam,67,0
+bicara,42,matahari padam,68,0
+bicara,42,matahari padam,69,0
+bicara,42,matahari padam,70,0
+bicara,42,matahari padam,71,0
+bicara,42,matahari padam,72,0
+bicara,42,matahari padam,73,0
+bicara,42,matahari padam,74,0
+bicara,42,matahari padam,75,0
+bicara,42,matahari padam,76,0
+bicara,42,matahari padam,77,0
+bicara,42,matahari padam,78,0
+bicara,42,matahari padam,79,0
+bicara,42,matahari padam,80,0
+bicara,42,matahari padam,81,0
+bicara,42,matahari padam,82,0
+bicara,42,matahari padam,83,0
+bicara,42,matahari padam,84,0
+bicara,42,matahari padam,85,0
+bicara,42,matahari padam,86,0
+bicara,42,matahari padam,87,0
+bicara,42,matahari padam,88,0
+bicara,42,matahari padam,89,0
+bicara,42,matahari padam,90,0
+bicara,42,harga tiga kali,31,10
+bicara,42,harga tiga kali,32,10
+bicara,42,harga tiga kali,33,10
+bicara,42,harga tiga kali,34,10
+bicara,42,harga tiga kali,35,10
+bicara,42,harga tiga kali,36,0
+bicara,42,harga tiga kali,37,0
+bicara,42,harga tiga kali,38,0
+bicara,42,harga tiga kali,39,0
+bicara,42,harga tiga kali,40,0
+bicara,42,harga tiga kali,41,0
+bicara,42,harga tiga kali,42,0
+bicara,42,harga tiga kali,43,0
+bicara,42,harga tiga kali,44,0
+bicara,42,harga tiga kali,45,0
+bicara,42,harga tiga kali,46,0
+bicara,42,harga tiga kali,47,0
+bicara,42,harga tiga kali,48,2
+bicara,42,harga tiga kali,49,2
+bicara,42,harga tiga kali,50,2
+bicara,42,harga tiga kali,51,4
+bicara,42,harga tiga kali,52,4
+bicara,42,harga tiga kali,53,3
+bicara,42,harga tiga kali,54,3
+bicara,42,harga tiga kali,55,3
+bicara,42,harga tiga kali,56,3
+bicara,42,harga tiga kali,57,3
+bicara,42,harga tiga kali,58,3
+bicara,42,harga tiga kali,59,3
+bicara,42,harga tiga kali,60,3
+bicara,42,harga tiga kali,61,3
+bicara,42,harga tiga kali,62,3
+bicara,42,harga tiga kali,63,2
+bicara,42,harga tiga kali,64,2
+bicara,42,harga tiga kali,65,2
+bicara,42,harga tiga kali,66,1
+bicara,42,harga tiga kali,67,1
+bicara,42,harga tiga kali,68,1
+bicara,42,harga tiga kali,69,3
+bicara,42,harga tiga kali,70,3
+bicara,42,harga tiga kali,71,3
+bicara,42,harga tiga kali,72,4
+bicara,42,harga tiga kali,73,4
+bicara,42,harga tiga kali,74,4
+bicara,42,harga tiga kali,75,2
+bicara,42,harga tiga kali,76,2
+bicara,42,harga tiga kali,77,1
+bicara,42,harga tiga kali,78,0
+bicara,42,harga tiga kali,79,0
+bicara,42,harga tiga kali,80,0
+bicara,42,harga tiga kali,81,3
+bicara,42,harga tiga kali,82,3
+bicara,42,harga tiga kali,83,3
+bicara,42,harga tiga kali,84,3
+bicara,42,harga tiga kali,85,3
+bicara,42,harga tiga kali,86,3
+bicara,42,harga tiga kali,87,4
+bicara,42,harga tiga kali,88,4
+bicara,42,harga tiga kali,89,4
+bicara,42,harga tiga kali,90,4
+bicara,42,lupa separuh,31,10
+bicara,42,lupa separuh,32,10
+bicara,42,lupa separuh,33,10
+bicara,42,lupa separuh,34,10
+bicara,42,lupa separuh,35,10
+bicara,42,lupa separuh,36,10
+bicara,42,lupa separuh,37,10
+bicara,42,lupa separuh,38,10
+bicara,42,lupa separuh,39,10
+bicara,42,lupa separuh,40,10
+bicara,42,lupa separuh,41,10
+bicara,42,lupa separuh,42,10
+bicara,42,lupa separuh,43,10
+bicara,42,lupa separuh,44,10
+bicara,42,lupa separuh,45,10
+bicara,42,lupa separuh,46,10
+bicara,42,lupa separuh,47,10
+bicara,42,lupa separuh,48,10
+bicara,42,lupa separuh,49,10
+bicara,42,lupa separuh,50,5
+bicara,42,lupa separuh,51,10
+bicara,42,lupa separuh,52,10
+bicara,42,lupa separuh,53,5
+bicara,42,lupa separuh,54,10
+bicara,42,lupa separuh,55,10
+bicara,42,lupa separuh,56,10
+bicara,42,lupa separuh,57,10
+bicara,42,lupa separuh,58,10
+bicara,42,lupa separuh,59,10
+bicara,42,lupa separuh,60,10
+bicara,42,lupa separuh,61,10
+bicara,42,lupa separuh,62,10
+bicara,42,lupa separuh,63,10
+bicara,42,lupa separuh,64,10
+bicara,42,lupa separuh,65,10
+bicara,42,lupa separuh,66,10
+bicara,42,lupa separuh,67,10
+bicara,42,lupa separuh,68,10
+bicara,42,lupa separuh,69,10
+bicara,42,lupa separuh,70,10
+bicara,42,lupa separuh,71,10
+bicara,42,lupa separuh,72,10
+bicara,42,lupa separuh,73,10
+bicara,42,lupa separuh,74,10
+bicara,42,lupa separuh,75,10
+bicara,42,lupa separuh,76,10
+bicara,42,lupa separuh,77,10
+bicara,42,lupa separuh,78,10
+bicara,42,lupa separuh,79,10
+bicara,42,lupa separuh,80,5
+bicara,42,lupa separuh,81,10
+bicara,42,lupa separuh,82,10
+bicara,42,lupa separuh,83,5
+bicara,42,lupa separuh,84,10
+bicara,42,lupa separuh,85,10
+bicara,42,lupa separuh,86,10
+bicara,42,lupa separuh,87,10
+bicara,42,lupa separuh,88,10
+bicara,42,lupa separuh,89,10
+bicara,42,lupa separuh,90,10
+bicara,43,kontrol,31,10
+bicara,43,kontrol,32,10
+bicara,43,kontrol,33,10
+bicara,43,kontrol,34,10
+bicara,43,kontrol,35,10
+bicara,43,kontrol,36,10
+bicara,43,kontrol,37,10
+bicara,43,kontrol,38,10
+bicara,43,kontrol,39,10
+bicara,43,kontrol,40,10
+bicara,43,kontrol,41,10
+bicara,43,kontrol,42,10
+bicara,43,kontrol,43,10
+bicara,43,kontrol,44,10
+bicara,43,kontrol,45,10
+bicara,43,kontrol,46,10
+bicara,43,kontrol,47,10
+bicara,43,kontrol,48,10
+bicara,43,kontrol,49,10
+bicara,43,kontrol,50,5
+bicara,43,kontrol,51,10
+bicara,43,kontrol,52,10
+bicara,43,kontrol,53,5
+bicara,43,kontrol,54,10
+bicara,43,kontrol,55,10
+bicara,43,kontrol,56,10
+bicara,43,kontrol,57,10
+bicara,43,kontrol,58,10
+bicara,43,kontrol,59,10
+bicara,43,kontrol,60,10
+bicara,43,kontrol,61,10
+bicara,43,kontrol,62,10
+bicara,43,kontrol,63,10
+bicara,43,kontrol,64,10
+bicara,43,kontrol,65,10
+bicara,43,kontrol,66,10
+bicara,43,kontrol,67,10
+bicara,43,kontrol,68,10
+bicara,43,kontrol,69,10
+bicara,43,kontrol,70,10
+bicara,43,kontrol,71,10
+bicara,43,kontrol,72,10
+bicara,43,kontrol,73,10
+bicara,43,kontrol,74,10
+bicara,43,kontrol,75,10
+bicara,43,kontrol,76,10
+bicara,43,kontrol,77,10
+bicara,43,kontrol,78,10
+bicara,43,kontrol,79,10
+bicara,43,kontrol,80,5
+bicara,43,kontrol,81,10
+bicara,43,kontrol,82,10
+bicara,43,kontrol,83,5
+bicara,43,kontrol,84,10
+bicara,43,kontrol,85,10
+bicara,43,kontrol,86,10
+bicara,43,kontrol,87,10
+bicara,43,kontrol,88,10
+bicara,43,kontrol,89,10
+bicara,43,kontrol,90,10
+bicara,43,krisis energi,31,10
+bicara,43,krisis energi,32,10
+bicara,43,krisis energi,33,10
+bicara,43,krisis energi,34,10
+bicara,43,krisis energi,35,10
+bicara,43,krisis energi,36,10
+bicara,43,krisis energi,37,10
+bicara,43,krisis energi,38,10
+bicara,43,krisis energi,39,10
+bicara,43,krisis energi,40,10
+bicara,43,krisis energi,41,10
+bicara,43,krisis energi,42,10
+bicara,43,krisis energi,43,10
+bicara,43,krisis energi,44,10
+bicara,43,krisis energi,45,10
+bicara,43,krisis energi,46,10
+bicara,43,krisis energi,47,10
+bicara,43,krisis energi,48,10
+bicara,43,krisis energi,49,10
+bicara,43,krisis energi,50,5
+bicara,43,krisis energi,51,10
+bicara,43,krisis energi,52,10
+bicara,43,krisis energi,53,5
+bicara,43,krisis energi,54,8
+bicara,43,krisis energi,55,8
+bicara,43,krisis energi,56,8
+bicara,43,krisis energi,57,7
+bicara,43,krisis energi,58,7
+bicara,43,krisis energi,59,7
+bicara,43,krisis energi,60,8
+bicara,43,krisis energi,61,8
+bicara,43,krisis energi,62,8
+bicara,43,krisis energi,63,10
+bicara,43,krisis energi,64,10
+bicara,43,krisis energi,65,10
+bicara,43,krisis energi,66,10
+bicara,43,krisis energi,67,10
+bicara,43,krisis energi,68,10
+bicara,43,krisis energi,69,10
+bicara,43,krisis energi,70,10
+bicara,43,krisis energi,71,10
+bicara,43,krisis energi,72,10
+bicara,43,krisis energi,73,10
+bicara,43,krisis energi,74,10
+bicara,43,krisis energi,75,10
+bicara,43,krisis energi,76,10
+bicara,43,krisis energi,77,10
+bicara,43,krisis energi,78,9
+bicara,43,krisis energi,79,9
+bicara,43,krisis energi,80,5
+bicara,43,krisis energi,81,10
+bicara,43,krisis energi,82,10
+bicara,43,krisis energi,83,5
+bicara,43,krisis energi,84,10
+bicara,43,krisis energi,85,10
+bicara,43,krisis energi,86,10
+bicara,43,krisis energi,87,10
+bicara,43,krisis energi,88,10
+bicara,43,krisis energi,89,10
+bicara,43,krisis energi,90,10
+bicara,43,hening,31,10
+bicara,43,hening,32,10
+bicara,43,hening,33,10
+bicara,43,hening,34,10
+bicara,43,hening,35,10
+bicara,43,hening,36,0
+bicara,43,hening,37,0
+bicara,43,hening,38,0
+bicara,43,hening,39,0
+bicara,43,hening,40,0
+bicara,43,hening,41,0
+bicara,43,hening,42,0
+bicara,43,hening,43,0
+bicara,43,hening,44,0
+bicara,43,hening,45,0
+bicara,43,hening,46,0
+bicara,43,hening,47,0
+bicara,43,hening,48,0
+bicara,43,hening,49,0
+bicara,43,hening,50,0
+bicara,43,hening,51,0
+bicara,43,hening,52,0
+bicara,43,hening,53,0
+bicara,43,hening,54,0
+bicara,43,hening,55,0
+bicara,43,hening,56,0
+bicara,43,hening,57,0
+bicara,43,hening,58,0
+bicara,43,hening,59,0
+bicara,43,hening,60,0
+bicara,43,hening,61,0
+bicara,43,hening,62,0
+bicara,43,hening,63,10
+bicara,43,hening,64,10
+bicara,43,hening,65,10
+bicara,43,hening,66,10
+bicara,43,hening,67,10
+bicara,43,hening,68,10
+bicara,43,hening,69,10
+bicara,43,hening,70,10
+bicara,43,hening,71,10
+bicara,43,hening,72,10
+bicara,43,hening,73,10
+bicara,43,hening,74,10
+bicara,43,hening,75,10
+bicara,43,hening,76,10
+bicara,43,hening,77,10
+bicara,43,hening,78,10
+bicara,43,hening,79,10
+bicara,43,hening,80,5
+bicara,43,hening,81,10
+bicara,43,hening,82,10
+bicara,43,hening,83,5
+bicara,43,hening,84,10
+bicara,43,hening,85,10
+bicara,43,hening,86,10
+bicara,43,hening,87,10
+bicara,43,hening,88,10
+bicara,43,hening,89,10
+bicara,43,hening,90,10
+bicara,43,matahari padam,31,10
+bicara,43,matahari padam,32,10
+bicara,43,matahari padam,33,10
+bicara,43,matahari padam,34,10
+bicara,43,matahari padam,35,10
+bicara,43,matahari padam,36,0
+bicara,43,matahari padam,37,0
+bicara,43,matahari padam,38,0
+bicara,43,matahari padam,39,0
+bicara,43,matahari padam,40,0
+bicara,43,matahari padam,41,0
+bicara,43,matahari padam,42,0
+bicara,43,matahari padam,43,0
+bicara,43,matahari padam,44,0
+bicara,43,matahari padam,45,0
+bicara,43,matahari padam,46,0
+bicara,43,matahari padam,47,0
+bicara,43,matahari padam,48,0
+bicara,43,matahari padam,49,0
+bicara,43,matahari padam,50,0
+bicara,43,matahari padam,51,0
+bicara,43,matahari padam,52,0
+bicara,43,matahari padam,53,0
+bicara,43,matahari padam,54,0
+bicara,43,matahari padam,55,0
+bicara,43,matahari padam,56,0
+bicara,43,matahari padam,57,0
+bicara,43,matahari padam,58,0
+bicara,43,matahari padam,59,0
+bicara,43,matahari padam,60,0
+bicara,43,matahari padam,61,0
+bicara,43,matahari padam,62,0
+bicara,43,matahari padam,63,0
+bicara,43,matahari padam,64,0
+bicara,43,matahari padam,65,0
+bicara,43,matahari padam,66,0
+bicara,43,matahari padam,67,0
+bicara,43,matahari padam,68,0
+bicara,43,matahari padam,69,0
+bicara,43,matahari padam,70,0
+bicara,43,matahari padam,71,0
+bicara,43,matahari padam,72,0
+bicara,43,matahari padam,73,0
+bicara,43,matahari padam,74,0
+bicara,43,matahari padam,75,0
+bicara,43,matahari padam,76,0
+bicara,43,matahari padam,77,0
+bicara,43,matahari padam,78,0
+bicara,43,matahari padam,79,0
+bicara,43,matahari padam,80,0
+bicara,43,matahari padam,81,0
+bicara,43,matahari padam,82,0
+bicara,43,matahari padam,83,0
+bicara,43,matahari padam,84,0
+bicara,43,matahari padam,85,0
+bicara,43,matahari padam,86,0
+bicara,43,matahari padam,87,0
+bicara,43,matahari padam,88,0
+bicara,43,matahari padam,89,0
+bicara,43,matahari padam,90,0
+bicara,43,harga tiga kali,31,10
+bicara,43,harga tiga kali,32,10
+bicara,43,harga tiga kali,33,10
+bicara,43,harga tiga kali,34,10
+bicara,43,harga tiga kali,35,10
+bicara,43,harga tiga kali,36,0
+bicara,43,harga tiga kali,37,0
+bicara,43,harga tiga kali,38,0
+bicara,43,harga tiga kali,39,0
+bicara,43,harga tiga kali,40,0
+bicara,43,harga tiga kali,41,0
+bicara,43,harga tiga kali,42,0
+bicara,43,harga tiga kali,43,0
+bicara,43,harga tiga kali,44,0
+bicara,43,harga tiga kali,45,0
+bicara,43,harga tiga kali,46,0
+bicara,43,harga tiga kali,47,0
+bicara,43,harga tiga kali,48,2
+bicara,43,harga tiga kali,49,2
+bicara,43,harga tiga kali,50,2
+bicara,43,harga tiga kali,51,3
+bicara,43,harga tiga kali,52,3
+bicara,43,harga tiga kali,53,2
+bicara,43,harga tiga kali,54,4
+bicara,43,harga tiga kali,55,4
+bicara,43,harga tiga kali,56,4
+bicara,43,harga tiga kali,57,5
+bicara,43,harga tiga kali,58,5
+bicara,43,harga tiga kali,59,5
+bicara,43,harga tiga kali,60,4
+bicara,43,harga tiga kali,61,4
+bicara,43,harga tiga kali,62,4
+bicara,43,harga tiga kali,63,3
+bicara,43,harga tiga kali,64,3
+bicara,43,harga tiga kali,65,3
+bicara,43,harga tiga kali,66,3
+bicara,43,harga tiga kali,67,3
+bicara,43,harga tiga kali,68,3
+bicara,43,harga tiga kali,69,6
+bicara,43,harga tiga kali,70,6
+bicara,43,harga tiga kali,71,6
+bicara,43,harga tiga kali,72,6
+bicara,43,harga tiga kali,73,6
+bicara,43,harga tiga kali,74,6
+bicara,43,harga tiga kali,75,4
+bicara,43,harga tiga kali,76,4
+bicara,43,harga tiga kali,77,3
+bicara,43,harga tiga kali,78,4
+bicara,43,harga tiga kali,79,4
+bicara,43,harga tiga kali,80,3
+bicara,43,harga tiga kali,81,4
+bicara,43,harga tiga kali,82,4
+bicara,43,harga tiga kali,83,3
+bicara,43,harga tiga kali,84,3
+bicara,43,harga tiga kali,85,3
+bicara,43,harga tiga kali,86,2
+bicara,43,harga tiga kali,87,3
+bicara,43,harga tiga kali,88,3
+bicara,43,harga tiga kali,89,3
+bicara,43,harga tiga kali,90,4
+bicara,43,lupa separuh,31,10
+bicara,43,lupa separuh,32,10
+bicara,43,lupa separuh,33,10
+bicara,43,lupa separuh,34,10
+bicara,43,lupa separuh,35,10
+bicara,43,lupa separuh,36,10
+bicara,43,lupa separuh,37,10
+bicara,43,lupa separuh,38,10
+bicara,43,lupa separuh,39,10
+bicara,43,lupa separuh,40,10
+bicara,43,lupa separuh,41,10
+bicara,43,lupa separuh,42,10
+bicara,43,lupa separuh,43,10
+bicara,43,lupa separuh,44,10
+bicara,43,lupa separuh,45,10
+bicara,43,lupa separuh,46,10
+bicara,43,lupa separuh,47,10
+bicara,43,lupa separuh,48,10
+bicara,43,lupa separuh,49,10
+bicara,43,lupa separuh,50,5
+bicara,43,lupa separuh,51,10
+bicara,43,lupa separuh,52,10
+bicara,43,lupa separuh,53,5
+bicara,43,lupa separuh,54,10
+bicara,43,lupa separuh,55,10
+bicara,43,lupa separuh,56,10
+bicara,43,lupa separuh,57,10
+bicara,43,lupa separuh,58,10
+bicara,43,lupa separuh,59,10
+bicara,43,lupa separuh,60,10
+bicara,43,lupa separuh,61,10
+bicara,43,lupa separuh,62,10
+bicara,43,lupa separuh,63,10
+bicara,43,lupa separuh,64,10
+bicara,43,lupa separuh,65,10
+bicara,43,lupa separuh,66,10
+bicara,43,lupa separuh,67,10
+bicara,43,lupa separuh,68,10
+bicara,43,lupa separuh,69,10
+bicara,43,lupa separuh,70,10
+bicara,43,lupa separuh,71,10
+bicara,43,lupa separuh,72,10
+bicara,43,lupa separuh,73,10
+bicara,43,lupa separuh,74,10
+bicara,43,lupa separuh,75,10
+bicara,43,lupa separuh,76,10
+bicara,43,lupa separuh,77,10
+bicara,43,lupa separuh,78,10
+bicara,43,lupa separuh,79,10
+bicara,43,lupa separuh,80,5
+bicara,43,lupa separuh,81,10
+bicara,43,lupa separuh,82,10
+bicara,43,lupa separuh,83,5
+bicara,43,lupa separuh,84,10
+bicara,43,lupa separuh,85,10
+bicara,43,lupa separuh,86,10
+bicara,43,lupa separuh,87,10
+bicara,43,lupa separuh,88,10
+bicara,43,lupa separuh,89,10
+bicara,43,lupa separuh,90,10
+bicara,44,kontrol,31,10
+bicara,44,kontrol,32,10
+bicara,44,kontrol,33,10
+bicara,44,kontrol,34,10
+bicara,44,kontrol,35,10
+bicara,44,kontrol,36,10
+bicara,44,kontrol,37,10
+bicara,44,kontrol,38,10
+bicara,44,kontrol,39,10
+bicara,44,kontrol,40,10
+bicara,44,kontrol,41,10
+bicara,44,kontrol,42,10
+bicara,44,kontrol,43,10
+bicara,44,kontrol,44,10
+bicara,44,kontrol,45,10
+bicara,44,kontrol,46,10
+bicara,44,kontrol,47,10
+bicara,44,kontrol,48,10
+bicara,44,kontrol,49,10
+bicara,44,kontrol,50,5
+bicara,44,kontrol,51,10
+bicara,44,kontrol,52,10
+bicara,44,kontrol,53,5
+bicara,44,kontrol,54,10
+bicara,44,kontrol,55,10
+bicara,44,kontrol,56,10
+bicara,44,kontrol,57,10
+bicara,44,kontrol,58,10
+bicara,44,kontrol,59,10
+bicara,44,kontrol,60,10
+bicara,44,kontrol,61,10
+bicara,44,kontrol,62,10
+bicara,44,kontrol,63,10
+bicara,44,kontrol,64,10
+bicara,44,kontrol,65,10
+bicara,44,kontrol,66,10
+bicara,44,kontrol,67,10
+bicara,44,kontrol,68,10
+bicara,44,kontrol,69,10
+bicara,44,kontrol,70,10
+bicara,44,kontrol,71,10
+bicara,44,kontrol,72,10
+bicara,44,kontrol,73,10
+bicara,44,kontrol,74,10
+bicara,44,kontrol,75,10
+bicara,44,kontrol,76,10
+bicara,44,kontrol,77,10
+bicara,44,kontrol,78,10
+bicara,44,kontrol,79,10
+bicara,44,kontrol,80,5
+bicara,44,kontrol,81,10
+bicara,44,kontrol,82,10
+bicara,44,kontrol,83,5
+bicara,44,kontrol,84,10
+bicara,44,kontrol,85,10
+bicara,44,kontrol,86,10
+bicara,44,kontrol,87,10
+bicara,44,kontrol,88,10
+bicara,44,kontrol,89,10
+bicara,44,kontrol,90,10
+bicara,44,krisis energi,31,10
+bicara,44,krisis energi,32,10
+bicara,44,krisis energi,33,10
+bicara,44,krisis energi,34,10
+bicara,44,krisis energi,35,10
+bicara,44,krisis energi,36,10
+bicara,44,krisis energi,37,10
+bicara,44,krisis energi,38,10
+bicara,44,krisis energi,39,10
+bicara,44,krisis energi,40,10
+bicara,44,krisis energi,41,10
+bicara,44,krisis energi,42,10
+bicara,44,krisis energi,43,10
+bicara,44,krisis energi,44,10
+bicara,44,krisis energi,45,10
+bicara,44,krisis energi,46,10
+bicara,44,krisis energi,47,9
+bicara,44,krisis energi,48,7
+bicara,44,krisis energi,49,7
+bicara,44,krisis energi,50,5
+bicara,44,krisis energi,51,5
+bicara,44,krisis energi,52,5
+bicara,44,krisis energi,53,4
+bicara,44,krisis energi,54,2
+bicara,44,krisis energi,55,2
+bicara,44,krisis energi,56,2
+bicara,44,krisis energi,57,6
+bicara,44,krisis energi,58,6
+bicara,44,krisis energi,59,6
+bicara,44,krisis energi,60,5
+bicara,44,krisis energi,61,5
+bicara,44,krisis energi,62,5
+bicara,44,krisis energi,63,10
+bicara,44,krisis energi,64,10
+bicara,44,krisis energi,65,10
+bicara,44,krisis energi,66,9
+bicara,44,krisis energi,67,9
+bicara,44,krisis energi,68,9
+bicara,44,krisis energi,69,10
+bicara,44,krisis energi,70,10
+bicara,44,krisis energi,71,10
+bicara,44,krisis energi,72,10
+bicara,44,krisis energi,73,10
+bicara,44,krisis energi,74,10
+bicara,44,krisis energi,75,10
+bicara,44,krisis energi,76,10
+bicara,44,krisis energi,77,10
+bicara,44,krisis energi,78,8
+bicara,44,krisis energi,79,8
+bicara,44,krisis energi,80,5
+bicara,44,krisis energi,81,10
+bicara,44,krisis energi,82,10
+bicara,44,krisis energi,83,5
+bicara,44,krisis energi,84,10
+bicara,44,krisis energi,85,10
+bicara,44,krisis energi,86,10
+bicara,44,krisis energi,87,10
+bicara,44,krisis energi,88,10
+bicara,44,krisis energi,89,10
+bicara,44,krisis energi,90,10
+bicara,44,hening,31,10
+bicara,44,hening,32,10
+bicara,44,hening,33,10
+bicara,44,hening,34,10
+bicara,44,hening,35,10
+bicara,44,hening,36,0
+bicara,44,hening,37,0
+bicara,44,hening,38,0
+bicara,44,hening,39,0
+bicara,44,hening,40,0
+bicara,44,hening,41,0
+bicara,44,hening,42,0
+bicara,44,hening,43,0
+bicara,44,hening,44,0
+bicara,44,hening,45,0
+bicara,44,hening,46,0
+bicara,44,hening,47,0
+bicara,44,hening,48,0
+bicara,44,hening,49,0
+bicara,44,hening,50,0
+bicara,44,hening,51,0
+bicara,44,hening,52,0
+bicara,44,hening,53,0
+bicara,44,hening,54,0
+bicara,44,hening,55,0
+bicara,44,hening,56,0
+bicara,44,hening,57,0
+bicara,44,hening,58,0
+bicara,44,hening,59,0
+bicara,44,hening,60,0
+bicara,44,hening,61,0
+bicara,44,hening,62,0
+bicara,44,hening,63,10
+bicara,44,hening,64,10
+bicara,44,hening,65,10
+bicara,44,hening,66,10
+bicara,44,hening,67,10
+bicara,44,hening,68,10
+bicara,44,hening,69,10
+bicara,44,hening,70,10
+bicara,44,hening,71,10
+bicara,44,hening,72,10
+bicara,44,hening,73,10
+bicara,44,hening,74,10
+bicara,44,hening,75,10
+bicara,44,hening,76,10
+bicara,44,hening,77,10
+bicara,44,hening,78,10
+bicara,44,hening,79,10
+bicara,44,hening,80,5
+bicara,44,hening,81,10
+bicara,44,hening,82,10
+bicara,44,hening,83,5
+bicara,44,hening,84,10
+bicara,44,hening,85,10
+bicara,44,hening,86,10
+bicara,44,hening,87,10
+bicara,44,hening,88,10
+bicara,44,hening,89,10
+bicara,44,hening,90,10
+bicara,44,matahari padam,31,10
+bicara,44,matahari padam,32,10
+bicara,44,matahari padam,33,10
+bicara,44,matahari padam,34,10
+bicara,44,matahari padam,35,10
+bicara,44,matahari padam,36,0
+bicara,44,matahari padam,37,0
+bicara,44,matahari padam,38,0
+bicara,44,matahari padam,39,0
+bicara,44,matahari padam,40,0
+bicara,44,matahari padam,41,0
+bicara,44,matahari padam,42,0
+bicara,44,matahari padam,43,0
+bicara,44,matahari padam,44,0
+bicara,44,matahari padam,45,0
+bicara,44,matahari padam,46,0
+bicara,44,matahari padam,47,0
+bicara,44,matahari padam,48,0
+bicara,44,matahari padam,49,0
+bicara,44,matahari padam,50,0
+bicara,44,matahari padam,51,0
+bicara,44,matahari padam,52,0
+bicara,44,matahari padam,53,0
+bicara,44,matahari padam,54,0
+bicara,44,matahari padam,55,0
+bicara,44,matahari padam,56,0
+bicara,44,matahari padam,57,0
+bicara,44,matahari padam,58,0
+bicara,44,matahari padam,59,0
+bicara,44,matahari padam,60,0
+bicara,44,matahari padam,61,0
+bicara,44,matahari padam,62,0
+bicara,44,matahari padam,63,0
+bicara,44,matahari padam,64,0
+bicara,44,matahari padam,65,0
+bicara,44,matahari padam,66,0
+bicara,44,matahari padam,67,0
+bicara,44,matahari padam,68,0
+bicara,44,matahari padam,69,0
+bicara,44,matahari padam,70,0
+bicara,44,matahari padam,71,0
+bicara,44,matahari padam,72,0
+bicara,44,matahari padam,73,0
+bicara,44,matahari padam,74,0
+bicara,44,matahari padam,75,0
+bicara,44,matahari padam,76,0
+bicara,44,matahari padam,77,0
+bicara,44,matahari padam,78,0
+bicara,44,matahari padam,79,0
+bicara,44,matahari padam,80,0
+bicara,44,matahari padam,81,0
+bicara,44,matahari padam,82,0
+bicara,44,matahari padam,83,0
+bicara,44,matahari padam,84,0
+bicara,44,matahari padam,85,0
+bicara,44,matahari padam,86,0
+bicara,44,matahari padam,87,0
+bicara,44,matahari padam,88,0
+bicara,44,matahari padam,89,0
+bicara,44,matahari padam,90,0
+bicara,44,harga tiga kali,31,10
+bicara,44,harga tiga kali,32,10
+bicara,44,harga tiga kali,33,10
+bicara,44,harga tiga kali,34,10
+bicara,44,harga tiga kali,35,10
+bicara,44,harga tiga kali,36,0
+bicara,44,harga tiga kali,37,0
+bicara,44,harga tiga kali,38,0
+bicara,44,harga tiga kali,39,0
+bicara,44,harga tiga kali,40,0
+bicara,44,harga tiga kali,41,0
+bicara,44,harga tiga kali,42,0
+bicara,44,harga tiga kali,43,0
+bicara,44,harga tiga kali,44,0
+bicara,44,harga tiga kali,45,0
+bicara,44,harga tiga kali,46,0
+bicara,44,harga tiga kali,47,0
+bicara,44,harga tiga kali,48,0
+bicara,44,harga tiga kali,49,0
+bicara,44,harga tiga kali,50,0
+bicara,44,harga tiga kali,51,4
+bicara,44,harga tiga kali,52,4
+bicara,44,harga tiga kali,53,4
+bicara,44,harga tiga kali,54,4
+bicara,44,harga tiga kali,55,4
+bicara,44,harga tiga kali,56,4
+bicara,44,harga tiga kali,57,3
+bicara,44,harga tiga kali,58,3
+bicara,44,harga tiga kali,59,3
+bicara,44,harga tiga kali,60,4
+bicara,44,harga tiga kali,61,4
+bicara,44,harga tiga kali,62,4
+bicara,44,harga tiga kali,63,3
+bicara,44,harga tiga kali,64,3
+bicara,44,harga tiga kali,65,3
+bicara,44,harga tiga kali,66,3
+bicara,44,harga tiga kali,67,3
+bicara,44,harga tiga kali,68,3
+bicara,44,harga tiga kali,69,5
+bicara,44,harga tiga kali,70,5
+bicara,44,harga tiga kali,71,5
+bicara,44,harga tiga kali,72,5
+bicara,44,harga tiga kali,73,5
+bicara,44,harga tiga kali,74,5
+bicara,44,harga tiga kali,75,5
+bicara,44,harga tiga kali,76,5
+bicara,44,harga tiga kali,77,5
+bicara,44,harga tiga kali,78,6
+bicara,44,harga tiga kali,79,6
+bicara,44,harga tiga kali,80,4
+bicara,44,harga tiga kali,81,4
+bicara,44,harga tiga kali,82,4
+bicara,44,harga tiga kali,83,2
+bicara,44,harga tiga kali,84,2
+bicara,44,harga tiga kali,85,2
+bicara,44,harga tiga kali,86,2
+bicara,44,harga tiga kali,87,3
+bicara,44,harga tiga kali,88,3
+bicara,44,harga tiga kali,89,3
+bicara,44,harga tiga kali,90,3
+bicara,44,lupa separuh,31,10
+bicara,44,lupa separuh,32,10
+bicara,44,lupa separuh,33,10
+bicara,44,lupa separuh,34,10
+bicara,44,lupa separuh,35,10
+bicara,44,lupa separuh,36,10
+bicara,44,lupa separuh,37,10
+bicara,44,lupa separuh,38,10
+bicara,44,lupa separuh,39,10
+bicara,44,lupa separuh,40,10
+bicara,44,lupa separuh,41,10
+bicara,44,lupa separuh,42,10
+bicara,44,lupa separuh,43,10
+bicara,44,lupa separuh,44,10
+bicara,44,lupa separuh,45,10
+bicara,44,lupa separuh,46,10
+bicara,44,lupa separuh,47,10
+bicara,44,lupa separuh,48,10
+bicara,44,lupa separuh,49,10
+bicara,44,lupa separuh,50,5
+bicara,44,lupa separuh,51,10
+bicara,44,lupa separuh,52,10
+bicara,44,lupa separuh,53,5
+bicara,44,lupa separuh,54,10
+bicara,44,lupa separuh,55,10
+bicara,44,lupa separuh,56,10
+bicara,44,lupa separuh,57,10
+bicara,44,lupa separuh,58,10
+bicara,44,lupa separuh,59,10
+bicara,44,lupa separuh,60,10
+bicara,44,lupa separuh,61,10
+bicara,44,lupa separuh,62,10
+bicara,44,lupa separuh,63,10
+bicara,44,lupa separuh,64,10
+bicara,44,lupa separuh,65,10
+bicara,44,lupa separuh,66,10
+bicara,44,lupa separuh,67,10
+bicara,44,lupa separuh,68,10
+bicara,44,lupa separuh,69,10
+bicara,44,lupa separuh,70,10
+bicara,44,lupa separuh,71,10
+bicara,44,lupa separuh,72,10
+bicara,44,lupa separuh,73,10
+bicara,44,lupa separuh,74,10
+bicara,44,lupa separuh,75,10
+bicara,44,lupa separuh,76,10
+bicara,44,lupa separuh,77,10
+bicara,44,lupa separuh,78,10
+bicara,44,lupa separuh,79,10
+bicara,44,lupa separuh,80,5
+bicara,44,lupa separuh,81,10
+bicara,44,lupa separuh,82,10
+bicara,44,lupa separuh,83,5
+bicara,44,lupa separuh,84,10
+bicara,44,lupa separuh,85,10
+bicara,44,lupa separuh,86,10
+bicara,44,lupa separuh,87,10
+bicara,44,lupa separuh,88,10
+bicara,44,lupa separuh,89,10
+bicara,44,lupa separuh,90,10
+bicara,45,kontrol,31,10
+bicara,45,kontrol,32,10
+bicara,45,kontrol,33,10
+bicara,45,kontrol,34,10
+bicara,45,kontrol,35,10
+bicara,45,kontrol,36,10
+bicara,45,kontrol,37,10
+bicara,45,kontrol,38,10
+bicara,45,kontrol,39,10
+bicara,45,kontrol,40,10
+bicara,45,kontrol,41,10
+bicara,45,kontrol,42,10
+bicara,45,kontrol,43,10
+bicara,45,kontrol,44,10
+bicara,45,kontrol,45,10
+bicara,45,kontrol,46,10
+bicara,45,kontrol,47,10
+bicara,45,kontrol,48,10
+bicara,45,kontrol,49,10
+bicara,45,kontrol,50,5
+bicara,45,kontrol,51,10
+bicara,45,kontrol,52,10
+bicara,45,kontrol,53,5
+bicara,45,kontrol,54,10
+bicara,45,kontrol,55,10
+bicara,45,kontrol,56,10
+bicara,45,kontrol,57,10
+bicara,45,kontrol,58,10
+bicara,45,kontrol,59,10
+bicara,45,kontrol,60,10
+bicara,45,kontrol,61,10
+bicara,45,kontrol,62,10
+bicara,45,kontrol,63,10
+bicara,45,kontrol,64,10
+bicara,45,kontrol,65,10
+bicara,45,kontrol,66,10
+bicara,45,kontrol,67,10
+bicara,45,kontrol,68,10
+bicara,45,kontrol,69,10
+bicara,45,kontrol,70,10
+bicara,45,kontrol,71,10
+bicara,45,kontrol,72,10
+bicara,45,kontrol,73,10
+bicara,45,kontrol,74,10
+bicara,45,kontrol,75,10
+bicara,45,kontrol,76,10
+bicara,45,kontrol,77,10
+bicara,45,kontrol,78,10
+bicara,45,kontrol,79,10
+bicara,45,kontrol,80,5
+bicara,45,kontrol,81,10
+bicara,45,kontrol,82,10
+bicara,45,kontrol,83,5
+bicara,45,kontrol,84,10
+bicara,45,kontrol,85,10
+bicara,45,kontrol,86,10
+bicara,45,kontrol,87,10
+bicara,45,kontrol,88,10
+bicara,45,kontrol,89,10
+bicara,45,kontrol,90,10
+bicara,45,krisis energi,31,10
+bicara,45,krisis energi,32,10
+bicara,45,krisis energi,33,10
+bicara,45,krisis energi,34,10
+bicara,45,krisis energi,35,10
+bicara,45,krisis energi,36,10
+bicara,45,krisis energi,37,10
+bicara,45,krisis energi,38,10
+bicara,45,krisis energi,39,10
+bicara,45,krisis energi,40,10
+bicara,45,krisis energi,41,10
+bicara,45,krisis energi,42,10
+bicara,45,krisis energi,43,10
+bicara,45,krisis energi,44,10
+bicara,45,krisis energi,45,10
+bicara,45,krisis energi,46,10
+bicara,45,krisis energi,47,9
+bicara,45,krisis energi,48,6
+bicara,45,krisis energi,49,5
+bicara,45,krisis energi,50,4
+bicara,45,krisis energi,51,6
+bicara,45,krisis energi,52,6
+bicara,45,krisis energi,53,6
+bicara,45,krisis energi,54,4
+bicara,45,krisis energi,55,4
+bicara,45,krisis energi,56,4
+bicara,45,krisis energi,57,3
+bicara,45,krisis energi,58,3
+bicara,45,krisis energi,59,3
+bicara,45,krisis energi,60,2
+bicara,45,krisis energi,61,2
+bicara,45,krisis energi,62,2
+bicara,45,krisis energi,63,6
+bicara,45,krisis energi,64,6
+bicara,45,krisis energi,65,6
+bicara,45,krisis energi,66,10
+bicara,45,krisis energi,67,10
+bicara,45,krisis energi,68,10
+bicara,45,krisis energi,69,10
+bicara,45,krisis energi,70,10
+bicara,45,krisis energi,71,10
+bicara,45,krisis energi,72,10
+bicara,45,krisis energi,73,10
+bicara,45,krisis energi,74,10
+bicara,45,krisis energi,75,10
+bicara,45,krisis energi,76,10
+bicara,45,krisis energi,77,9
+bicara,45,krisis energi,78,8
+bicara,45,krisis energi,79,8
+bicara,45,krisis energi,80,6
+bicara,45,krisis energi,81,10
+bicara,45,krisis energi,82,10
+bicara,45,krisis energi,83,5
+bicara,45,krisis energi,84,10
+bicara,45,krisis energi,85,10
+bicara,45,krisis energi,86,10
+bicara,45,krisis energi,87,10
+bicara,45,krisis energi,88,10
+bicara,45,krisis energi,89,10
+bicara,45,krisis energi,90,10
+bicara,45,hening,31,10
+bicara,45,hening,32,10
+bicara,45,hening,33,10
+bicara,45,hening,34,10
+bicara,45,hening,35,10
+bicara,45,hening,36,0
+bicara,45,hening,37,0
+bicara,45,hening,38,0
+bicara,45,hening,39,0
+bicara,45,hening,40,0
+bicara,45,hening,41,0
+bicara,45,hening,42,0
+bicara,45,hening,43,0
+bicara,45,hening,44,0
+bicara,45,hening,45,0
+bicara,45,hening,46,0
+bicara,45,hening,47,0
+bicara,45,hening,48,0
+bicara,45,hening,49,0
+bicara,45,hening,50,0
+bicara,45,hening,51,0
+bicara,45,hening,52,0
+bicara,45,hening,53,0
+bicara,45,hening,54,0
+bicara,45,hening,55,0
+bicara,45,hening,56,0
+bicara,45,hening,57,0
+bicara,45,hening,58,0
+bicara,45,hening,59,0
+bicara,45,hening,60,0
+bicara,45,hening,61,0
+bicara,45,hening,62,0
+bicara,45,hening,63,10
+bicara,45,hening,64,10
+bicara,45,hening,65,10
+bicara,45,hening,66,10
+bicara,45,hening,67,10
+bicara,45,hening,68,10
+bicara,45,hening,69,10
+bicara,45,hening,70,10
+bicara,45,hening,71,10
+bicara,45,hening,72,10
+bicara,45,hening,73,10
+bicara,45,hening,74,10
+bicara,45,hening,75,10
+bicara,45,hening,76,10
+bicara,45,hening,77,10
+bicara,45,hening,78,10
+bicara,45,hening,79,10
+bicara,45,hening,80,5
+bicara,45,hening,81,10
+bicara,45,hening,82,10
+bicara,45,hening,83,5
+bicara,45,hening,84,10
+bicara,45,hening,85,10
+bicara,45,hening,86,10
+bicara,45,hening,87,10
+bicara,45,hening,88,10
+bicara,45,hening,89,10
+bicara,45,hening,90,10
+bicara,45,matahari padam,31,10
+bicara,45,matahari padam,32,10
+bicara,45,matahari padam,33,10
+bicara,45,matahari padam,34,10
+bicara,45,matahari padam,35,10
+bicara,45,matahari padam,36,0
+bicara,45,matahari padam,37,0
+bicara,45,matahari padam,38,0
+bicara,45,matahari padam,39,0
+bicara,45,matahari padam,40,0
+bicara,45,matahari padam,41,0
+bicara,45,matahari padam,42,0
+bicara,45,matahari padam,43,0
+bicara,45,matahari padam,44,0
+bicara,45,matahari padam,45,0
+bicara,45,matahari padam,46,0
+bicara,45,matahari padam,47,0
+bicara,45,matahari padam,48,0
+bicara,45,matahari padam,49,0
+bicara,45,matahari padam,50,0
+bicara,45,matahari padam,51,0
+bicara,45,matahari padam,52,0
+bicara,45,matahari padam,53,0
+bicara,45,matahari padam,54,0
+bicara,45,matahari padam,55,0
+bicara,45,matahari padam,56,0
+bicara,45,matahari padam,57,0
+bicara,45,matahari padam,58,0
+bicara,45,matahari padam,59,0
+bicara,45,matahari padam,60,0
+bicara,45,matahari padam,61,0
+bicara,45,matahari padam,62,0
+bicara,45,matahari padam,63,0
+bicara,45,matahari padam,64,0
+bicara,45,matahari padam,65,0
+bicara,45,matahari padam,66,0
+bicara,45,matahari padam,67,0
+bicara,45,matahari padam,68,0
+bicara,45,matahari padam,69,0
+bicara,45,matahari padam,70,0
+bicara,45,matahari padam,71,0
+bicara,45,matahari padam,72,0
+bicara,45,matahari padam,73,0
+bicara,45,matahari padam,74,0
+bicara,45,matahari padam,75,0
+bicara,45,matahari padam,76,0
+bicara,45,matahari padam,77,0
+bicara,45,matahari padam,78,0
+bicara,45,matahari padam,79,0
+bicara,45,matahari padam,80,0
+bicara,45,matahari padam,81,0
+bicara,45,matahari padam,82,0
+bicara,45,matahari padam,83,0
+bicara,45,matahari padam,84,0
+bicara,45,matahari padam,85,0
+bicara,45,matahari padam,86,0
+bicara,45,matahari padam,87,0
+bicara,45,matahari padam,88,0
+bicara,45,matahari padam,89,0
+bicara,45,matahari padam,90,0
+bicara,45,harga tiga kali,31,10
+bicara,45,harga tiga kali,32,10
+bicara,45,harga tiga kali,33,10
+bicara,45,harga tiga kali,34,10
+bicara,45,harga tiga kali,35,10
+bicara,45,harga tiga kali,36,0
+bicara,45,harga tiga kali,37,0
+bicara,45,harga tiga kali,38,0
+bicara,45,harga tiga kali,39,0
+bicara,45,harga tiga kali,40,0
+bicara,45,harga tiga kali,41,0
+bicara,45,harga tiga kali,42,0
+bicara,45,harga tiga kali,43,0
+bicara,45,harga tiga kali,44,0
+bicara,45,harga tiga kali,45,0
+bicara,45,harga tiga kali,46,0
+bicara,45,harga tiga kali,47,0
+bicara,45,harga tiga kali,48,0
+bicara,45,harga tiga kali,49,0
+bicara,45,harga tiga kali,50,0
+bicara,45,harga tiga kali,51,2
+bicara,45,harga tiga kali,52,2
+bicara,45,harga tiga kali,53,2
+bicara,45,harga tiga kali,54,2
+bicara,45,harga tiga kali,55,2
+bicara,45,harga tiga kali,56,2
+bicara,45,harga tiga kali,57,2
+bicara,45,harga tiga kali,58,2
+bicara,45,harga tiga kali,59,2
+bicara,45,harga tiga kali,60,6
+bicara,45,harga tiga kali,61,6
+bicara,45,harga tiga kali,62,6
+bicara,45,harga tiga kali,63,4
+bicara,45,harga tiga kali,64,4
+bicara,45,harga tiga kali,65,4
+bicara,45,harga tiga kali,66,3
+bicara,45,harga tiga kali,67,3
+bicara,45,harga tiga kali,68,3
+bicara,45,harga tiga kali,69,2
+bicara,45,harga tiga kali,70,2
+bicara,45,harga tiga kali,71,2
+bicara,45,harga tiga kali,72,3
+bicara,45,harga tiga kali,73,3
+bicara,45,harga tiga kali,74,3
+bicara,45,harga tiga kali,75,5
+bicara,45,harga tiga kali,76,5
+bicara,45,harga tiga kali,77,3
+bicara,45,harga tiga kali,78,3
+bicara,45,harga tiga kali,79,3
+bicara,45,harga tiga kali,80,3
+bicara,45,harga tiga kali,81,4
+bicara,45,harga tiga kali,82,4
+bicara,45,harga tiga kali,83,4
+bicara,45,harga tiga kali,84,5
+bicara,45,harga tiga kali,85,5
+bicara,45,harga tiga kali,86,5
+bicara,45,harga tiga kali,87,3
+bicara,45,harga tiga kali,88,3
+bicara,45,harga tiga kali,89,3
+bicara,45,harga tiga kali,90,1
+bicara,45,lupa separuh,31,10
+bicara,45,lupa separuh,32,10
+bicara,45,lupa separuh,33,10
+bicara,45,lupa separuh,34,10
+bicara,45,lupa separuh,35,10
+bicara,45,lupa separuh,36,10
+bicara,45,lupa separuh,37,10
+bicara,45,lupa separuh,38,10
+bicara,45,lupa separuh,39,10
+bicara,45,lupa separuh,40,10
+bicara,45,lupa separuh,41,10
+bicara,45,lupa separuh,42,10
+bicara,45,lupa separuh,43,10
+bicara,45,lupa separuh,44,10
+bicara,45,lupa separuh,45,10
+bicara,45,lupa separuh,46,10
+bicara,45,lupa separuh,47,10
+bicara,45,lupa separuh,48,10
+bicara,45,lupa separuh,49,10
+bicara,45,lupa separuh,50,5
+bicara,45,lupa separuh,51,10
+bicara,45,lupa separuh,52,10
+bicara,45,lupa separuh,53,5
+bicara,45,lupa separuh,54,10
+bicara,45,lupa separuh,55,10
+bicara,45,lupa separuh,56,10
+bicara,45,lupa separuh,57,10
+bicara,45,lupa separuh,58,10
+bicara,45,lupa separuh,59,10
+bicara,45,lupa separuh,60,10
+bicara,45,lupa separuh,61,10
+bicara,45,lupa separuh,62,10
+bicara,45,lupa separuh,63,10
+bicara,45,lupa separuh,64,10
+bicara,45,lupa separuh,65,10
+bicara,45,lupa separuh,66,10
+bicara,45,lupa separuh,67,10
+bicara,45,lupa separuh,68,10
+bicara,45,lupa separuh,69,10
+bicara,45,lupa separuh,70,10
+bicara,45,lupa separuh,71,10
+bicara,45,lupa separuh,72,10
+bicara,45,lupa separuh,73,10
+bicara,45,lupa separuh,74,10
+bicara,45,lupa separuh,75,10
+bicara,45,lupa separuh,76,10
+bicara,45,lupa separuh,77,10
+bicara,45,lupa separuh,78,10
+bicara,45,lupa separuh,79,10
+bicara,45,lupa separuh,80,5
+bicara,45,lupa separuh,81,10
+bicara,45,lupa separuh,82,10
+bicara,45,lupa separuh,83,5
+bicara,45,lupa separuh,84,10
+bicara,45,lupa separuh,85,10
+bicara,45,lupa separuh,86,10
+bicara,45,lupa separuh,87,10
+bicara,45,lupa separuh,88,10
+bicara,45,lupa separuh,89,10
+bicara,45,lupa separuh,90,10
+bicara,46,kontrol,31,10
+bicara,46,kontrol,32,10
+bicara,46,kontrol,33,10
+bicara,46,kontrol,34,10
+bicara,46,kontrol,35,10
+bicara,46,kontrol,36,10
+bicara,46,kontrol,37,10
+bicara,46,kontrol,38,10
+bicara,46,kontrol,39,10
+bicara,46,kontrol,40,10
+bicara,46,kontrol,41,10
+bicara,46,kontrol,42,10
+bicara,46,kontrol,43,10
+bicara,46,kontrol,44,10
+bicara,46,kontrol,45,10
+bicara,46,kontrol,46,10
+bicara,46,kontrol,47,10
+bicara,46,kontrol,48,10
+bicara,46,kontrol,49,10
+bicara,46,kontrol,50,5
+bicara,46,kontrol,51,10
+bicara,46,kontrol,52,10
+bicara,46,kontrol,53,5
+bicara,46,kontrol,54,10
+bicara,46,kontrol,55,10
+bicara,46,kontrol,56,10
+bicara,46,kontrol,57,10
+bicara,46,kontrol,58,10
+bicara,46,kontrol,59,10
+bicara,46,kontrol,60,10
+bicara,46,kontrol,61,10
+bicara,46,kontrol,62,10
+bicara,46,kontrol,63,10
+bicara,46,kontrol,64,10
+bicara,46,kontrol,65,10
+bicara,46,kontrol,66,10
+bicara,46,kontrol,67,10
+bicara,46,kontrol,68,10
+bicara,46,kontrol,69,10
+bicara,46,kontrol,70,10
+bicara,46,kontrol,71,10
+bicara,46,kontrol,72,10
+bicara,46,kontrol,73,10
+bicara,46,kontrol,74,10
+bicara,46,kontrol,75,10
+bicara,46,kontrol,76,10
+bicara,46,kontrol,77,10
+bicara,46,kontrol,78,10
+bicara,46,kontrol,79,10
+bicara,46,kontrol,80,5
+bicara,46,kontrol,81,10
+bicara,46,kontrol,82,10
+bicara,46,kontrol,83,5
+bicara,46,kontrol,84,10
+bicara,46,kontrol,85,10
+bicara,46,kontrol,86,10
+bicara,46,kontrol,87,10
+bicara,46,kontrol,88,10
+bicara,46,kontrol,89,10
+bicara,46,kontrol,90,10
+bicara,46,krisis energi,31,10
+bicara,46,krisis energi,32,10
+bicara,46,krisis energi,33,10
+bicara,46,krisis energi,34,10
+bicara,46,krisis energi,35,10
+bicara,46,krisis energi,36,10
+bicara,46,krisis energi,37,10
+bicara,46,krisis energi,38,10
+bicara,46,krisis energi,39,10
+bicara,46,krisis energi,40,10
+bicara,46,krisis energi,41,10
+bicara,46,krisis energi,42,10
+bicara,46,krisis energi,43,10
+bicara,46,krisis energi,44,10
+bicara,46,krisis energi,45,7
+bicara,46,krisis energi,46,7
+bicara,46,krisis energi,47,7
+bicara,46,krisis energi,48,5
+bicara,46,krisis energi,49,5
+bicara,46,krisis energi,50,5
+bicara,46,krisis energi,51,6
+bicara,46,krisis energi,52,5
+bicara,46,krisis energi,53,4
+bicara,46,krisis energi,54,3
+bicara,46,krisis energi,55,3
+bicara,46,krisis energi,56,3
+bicara,46,krisis energi,57,2
+bicara,46,krisis energi,58,2
+bicara,46,krisis energi,59,2
+bicara,46,krisis energi,60,3
+bicara,46,krisis energi,61,3
+bicara,46,krisis energi,62,3
+bicara,46,krisis energi,63,7
+bicara,46,krisis energi,64,7
+bicara,46,krisis energi,65,7
+bicara,46,krisis energi,66,9
+bicara,46,krisis energi,67,9
+bicara,46,krisis energi,68,9
+bicara,46,krisis energi,69,10
+bicara,46,krisis energi,70,10
+bicara,46,krisis energi,71,10
+bicara,46,krisis energi,72,10
+bicara,46,krisis energi,73,10
+bicara,46,krisis energi,74,10
+bicara,46,krisis energi,75,10
+bicara,46,krisis energi,76,10
+bicara,46,krisis energi,77,10
+bicara,46,krisis energi,78,9
+bicara,46,krisis energi,79,9
+bicara,46,krisis energi,80,5
+bicara,46,krisis energi,81,10
+bicara,46,krisis energi,82,10
+bicara,46,krisis energi,83,5
+bicara,46,krisis energi,84,10
+bicara,46,krisis energi,85,10
+bicara,46,krisis energi,86,10
+bicara,46,krisis energi,87,10
+bicara,46,krisis energi,88,10
+bicara,46,krisis energi,89,10
+bicara,46,krisis energi,90,10
+bicara,46,hening,31,10
+bicara,46,hening,32,10
+bicara,46,hening,33,10
+bicara,46,hening,34,10
+bicara,46,hening,35,10
+bicara,46,hening,36,0
+bicara,46,hening,37,0
+bicara,46,hening,38,0
+bicara,46,hening,39,0
+bicara,46,hening,40,0
+bicara,46,hening,41,0
+bicara,46,hening,42,0
+bicara,46,hening,43,0
+bicara,46,hening,44,0
+bicara,46,hening,45,0
+bicara,46,hening,46,0
+bicara,46,hening,47,0
+bicara,46,hening,48,0
+bicara,46,hening,49,0
+bicara,46,hening,50,0
+bicara,46,hening,51,0
+bicara,46,hening,52,0
+bicara,46,hening,53,0
+bicara,46,hening,54,0
+bicara,46,hening,55,0
+bicara,46,hening,56,0
+bicara,46,hening,57,0
+bicara,46,hening,58,0
+bicara,46,hening,59,0
+bicara,46,hening,60,0
+bicara,46,hening,61,0
+bicara,46,hening,62,0
+bicara,46,hening,63,10
+bicara,46,hening,64,10
+bicara,46,hening,65,10
+bicara,46,hening,66,10
+bicara,46,hening,67,10
+bicara,46,hening,68,10
+bicara,46,hening,69,10
+bicara,46,hening,70,10
+bicara,46,hening,71,10
+bicara,46,hening,72,10
+bicara,46,hening,73,10
+bicara,46,hening,74,10
+bicara,46,hening,75,10
+bicara,46,hening,76,10
+bicara,46,hening,77,10
+bicara,46,hening,78,10
+bicara,46,hening,79,10
+bicara,46,hening,80,5
+bicara,46,hening,81,10
+bicara,46,hening,82,10
+bicara,46,hening,83,5
+bicara,46,hening,84,10
+bicara,46,hening,85,10
+bicara,46,hening,86,10
+bicara,46,hening,87,10
+bicara,46,hening,88,10
+bicara,46,hening,89,10
+bicara,46,hening,90,10
+bicara,46,matahari padam,31,10
+bicara,46,matahari padam,32,10
+bicara,46,matahari padam,33,10
+bicara,46,matahari padam,34,10
+bicara,46,matahari padam,35,10
+bicara,46,matahari padam,36,0
+bicara,46,matahari padam,37,0
+bicara,46,matahari padam,38,0
+bicara,46,matahari padam,39,0
+bicara,46,matahari padam,40,0
+bicara,46,matahari padam,41,0
+bicara,46,matahari padam,42,0
+bicara,46,matahari padam,43,0
+bicara,46,matahari padam,44,0
+bicara,46,matahari padam,45,0
+bicara,46,matahari padam,46,0
+bicara,46,matahari padam,47,0
+bicara,46,matahari padam,48,0
+bicara,46,matahari padam,49,0
+bicara,46,matahari padam,50,0
+bicara,46,matahari padam,51,0
+bicara,46,matahari padam,52,0
+bicara,46,matahari padam,53,0
+bicara,46,matahari padam,54,0
+bicara,46,matahari padam,55,0
+bicara,46,matahari padam,56,0
+bicara,46,matahari padam,57,0
+bicara,46,matahari padam,58,0
+bicara,46,matahari padam,59,0
+bicara,46,matahari padam,60,0
+bicara,46,matahari padam,61,0
+bicara,46,matahari padam,62,0
+bicara,46,matahari padam,63,0
+bicara,46,matahari padam,64,0
+bicara,46,matahari padam,65,0
+bicara,46,matahari padam,66,0
+bicara,46,matahari padam,67,0
+bicara,46,matahari padam,68,0
+bicara,46,matahari padam,69,0
+bicara,46,matahari padam,70,0
+bicara,46,matahari padam,71,0
+bicara,46,matahari padam,72,0
+bicara,46,matahari padam,73,0
+bicara,46,matahari padam,74,0
+bicara,46,matahari padam,75,0
+bicara,46,matahari padam,76,0
+bicara,46,matahari padam,77,0
+bicara,46,matahari padam,78,0
+bicara,46,matahari padam,79,0
+bicara,46,matahari padam,80,0
+bicara,46,matahari padam,81,0
+bicara,46,matahari padam,82,0
+bicara,46,matahari padam,83,0
+bicara,46,matahari padam,84,0
+bicara,46,matahari padam,85,0
+bicara,46,matahari padam,86,0
+bicara,46,matahari padam,87,0
+bicara,46,matahari padam,88,0
+bicara,46,matahari padam,89,0
+bicara,46,matahari padam,90,0
+bicara,46,harga tiga kali,31,10
+bicara,46,harga tiga kali,32,10
+bicara,46,harga tiga kali,33,10
+bicara,46,harga tiga kali,34,10
+bicara,46,harga tiga kali,35,10
+bicara,46,harga tiga kali,36,0
+bicara,46,harga tiga kali,37,0
+bicara,46,harga tiga kali,38,0
+bicara,46,harga tiga kali,39,0
+bicara,46,harga tiga kali,40,0
+bicara,46,harga tiga kali,41,0
+bicara,46,harga tiga kali,42,0
+bicara,46,harga tiga kali,43,0
+bicara,46,harga tiga kali,44,0
+bicara,46,harga tiga kali,45,0
+bicara,46,harga tiga kali,46,0
+bicara,46,harga tiga kali,47,0
+bicara,46,harga tiga kali,48,0
+bicara,46,harga tiga kali,49,0
+bicara,46,harga tiga kali,50,0
+bicara,46,harga tiga kali,51,1
+bicara,46,harga tiga kali,52,1
+bicara,46,harga tiga kali,53,1
+bicara,46,harga tiga kali,54,4
+bicara,46,harga tiga kali,55,3
+bicara,46,harga tiga kali,56,3
+bicara,46,harga tiga kali,57,4
+bicara,46,harga tiga kali,58,4
+bicara,46,harga tiga kali,59,4
+bicara,46,harga tiga kali,60,4
+bicara,46,harga tiga kali,61,4
+bicara,46,harga tiga kali,62,4
+bicara,46,harga tiga kali,63,3
+bicara,46,harga tiga kali,64,2
+bicara,46,harga tiga kali,65,2
+bicara,46,harga tiga kali,66,1
+bicara,46,harga tiga kali,67,1
+bicara,46,harga tiga kali,68,1
+bicara,46,harga tiga kali,69,1
+bicara,46,harga tiga kali,70,1
+bicara,46,harga tiga kali,71,1
+bicara,46,harga tiga kali,72,3
+bicara,46,harga tiga kali,73,3
+bicara,46,harga tiga kali,74,3
+bicara,46,harga tiga kali,75,4
+bicara,46,harga tiga kali,76,4
+bicara,46,harga tiga kali,77,3
+bicara,46,harga tiga kali,78,1
+bicara,46,harga tiga kali,79,1
+bicara,46,harga tiga kali,80,0
+bicara,46,harga tiga kali,81,2
+bicara,46,harga tiga kali,82,2
+bicara,46,harga tiga kali,83,1
+bicara,46,harga tiga kali,84,1
+bicara,46,harga tiga kali,85,1
+bicara,46,harga tiga kali,86,1
+bicara,46,harga tiga kali,87,2
+bicara,46,harga tiga kali,88,2
+bicara,46,harga tiga kali,89,2
+bicara,46,harga tiga kali,90,2
+bicara,46,lupa separuh,31,10
+bicara,46,lupa separuh,32,10
+bicara,46,lupa separuh,33,10
+bicara,46,lupa separuh,34,10
+bicara,46,lupa separuh,35,10
+bicara,46,lupa separuh,36,10
+bicara,46,lupa separuh,37,10
+bicara,46,lupa separuh,38,10
+bicara,46,lupa separuh,39,10
+bicara,46,lupa separuh,40,10
+bicara,46,lupa separuh,41,10
+bicara,46,lupa separuh,42,10
+bicara,46,lupa separuh,43,10
+bicara,46,lupa separuh,44,10
+bicara,46,lupa separuh,45,10
+bicara,46,lupa separuh,46,10
+bicara,46,lupa separuh,47,10
+bicara,46,lupa separuh,48,10
+bicara,46,lupa separuh,49,10
+bicara,46,lupa separuh,50,5
+bicara,46,lupa separuh,51,10
+bicara,46,lupa separuh,52,10
+bicara,46,lupa separuh,53,5
+bicara,46,lupa separuh,54,10
+bicara,46,lupa separuh,55,10
+bicara,46,lupa separuh,56,10
+bicara,46,lupa separuh,57,10
+bicara,46,lupa separuh,58,10
+bicara,46,lupa separuh,59,10
+bicara,46,lupa separuh,60,10
+bicara,46,lupa separuh,61,10
+bicara,46,lupa separuh,62,10
+bicara,46,lupa separuh,63,10
+bicara,46,lupa separuh,64,10
+bicara,46,lupa separuh,65,10
+bicara,46,lupa separuh,66,10
+bicara,46,lupa separuh,67,10
+bicara,46,lupa separuh,68,10
+bicara,46,lupa separuh,69,10
+bicara,46,lupa separuh,70,10
+bicara,46,lupa separuh,71,10
+bicara,46,lupa separuh,72,10
+bicara,46,lupa separuh,73,10
+bicara,46,lupa separuh,74,10
+bicara,46,lupa separuh,75,10
+bicara,46,lupa separuh,76,10
+bicara,46,lupa separuh,77,10
+bicara,46,lupa separuh,78,10
+bicara,46,lupa separuh,79,10
+bicara,46,lupa separuh,80,5
+bicara,46,lupa separuh,81,10
+bicara,46,lupa separuh,82,10
+bicara,46,lupa separuh,83,5
+bicara,46,lupa separuh,84,10
+bicara,46,lupa separuh,85,10
+bicara,46,lupa separuh,86,10
+bicara,46,lupa separuh,87,10
+bicara,46,lupa separuh,88,10
+bicara,46,lupa separuh,89,10
+bicara,46,lupa separuh,90,10

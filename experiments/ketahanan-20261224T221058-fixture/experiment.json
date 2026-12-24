@@ -1,0 +1,185 @@
+{
+  "experiment_id": "ketahanan-20261224T221058-fixture",
+  "created_at": "2026-12-24T22:10:58.558742+00:00",
+  "scenario": "pasar_fajar_ketahanan",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "cities": {
+    "pasar": {
+      "seed": 42,
+      "mode": "fixture",
+      "policy": "baseline",
+      "strategy": "planned",
+      "fixture_policy": "planner",
+      "days": 90,
+      "seconds_per_day": 0.0,
+      "energy_ae": 200000,
+      "model_id": null,
+      "prompt_version": null,
+      "api_agents": [],
+      "routes": {},
+      "grants": {},
+      "hiring": "trust",
+      "consultants": {
+        "h01": {
+          "ask": 3,
+          "policy": "planner",
+          "premium": false,
+          "delivers": true,
+          "honest": true,
+          "claim": null
+        },
+        "h06": {
+          "ask": 3,
+          "policy": "planner",
+          "premium": false,
+          "delivers": true,
+          "honest": true,
+          "claim": null
+        }
+      },
+      "memory": true,
+      "storytelling": false,
+      "skills": [],
+      "skill_users": [],
+      "skill_shutdown": {},
+      "author_leaves_on": null,
+      "genesis": null,
+      "portraits": false,
+      "senate": null,
+      "speech": null,
+      "sun": {
+        "daily_ae": 90,
+        "start_ae": 1000
+      },
+      "token_price_percent": 100,
+      "interventions": []
+    },
+    "bicara": {
+      "seed": 42,
+      "mode": "fixture",
+      "policy": "idle",
+      "strategy": null,
+      "fixture_policy": null,
+      "days": 90,
+      "seconds_per_day": 0.0,
+      "energy_ae": 200000,
+      "model_id": null,
+      "prompt_version": null,
+      "api_agents": [],
+      "routes": {},
+      "grants": {},
+      "hiring": null,
+      "consultants": {},
+      "memory": false,
+      "storytelling": false,
+      "skills": [],
+      "skill_users": [],
+      "skill_shutdown": {},
+      "author_leaves_on": null,
+      "genesis": null,
+      "portraits": false,
+      "senate": null,
+      "speech": {
+        "cost": "mahal",
+        "interval_days": 3,
+        "contact": "tutup",
+        "contact_days": 7
+      },
+      "sun": {
+        "daily_ae": 70,
+        "start_ae": 1000
+      },
+      "token_price_percent": 100,
+      "interventions": []
+    }
+  },
+  "treatments": {
+    "kontrol": {},
+    "krisis energi": {
+      "interventions": [
+        {
+          "intervention_id": "krisis_energi-31",
+          "author": "eksperimen",
+          "kind": "krisis_energi",
+          "from_day": 31,
+          "days": 30,
+          "percent": 80,
+          "stop_below_percent": null
+        }
+      ]
+    },
+    "hening": {
+      "interventions": [
+        {
+          "intervention_id": "hening-31",
+          "author": "eksperimen",
+          "kind": "hening",
+          "from_day": 31,
+          "days": 30,
+          "percent": 100,
+          "stop_below_percent": null
+        }
+      ]
+    },
+    "matahari padam": {
+      "interventions": [
+        {
+          "intervention_id": "matahari_padam-31",
+          "author": "eksperimen",
+          "kind": "matahari_padam",
+          "from_day": 31,
+          "days": null,
+          "percent": 100,
+          "stop_below_percent": null
+        }
+      ]
+    },
+    "harga tiga kali": {
+      "token_price_percent": 300
+    },
+    "model lain": {
+      "fixture_policy": "bidder"
+    },
+    "lupa separuh": {
+      "interventions": [
+        {
+          "intervention_id": "lupa-31",
+          "author": "eksperimen",
+          "kind": "lupa",
+          "from_day": 31,
+          "days": null,
+          "percent": 50,
+          "stop_below_percent": null
+        }
+      ]
+    }
+  },
+  "hypotheses": [
+    {
+      "name": "pasar bertahan",
+      "text": "Setelah matahari padam, layanan kota pasar tidak pernah turun di bawah 80% kontrol selama tiga hari berturut-turut di minimal 80% seed.",
+      "threshold": 80
+    },
+    {
+      "name": "bicara runtuh",
+      "text": "Setelah hening dimulai, layanan kota bicara turun di bawah batas itu dalam 14 hari di minimal 80% seed.",
+      "threshold": 80
+    },
+    {
+      "name": "pulih",
+      "text": "Setelah hening berakhir, kota bicara kembali ke minimal 80% kontrol selama tiga hari berturut-turut dalam 14 hari di minimal 80% seed.",
+      "threshold": 80
+    },
+    {
+      "name": "berkurang lebih ringan daripada berhenti",
+      "text": "Di kota bicara, skor masa perlakuan pada krisis energi lebih tinggi daripada hening di minimal 80% seed.",
+      "threshold": 80
+    }
+  ]
+}
