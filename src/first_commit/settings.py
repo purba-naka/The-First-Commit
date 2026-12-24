@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import os
+from decimal import Decimal
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+
+from .pricing import PriceVersion, load_catalog
+
+PREFIX = "FIRST_COMMIT_"
+KEY_NAMES = {provider: f"{PREFIX}{provider.upper()}_API_KEY" for provider in ("deepseek", "openai", "anthropic")}
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
+
+    model: str | None = None
+    live: bool = False
+    cycle_cap_usd: Decimal | None = Field(default=None, gt=0)
+    run_cap_usd: Decimal = Field(default=Decimal("0.05"), gt=0)
+    run_cap_calls: int = Field(default=5, ge=1)
+    api_keys: dict[str, SecretStr] = {}
+
+    @field_validator("model")
+    @classmethod
+    def _known_model(cls, value: str | None) -> str | None:
+        if value is not None and value not in load_catalog():
+            raise ValueError("model tidak ada di katalog tarif, lihat first-commit models")
+        return value
+
+    @property
+    def price(self) -> PriceVersion | None:
+        return load_catalog()[self.model] if self.model else None
+
+    def missing_for_live(self) -> list[str]:
+        missing = []
+        if self.price is None:
+            missing.append(f"{PREFIX}MODEL")
+        elif self.price.provider_id not in self.api_keys:
+            missing.append(KEY_NAMES[self.price.provider_id])
+        if self.cycle_cap_usd is None:
+            missing.append(f"{PREFIX}CYCLE_CAP_USD")
+        if not self.live:
+            missing.append(f"{PREFIX}LIVE=on")
+        return missing
+
+
+def read_env_file(path: Path) -> dict[str, str]:
+    values = {}
+    if not path.is_file():
+        return values
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        name, separator, value = line.strip().partition("=")
+        if separator and not name.startswith("#"):
+            values[name.strip()] = value.split(" #", 1)[0].strip().strip("\"'")
+    return values
+
+
+def load_settings(path: Path = Path(".env")) -> Settings:
+    values = {}
+    for source in (read_env_file(path), os.environ):
+        values.update({name: value for name, value in source.items() if name.startswith(PREFIX) and value})
+    fields = {
+        name: values[PREFIX + name.upper()]
+        for name in ("model", "live", "cycle_cap_usd", "run_cap_usd", "run_cap_calls")
+        if PREFIX + name.upper() in values
+    }
+    keys = {provider: SecretStr(values[name]) for provider, name in KEY_NAMES.items() if name in values}
+    return Settings(**fields, api_keys=keys)
