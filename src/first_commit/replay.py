@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .chronos import Engine
+from .models import RULES_VERSION
+from .reducer import EventGap, reduce
+from .store import RunStore
+
+
+class ReplayMismatch(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class ReplayResult:
+    from_day: int
+    to_day: int
+    events: int
+    score: int
+
+
+def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
+    manifest = source.manifest()
+    if manifest.rules_version != RULES_VERSION:
+        raise ReplayMismatch(f"rekaman memakai aturan {manifest.rules_version}, engine memakai {RULES_VERSION}")
+    start = source.checkpoint(from_day)
+    recorded = source.events(after=start.log_seq)
+    for expected, event in enumerate(recorded, start.log_seq + 1):
+        if event.seq != expected:
+            raise EventGap(f"event urutan {expected} hilang sebelum {event.event_id}")
+
+    scratch = RunStore(":memory:")
+    try:
+        scratch.initialize(manifest, start)
+        engine = Engine(scratch, state=start)
+        position = start.log_seq
+        last = recorded[-1].seq if recorded else position
+        while engine.state.log_seq < last:
+            if engine.next_event() is None:
+                raise ReplayMismatch(f"dunia berhenti sebelum event urutan {last}")
+            for event in scratch.events(after=position):
+                original = recorded[event.seq - start.log_seq - 1] if event.seq <= last else None
+                if original != event:
+                    raise ReplayMismatch(f"{event.event_id} berbeda dari rekaman")
+                position = event.seq
+        if engine.state != reduce(start, recorded):
+            raise ReplayMismatch("state akhir berbeda dari rekaman")
+        return ReplayResult(from_day, engine.state.day, len(recorded), engine.state.score)
+    finally:
+        scratch.close()
