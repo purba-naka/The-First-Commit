@@ -1,0 +1,24 @@
+{
+  "scenario_id": "pasar_fajar",
+  "title": "Krisis di Pasar Fajar",
+  "days": 30,
+  "households": [
+    {"agent_id": "h01", "name": "Nova", "produces": "food"},
+    {"agent_id": "h02", "name": "Bima", "produces": "food"},
+    {"agent_id": "h03", "name": "Sari", "produces": "food"},
+    {"agent_id": "h04", "name": "Raka", "produces": "food"},
+    {"agent_id": "h05", "name": "Laras", "produces": "food"},
+    {"agent_id": "h06", "name": "Tirta", "produces": "water"},
+    {"agent_id": "h07", "name": "Danu", "produces": "water"},
+    {"agent_id": "h08", "name": "Wulan", "produces": "water"},
+    {"agent_id": "h09", "name": "Banyu", "produces": "water"},
+    {"agent_id": "h10", "name": "Intan", "produces": "water"}
+  ],
+  "initial_stock": {"food": 2, "water": 2},
+  "initial_credits": 100,
+  "production": {"food": 3, "water": 3},
+  "supply_windows": [
+    {"item": "water", "from_day": 11, "to_day": 15, "per_producer": 1}
+  ],
+  "storage_cap": null
+}

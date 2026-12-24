@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+runs/
+private/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.log
