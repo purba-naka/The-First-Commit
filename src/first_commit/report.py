@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from decimal import Decimal
 from typing import Any
 
 from .models import ITEMS, Event, RunManifest
@@ -86,7 +87,8 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
 
     decisions = [e.payload for e in by_kind["decision_made"]]
     external = [d for d in decisions if d["source"] != "rule"]
-    sent = [d for d in external if d["outcome"] != "local_block"]
+    sent = [d for d in external if d["outcome"] not in ("local_block", "budget_denied")]
+    attempts = [e.payload for e in by_kind["attempt_recorded"]]
     blocked = sum(d["outcome"] in ("refused", "filtered") for d in sent)
     asked = {(d["actor_id"], int(d["decision_id"][-4:])) for d in external}
     reached = max((e.day for e in events), default=0)
@@ -132,10 +134,10 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
             "fallback_decisions": sum(d["applied_action"] == "fallback" for d in decisions),
             "continued_after_failure": sum(d["applied_action"] == "continue_plan" for d in decisions),
             "plans_reused": len(by_kind["plan_reused"]),
-            "delayed_decisions": 0,
+            "delayed_decisions": sum(d["outcome"] == "budget_denied" for d in decisions),
             "attempts_sent": len(sent),
             "attempts_blocked": blocked,
-            "local_blocks": len(external) - len(sent),
+            "local_blocks": sum(d["outcome"] == "local_block" for d in external),
             "blocked_share": blocked / len(sent) if sent else None,
             "unused_fixtures": [
                 f"{f.agent_id} hari {f.day}"
@@ -143,7 +145,8 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
                 if f.day <= reached and (f.agent_id, f.day) not in asked
             ],
             "cost_ae": sum(d["cost_ae"] for d in decisions),
-            "cost_kind": "fixture, tanpa uang nyata",
+            "held_ae": sum(a["reserved_ae"] for a in attempts if a["billing_status"] == "unknown"),
+            "cost_kind": "sintetis, tanpa uang nyata",
         },
         "daily": [
             {
@@ -199,7 +202,7 @@ def render_summary(report: dict[str, Any]) -> str:
         f"cadangan                  {s['fallback_decisions']} fallback, "
         f"{s['continued_after_failure']} lanjut rencana lama setelah gagal",
         f"ditolak atau terfilter    {share}; blokir lokal {s['local_blocks']}; ditunda {s['delayed_decisions']}",
-        f"biaya                     {s['cost_ae']} Æ ({s['cost_kind']})",
+        f"biaya                     {s['cost_ae']} Æ final, {s['held_ae']} Æ tertahan ({s['cost_kind']})",
     ]
     if s["unused_fixtures"]:
         lines.append(f"fixture tidak terpakai    {', '.join(s['unused_fixtures'])}")
@@ -209,6 +212,36 @@ def render_summary(report: dict[str, Any]) -> str:
         price = "/".join(str(d["last_price"][item] or "-") for item in ITEMS)
         short = ", ".join(names[a] for a in d["short_agents"]) or "-"
         lines.append(f"{d['day']:>4}  {d['score']:>4}  {water['produced']:>12}/{water['end']:<11}  {price:>16}  {short}")
+    return "\n".join(lines)
+
+
+def render_statement(statement: dict[str, Any], problems: list[str], invoice_usd: Decimal | None = None) -> str:
+    label = "BIAYA NYATA" if statement["kind"] == "live" else "biaya sintetis, bukan uang nyata"
+    lines = [f"ledger {statement['kind']} · {label}"]
+    for c in statement["cycles"]:
+        lines.append(
+            f"siklus {c['cycle_id']}  batas {c['cap_ae']} Æ · final {c['final_ae']} · "
+            f"tertahan {c['held_ae']} · tersedia {c['available_ae']}"
+        )
+    lines += ["", "keputusan    status     reservasi  aktual  selisih  tarif"]
+    for a in statement["attempts"]:
+        settled = a["actual_ae"] is not None
+        actual = a["actual_ae"] if settled else "-"
+        gap = a["reserved_ae"] - a["actual_ae"] if settled else "-"
+        lines.append(
+            f"{a['decision_id']:<12} {a['status']:<10} {a['reserved_ae']:>9}  {actual:>6}  {gap:>7}  {a['pricing_version']}"
+        )
+    if not statement["attempts"]:
+        lines.append("belum ada attempt")
+    lines.append("")
+    for a in statement["anomalies"]:
+        state = f"selesai: {a['resolution']}" if a["resolution"] else "terbuka"
+        lines.append(f"anomali {a['anomaly_id']}  {a['kind']} · {a['attempt_id'] or '-'} · {a['detail']} · {state}")
+    lines.append(f"pengiriman  {'berhenti, ' + statement['stop_reason'] if statement['stop_reason'] else 'diizinkan'}")
+    if invoice_usd is not None:
+        final = sum(c["final_ae"] for c in statement["cycles"])
+        lines.append(f"faktur      {int(invoice_usd * 1_000_000)} Æ, selisih {int(invoice_usd * 1_000_000) - final} Æ")
+    lines.append("audit log   " + ("cocok" if not problems else "TIDAK COCOK: " + "; ".join(problems)))
     return "\n".join(lines)
 
 
@@ -235,10 +268,24 @@ def render_case(manifest: RunManifest, events: list[Event], agent_id: str, day: 
         )
     if made:
         detail = f", alasan {made['reason']}" if made["reason"] else ""
+        attempt = next(
+            (
+                e.payload
+                for e in today
+                if e.kind == "attempt_recorded" and e.payload["decision_id"] == made["decision_id"]
+            ),
+            None,
+        )
         lines.append(
             f"keputusan   {made['decision_id']} · sumber {made['source']} · hasil {made['outcome']}{detail} · "
             f"tindakan {made['applied_action']} · pemicu {', '.join(made['triggers'])} · {made['cost_ae']} Æ"
         )
+        if attempt:
+            cost = "belum pasti" if attempt["cost_ae"] is None else f"{attempt['cost_ae']} Æ"
+            lines.append(
+                f"energi      {attempt['attempt_id']} · reservasi {attempt['reserved_ae']} Æ · "
+                f"biaya {cost} · status {attempt['billing_status']}"
+            )
         plan = made["plan"]
     else:
         plan = obs["plan"]

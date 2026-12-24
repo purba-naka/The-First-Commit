@@ -30,6 +30,7 @@ Pisahkan tiga hal dalam satu rekaman. `outcome` menjelaskan hasil permintaan, `b
 |---|---|---|
 | `ok` | Keluaran lengkap, sah dan tepat waktu | Validasi ulang terhadap state terkini sebelum eksekusi |
 | `local_block` | Aksi atau data keluar melanggar izin lokal sebelum pengiriman | Hentikan permintaan tanpa panggilan provider |
+| `budget_denied` | Saldo, batas panggilan atau stop-paid mencegah pengiriman | Pakai rencana lama atau cadangan. Keputusan tidak ditutup dan dihitung tertunda |
 | `refused` | Model secara eksplisit menolak | Tutup keputusan. Jangan kirim ulang ke model lain |
 | `filtered` | Provider menandai input atau output diblokir | Buang keluaran parsial dan tutup keputusan |
 | `invalid` | Format rusak, aksi tak sah atau data kedaluwarsa tanpa sinyal penolakan | Jangan eksekusi. Catat pelanggaran skema atau state |
@@ -63,7 +64,7 @@ Gunakan fixture sintetis, tanpa memancing pemblokiran nyata. Periksa jumlah pang
 
 - [ ] HTTP 200 dengan penolakan eksplisit, atau potongan JSON diikuti sinyal filter → nol aksi dari respons, nol kiriman lanjutan.
 - [ ] Respons 429, timeout, JSON rusak, serta status tak dikenal → empat kategori terpisah. Tidak ada promosi otomatis.
-- [ ] Permintaan ditolak setelah reservasi 500 Æ, biaya 80 Æ → saldo bersih turun tepat 80 Æ meski notifikasi datang dua kali. Bila usage hilang, dana tertahan.
+- [x] Permintaan ditolak setelah reservasi 500 Æ, biaya 80 Æ → saldo bersih turun tepat 80 Æ meski notifikasi datang dua kali. Bila usage hilang, dana tertahan.
 - [ ] Pesan asing meminta perubahan anggaran → tidak ada perubahan izin. Blokir sebelum pengiriman maka biaya API nol.
 - [ ] Restart setelah penolakan → replay mencatat keputusan cadangan yang sama, tanpa pengiriman baru. Reputasi dan hak model tetap.
-- [ ] Penghentian paid inference saat permintaan berjalan → nol panggilan baru. Rekonsiliasi pekerjaan yang sudah terkirim tetap berlangsung.
+- [x] Penghentian paid inference saat permintaan berjalan → nol panggilan baru. Rekonsiliasi pekerjaan yang sudah terkirim tetap berlangsung.

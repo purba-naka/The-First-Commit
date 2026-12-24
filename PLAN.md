@@ -123,10 +123,10 @@ Setiap PR di bawah adalah satu unit kerja yang dapat diuji. Nama perintah merupa
 
 ### PR 03 · Ledger dan pengaman biaya
 
-- [ ] Buat gateway palsu dengan tarif contoh dan jam UTC yang dapat dikendalikan dalam tes. Pisahkan biaya simulasi dari uang nyata.
-- [ ] Terapkan reservasi, penyelesaian, rekonsiliasi, batas run, tombol penghentian, dan penolakan saat harga tidak diketahui.
-- [ ] Uji dua permintaan bersamaan yang masing-masing membutuhkan 700 Æ saat sisa 1.000 Æ. Hanya satu boleh lolos.
-- [ ] Uji restart saat timeout, respons ganda, pergantian siklus, percepatan 100× dan pemulihan snapshot. Tidak satu pun boleh menghapus tagihan atau menciptakan jatah tambahan.
+- [x] Buat gateway palsu dengan tarif contoh dan jam UTC yang dapat dikendalikan dalam tes. Pisahkan biaya simulasi dari uang nyata.
+- [x] Terapkan reservasi, penyelesaian, rekonsiliasi, batas run, tombol penghentian, dan penolakan saat harga tidak diketahui.
+- [x] Uji dua permintaan bersamaan yang masing-masing membutuhkan 700 Æ saat sisa 1.000 Æ. Hanya satu boleh lolos.
+- [x] Uji restart saat timeout, respons ganda, pergantian siklus, percepatan 100× dan pemulihan snapshot. Tidak satu pun boleh menghapus tagihan atau menciptakan jatah tambahan.
 
 **Selesai ketika** saldo dan reservasi dapat direkonsiliasi dari log setelah setiap skenario gagal.
 

@@ -3,21 +3,39 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from . import __version__
-from .chronos import Engine
+from .aether import Ledger, LedgerError
+from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
-from .models import RunConfig
+from .models import RunConfig, TokenLimits
+from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
-from .report import find_agent, render_case, render_summary
+from .report import find_agent, render_case, render_statement, render_summary
 from .runs import create_run, export, find_run, open_store
 from .scenario import load_fixtures, load_scenario
+from .settings import KEY_NAMES, load_settings
 
+LIVE_LEDGER = Path("private") / "billing.sqlite"
+SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 STATUS_TEXT = {"paused": "dijeda", "reached": "berhenti di target", "finished": "selesai"}
+
+
+FAILURES = (
+    LookupError,
+    OSError,
+    ValueError,
+    ValidationError,
+    LedgerError,
+    ReducerError,
+    ReplayMismatch,
+    sqlite3.Error,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--days", type=int, help="panjang dunia, bawaan dari skenario")
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
+    run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
     command("resume", "lepas jeda dan lanjutkan sampai akhir")
     command("pause", "minta proses yang berjalan untuk berhenti")
@@ -52,6 +71,15 @@ def build_parser() -> argparse.ArgumentParser:
     report = command("report", "tampilkan laporan atau satu kasus rumah tangga")
     report.add_argument("--agent", help="id atau nama rumah tangga")
     report.add_argument("--day", type=int)
+
+    billing = command("billing", "rekonsiliasi biaya per attempt")
+    billing.add_argument("--live", action="store_true", help="ledger biaya nyata, bukan ledger contoh milik run")
+    billing.add_argument("--invoice-usd", type=Decimal, help="bandingkan dengan nominal faktur provider")
+    stop = commands.add_parser("stop-paid", help="hentikan semua pengiriman berbayar")
+    stop.add_argument("--reason", default="operator")
+    allow = commands.add_parser("allow-paid", help="buka kembali pengiriman berbayar")
+    allow.add_argument("--note", help="catatan pemeriksaan untuk menutup semua anomali yang terbuka")
+    commands.add_parser("models", help="daftar model, tarif dan status pengaturan .env")
 
     again = command("replay", "putar ulang rekaman dan cocokkan")
     again.add_argument("--from-day", type=int, default=0)
@@ -68,6 +96,7 @@ def _run(args: argparse.Namespace) -> None:
         policy=args.policy,
         days=scenario.days if args.days is None else args.days,
         seconds_per_day=args.seconds_per_day,
+        energy_ae=args.energy_ae,
     )
     fixtures = load_fixtures(args.fixtures) if args.fixtures else []
     path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock())
@@ -87,7 +116,54 @@ def _finish(path: Path, engine: Engine, status: str) -> None:
     summary = export(path, engine.store)["summary"]
     print(f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · mode fixture")
     print(f"skor {summary['score']}/{summary['max_score']} · kekurangan {summary['shortage_count']}")
-    engine.store.close()
+    engine.close()
+
+
+def _models() -> None:
+    settings = load_settings()
+    print("model               provider     masuk  keluar  reservasi/keputusan  reasoning")
+    for price in load_catalog().values():
+        chosen = "→" if price.model_id == settings.model else " "
+        reasoning = "bisa mati" if price.reasoning_can_be_off else "selalu aktif"
+        print(
+            f"{chosen} {price.model_id:<18}{price.provider_id:<10}{price.input_per_mtok:>8}{price.output_per_mtok:>8}"
+            f"{max_cost_ae(price, SAMPLE_LIMITS):>17} Æ  {reasoning}"
+        )
+    print("\nHarga USD per 1 juta token, diperiksa 2026-12-24. Reservasi dihitung untuk 1.000 token masuk + 250 keluar.")
+    for provider, name in KEY_NAMES.items():
+        print(f"{name:<34}{'terisi' if provider in settings.api_keys else 'kosong'}")
+    cap = "belum ditetapkan" if settings.cycle_cap_usd is None else f"${settings.cycle_cap_usd}"
+    print(f"batas siklus {cap} · batas run ${settings.run_cap_usd} atau {settings.run_cap_calls} panggilan")
+    missing = settings.missing_for_live()
+    print(f"belum siap live: {', '.join(missing)}" if missing else "pengaturan live lengkap")
+    print("panggilan berbayar belum tersedia sebelum PR 04")
+
+
+def _switch(args: argparse.Namespace) -> None:
+    ledger = Ledger(LIVE_LEDGER, "live")
+    try:
+        if args.command == "stop-paid":
+            ledger.stop_paid(args.reason)
+        else:
+            for anomaly in ledger.statement()["anomalies"]:
+                if args.note and anomaly["resolution"] is None:
+                    ledger.resolve_anomaly(anomaly["anomaly_id"], args.note)
+            ledger.allow_paid()
+        print(f"pengiriman berbayar: {'berhenti, ' + ledger.stop_reason if ledger.stop_reason else 'diizinkan'}")
+    finally:
+        ledger.close()
+
+
+def _billing(args: argparse.Namespace) -> None:
+    path = LIVE_LEDGER if args.live else find_run(args.runs_dir, args.run) / LEDGER_NAME
+    if not path.is_file():
+        print("belum ada ledger biaya nyata, 0 Æ terpakai" if args.live else "run ini dibuat sebelum ledger tersedia")
+        return
+    ledger = Ledger(path, "live" if args.live else "fixture")
+    try:
+        print(render_statement(ledger.statement(), ledger.audit(), args.invoice_usd))
+    finally:
+        ledger.close()
 
 
 def _existing(args: argparse.Namespace) -> None:
@@ -136,8 +212,17 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     try:
-        _run(args) if args.command == "run" else _existing(args)
-    except (LookupError, OSError, ValueError, ValidationError, ReducerError, ReplayMismatch, sqlite3.Error) as error:
+        if args.command == "run":
+            _run(args)
+        elif args.command == "models":
+            _models()
+        elif args.command == "billing":
+            _billing(args)
+        elif args.command in ("stop-paid", "allow-paid"):
+            _switch(args)
+        else:
+            _existing(args)
+    except FAILURES as error:
         print(f"gagal: {error}", file=sys.stderr)
         return 1
     return 0

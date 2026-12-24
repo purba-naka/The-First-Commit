@@ -7,9 +7,11 @@ from first_commit.cli import main
 
 
 @pytest.fixture
-def cli(tmp_path, capsys):
+def cli(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
     def call(command, *args, code=0):
-        assert main([command, "--runs-dir", str(tmp_path / "runs"), *args]) == code
+        assert main([command, *args]) == code
         captured = capsys.readouterr()
         return captured.out if code == 0 else captured.err
 
@@ -48,6 +50,34 @@ def test_report_and_case(cli):
     assert "dipakai bersama" in cli("report", "--agent", "nova", code=1)
     assert "tidak ada" in cli("report", "--agent", "zorg", "--day", "3", code=1)
     assert "replay cocok · hari 10 sampai 30" in cli("replay", "--from-day", "10")
+
+
+def test_billing_statement_reconciles_the_sample_run(cli):
+    cli("run", "--fixtures", "contoh_krisis")
+    text = cli("billing", "--invoice-usd", "0.002")
+    assert "bukan uang nyata" in text
+    assert "audit log   cocok" in text
+    assert "final 1620 · tertahan 500" in text
+    assert "faktur      2000 Æ, selisih 380 Æ" in text
+    assert "biaya 80 Æ · status settled" in cli("report", "--agent", "raka", "--day", "11")
+    assert "1620 Æ final, 500 Æ tertahan" in cli("report")
+    assert not (cli.runs.parent / "private").exists()
+    assert "0 Æ terpakai" in cli("billing", "--live")
+
+
+def test_kill_switch_survives_between_commands(cli):
+    assert "berhenti, uji" in cli("stop-paid", "--reason", "uji")
+    assert "BIAYA NYATA" in cli("billing", "--live")
+    assert "diizinkan" in cli("allow-paid")
+
+
+def test_models_lists_catalog_without_printing_keys(cli, monkeypatch):
+    monkeypatch.setenv("FIRST_COMMIT_MODEL", "gpt-6-luna")
+    monkeypatch.setenv("FIRST_COMMIT_OPENAI_API_KEY", "sk-rahasia")
+    text = cli("models")
+    assert "→ gpt-6-luna" in text and "claude-opus-5-6" in text and "deepseek-flash" in text
+    assert "sk-rahasia" not in text
+    assert "belum siap live: FIRST_COMMIT_CYCLE_CAP_USD, FIRST_COMMIT_LIVE=on" in text
 
 
 def test_failures_are_reported_without_traceback(cli):

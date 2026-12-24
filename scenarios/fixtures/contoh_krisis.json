@@ -18,7 +18,7 @@
     "outcome": "filtered",
     "decision": {"action": "set_plan", "buy": {"item": "water", "qty_per_day": 50, "price": 100}}
   },
-  {"day": 11, "agent_id": "h04", "outcome": "refused"},
+  {"day": 11, "agent_id": "h04", "outcome": "refused", "usage": {"input_tokens": 800}},
   {
     "day": 11,
     "agent_id": "h07",
