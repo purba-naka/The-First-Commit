@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from . import contracts
+from . import akasha, contracts
 from .agents import observe
 from .cortex import Cortex
 from .market import build_orders, match
@@ -50,6 +50,8 @@ def supply(ctx: PhaseContext) -> None:
         now, before = ctx.scenario.capacity(item, ctx.item.day), ctx.state.capacity[item]
         if now != before:
             ctx.emit("supply_changed", {"item": item, "per_producer": now, "previous": before})
+    akasha.note_facts(ctx)
+    akasha.offer_licenses(ctx)
 
 
 def production(ctx: PhaseContext) -> None:
@@ -60,7 +62,9 @@ def production(ctx: PhaseContext) -> None:
 
 def observation(ctx: PhaseContext) -> None:
     for obs in [observe(ctx.state, agent_id, ctx.cortex.strategy) for agent_id in sorted(ctx.state.agents)]:
-        ctx.emit("observation_frozen", obs.model_dump(mode="json"))
+        if ctx.config.memory:
+            obs = obs.model_copy(update={"memories": akasha.recall(ctx.state, obs)})
+        ctx.emit("observation_frozen", obs.recorded())
 
 
 def _bound(ctx: PhaseContext, agent_id: str) -> bool:
@@ -69,6 +73,9 @@ def _bound(ctx: PhaseContext, agent_id: str) -> bool:
 
 
 def _resolve(ctx: PhaseContext, obs: Observation) -> tuple[dict[str, Any], Attempt | None]:
+    skilled = akasha.licensed_action(ctx, obs)
+    if skilled:
+        return ctx.cortex.apply_rule(obs, *skilled), None
     advised = contracts.engage(ctx, obs) if contracts.wants_help(ctx, obs) else None
     return advised or ctx.cortex.resolve(obs, ctx.state.closed)
 
@@ -141,6 +148,12 @@ def consumption(ctx: PhaseContext) -> None:
         for item in ITEMS:
             if cap is not None and agent.stock[item] > cap:
                 ctx.emit("stock_discarded", {"agent_id": agent_id, "item": item, "qty": agent.stock[item] - cap})
+    _remember_day(ctx)
+
+
+def _remember_day(ctx: PhaseContext) -> None:
+    akasha.note_experiences(ctx)
+    akasha.pass_stories(ctx)
 
 
 def report(ctx: PhaseContext) -> None:

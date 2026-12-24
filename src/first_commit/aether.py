@@ -57,6 +57,15 @@ CREATE TABLE IF NOT EXISTS settlements (
     usage TEXT,
     settled_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS transfers (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    cycle_id TEXT NOT NULL REFERENCES cycles,
+    giver TEXT NOT NULL,
+    receiver TEXT NOT NULL,
+    amount_ae INTEGER NOT NULL CHECK (amount_ae > 0),
+    reason TEXT NOT NULL UNIQUE
+);
 CREATE TABLE IF NOT EXISTS transitions (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
@@ -241,10 +250,37 @@ class Ledger:
         return row["spent"], row["calls"] or 0
 
     def _released_limit(self, cycle: sqlite3.Row, allocation: sqlite3.Row) -> int:
+        if allocation["scope"] == "agent":
+            return allocation["limit_ae"] + self._transferred(cycle["cycle_id"], allocation["owner"])
         if allocation["daily_release_ae"] is None:
             return allocation["limit_ae"]
         elapsed = self.clock.utcnow().astimezone(UTC) - datetime.fromisoformat(cycle["starts_at"])
         return min(allocation["limit_ae"], allocation["daily_release_ae"] * (elapsed.days + 1))
+
+    def _transferred(self, cycle_id: str, owner: str) -> int:
+        row = self._db.execute(
+            "SELECT COALESCE(SUM(CASE WHEN receiver = ? THEN amount_ae ELSE -amount_ae END), 0) AS net "
+            "FROM transfers WHERE cycle_id = ? AND (giver = ? OR receiver = ?)",
+            (owner, cycle_id, owner, owner),
+        ).fetchone()
+        return row["net"]
+
+    def transfer(self, giver: str, receiver: str, amount_ae: int, reason: str) -> None:
+        with self._transaction():
+            if self._db.execute("SELECT 1 FROM transfers WHERE reason = ?", (reason,)).fetchone():
+                return
+            cycle = self.current_cycle()
+            if cycle is None:
+                raise LedgerError("tidak ada siklus aktif")
+            sides = [self._allocation(cycle["cycle_id"], "agent", owner) for owner in (giver, receiver)]
+            if giver == receiver or None in sides or sides[0]["parent"] != sides[1]["parent"]:
+                raise LedgerError("realokasi hanya antar warga di dunia yang sama")
+            if amount_ae < 1 or amount_ae > self.available("agent", giver):
+                raise LedgerError(f"{giver} tidak punya {amount_ae} Æ yang bebas")
+            self._db.execute(
+                "INSERT INTO transfers (at, cycle_id, giver, receiver, amount_ae, reason) VALUES (?, ?, ?, ?, ?, ?)",
+                (self._now(), cycle["cycle_id"], giver, receiver, amount_ae, reason),
+            )
 
     def available(self, scope: Scope | None = None, owner: str | None = None) -> int:
         cycle = self.current_cycle()

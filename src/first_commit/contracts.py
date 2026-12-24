@@ -19,7 +19,8 @@ POLICY_OUTCOMES = frozenset({"refused", "filtered", "local_block"})
 
 
 def snapshot_hash(obs: Observation) -> str:
-    return hashlib.sha256(obs.model_dump_json().encode()).hexdigest()[:16]
+    skip = None if obs.memories else {"memories"}
+    return hashlib.sha256(obs.model_dump_json(exclude=skip).encode()).hexdigest()[:16]
 
 
 def estimate(success: float, total: float) -> float:

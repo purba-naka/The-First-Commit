@@ -24,6 +24,15 @@ from .routing import hand_over_grants, snapshot
 from .runs import create_run, export, find_run, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .settings import API_KEY_NAME, load_settings
+from .skills import (
+    disable_skill,
+    load_catalog_file,
+    parse_proposal,
+    published,
+    render_stories,
+    value_skill,
+    verify_skill,
+)
 from .trials import WINDOWS, TrialPostponed, create_trial, load_state, run_trial, save_state
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
@@ -73,6 +82,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--api-agents", default="h01", help="mode live: rumah tangga yang memakai API, pisahkan koma")
     run.add_argument("--use-routing", action="store_true", help="mode live: pilih model per jenis tugas dari bukti")
     run.add_argument("--routing-dir", type=Path, default=Path("routing"))
+    run.add_argument("--skill", action="append", default=[], help="skill dari katalog yang dipakai semua warga")
+    run.add_argument("--memory", action="store_true", help="warga mencatat pengalaman")
+    run.add_argument("--stories", action="store_true", help="warga saling meneruskan cerita")
+    run.add_argument("--akasha", type=Path, default=Path("akasha"))
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
     command("resume", "lepas jeda dan lanjutkan sampai akhir")
@@ -115,6 +128,14 @@ def build_parser() -> argparse.ArgumentParser:
     services.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
     services.add_argument("--seeds", default="42,43,44,45,46")
     services.add_argument("--root", type=Path, default=Path("experiments"))
+
+    command("stories", "rantai cerita dan kesetiaannya pada rekaman asli")
+    skill = commands.add_parser("skill", help="verifikasi, nilai atau nonaktifkan aturan bersama")
+    skill.add_argument("action", choices=["list", "verify", "value", "disable"])
+    skill.add_argument("target", nargs="?", help="berkas usulan atau ID skill")
+    skill.add_argument("--experiment", type=Path, help="eksperimen A/B/C pembanding")
+    skill.add_argument("--reason", default="dinonaktifkan operator")
+    skill.add_argument("--akasha", type=Path, default=Path("akasha"))
 
     duel = commands.add_parser("trial", help="uji dua cara mengambil keputusan pada situasi yang sama")
     duel.add_argument("--source", type=Path, required=True, help="folder eksperimen sumber situasi")
@@ -159,6 +180,10 @@ def _run(args: argparse.Namespace) -> None:
         model_id=access.settings.model if access else None,
         api_agents=sorted({names[name] for name in chosen}),
         strategy="planned" if rights else None,
+        memory=args.memory,
+        storytelling=args.stories,
+        skills=[published(args.akasha, key) for key in args.skill],
+        skill_users=sorted(h.agent_id for h in scenario.households) if args.skill else [],
         routes=routes,
         grants=grants,
     )
@@ -203,6 +228,31 @@ def _compare_hiring(args: argparse.Namespace) -> None:
     path, _ = create_hiring_design(args.root, args.scenarios.split(","), seeds, clock)
     run_hiring(path, clock, lambda line: print(line, flush=True))
     print(f"hasil: {path / 'decision.md'}")
+
+
+def _skill(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    if args.action == "list":
+        entries = load_catalog_file(args.akasha / "catalog.json").entries
+        for key, entry in sorted(entries.items()):
+            print(f"{key:<22} {entry.status:<10} skor {entry.score_gain:+g}  terburuk {entry.worst_gain:+g}  {entry.note}")
+        if not entries:
+            print("katalog masih kosong")
+        return
+    if args.target is None:
+        raise ValueError(f"skill {args.action} butuh target")
+    if args.action == "verify":
+        entry, rows = verify_skill(args.akasha, parse_proposal(Path(args.target).read_text(encoding="utf-8")), clock)
+        print(f"{entry.skill.key}: {entry.status}, {entry.note}")
+        print(f"{len(rows)} dunia uji, median skor {entry.score_gain:+g}, median rumah terburuk {entry.worst_gain:+g}")
+    elif args.action == "value":
+        if args.experiment is None:
+            raise ValueError("skill value butuh --experiment")
+        book, _ = value_skill(args.akasha, args.target, args.experiment, clock)
+        print(f"hasil bersih {book.net_ae} Æ untuk {len(book.savings)} dunia")
+    else:
+        disable_skill(args.akasha, args.target, args.reason)
+        print(f"{args.target} dinonaktifkan")
 
 
 def _trial(args: argparse.Namespace) -> None:
@@ -412,6 +462,12 @@ def main(argv: list[str] | None = None) -> int:
             _experiment(args)
         elif args.command == "compare-hiring":
             _compare_hiring(args)
+        elif args.command == "skill":
+            _skill(args)
+        elif args.command == "stories":
+            store = open_store(find_run(args.runs_dir, args.run), SystemClock())
+            print(render_stories(store.manifest(), store.events()))
+            store.close()
         elif args.command == "contracts":
             print(list_contracts(find_run(args.runs_dir, args.run), SystemClock(), args.id))
         elif args.command == "trial":

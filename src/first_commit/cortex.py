@@ -93,7 +93,27 @@ class Cortex:
             "cost_ae": attempt.cost_ae or 0 if attempt else 0,
             "plan": plan.model_dump(mode="json"),
         }
+        if obs.memories and source != "rule":
+            payload["memory_ids"] = [m.memory_id for m in obs.memories]
         return payload, attempt
+
+    def apply_rule(self, obs: Observation, action: SetPlan, rule_id: str) -> dict[str, Any]:
+        decision_id = decision_id_for(obs)
+        return {
+            "decision_id": decision_id,
+            "observation_id": obs.observation_id,
+            "actor_id": obs.agent_id,
+            "source": "rule",
+            "rule_id": rule_id,
+            "model_version": None,
+            "triggers": list(obs.triggers),
+            "outcome": "ok",
+            "reason": None,
+            "applied_action": "set_plan",
+            "closed": False,
+            "cost_ae": 0,
+            "plan": self._plan(decision_id, obs, action, "rule").model_dump(mode="json"),
+        }
 
     def _without_advice(self, decision_id: str, obs: Observation) -> tuple[str, Plan]:
         if obs.plan and obs.plan.active(obs.day):

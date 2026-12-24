@@ -16,6 +16,7 @@ from .models import (
     Tally,
     WorldState,
 )
+from .akasha import grant_license, store_memory
 from .rng import SplitMix64
 
 
@@ -200,6 +201,22 @@ def _contract_settled(s: WorldState, e: Event) -> None:
             setattr(tally, name, getattr(tally, name) + amount)
 
 
+def _memory_written(s: WorldState, e: Event) -> None:
+    store_memory(s, e.payload)
+
+
+def _skill_licensed(s: WorldState, e: Event) -> None:
+    try:
+        grant_license(s, e.payload, e.day)
+    except ValueError as error:
+        raise ReducerError(f"{e.event_id}: {error}") from None
+
+
+def _skill_disabled(s: WorldState, e: Event) -> None:
+    if e.payload["skill"] not in s.disabled_skills:
+        s.disabled_skills.append(e.payload["skill"])
+
+
 def _consumed(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["agent_id"]]
     for item, qty in e.payload["consumed"].items():
@@ -242,6 +259,9 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "trade_executed": _trade_executed,
     "order_settled": _order_settled,
     "prices_published": _prices_published,
+    "memory_written": _memory_written,
+    "skill_licensed": _skill_licensed,
+    "skill_disabled": _skill_disabled,
     "tender_opened": _tender_opened,
     "bid_placed": _bid_placed,
     "contract_accepted": _contract_accepted,

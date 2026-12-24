@@ -121,6 +121,11 @@ class Announcement(Strict):
     previous: int
 
 
+class Recall(Strict):
+    memory_id: str
+    text: str
+
+
 class Observation(Strict):
     observation_id: str
     day: int
@@ -133,6 +138,10 @@ class Observation(Strict):
     announcements: list[Announcement]
     plan: Plan | None
     triggers: list[Trigger]
+    memories: list[Recall] = []
+
+    def recorded(self) -> dict[str, Any]:
+        return self.model_dump(mode="json", exclude=None if self.memories else {"memories"})
 
 
 class TokenLimits(Strict):
@@ -206,6 +215,80 @@ class Scenario(Strict):
         return self.production[item]
 
 
+class SkillTest(Strict):
+    left: Literal[
+        "stock.own", "stock.other", "credits", "last_price.own", "last_price.other", "supply.own", "supply.other"
+    ]
+    op: Literal["<", "<=", ">", ">=", "=="]
+    right: int = Field(ge=0, le=10_000)
+
+
+class SkillBuy(Strict):
+    qty_per_day: int = Field(ge=1, le=100)
+    price: int = Field(ge=1, le=10_000)
+
+
+class SkillSell(SkillBuy):
+    keep: int = Field(default=1, ge=0, le=100)
+
+
+class SkillRule(Strict):
+    when: list[SkillTest] = Field(max_length=3)
+    sell: SkillSell | None = None
+    buy: SkillBuy | None = None
+    valid_days: int = Field(ge=1, le=7)
+
+
+class Prerequisites(Strict):
+    rules_version: str
+    min_storage: int = Field(ge=1)
+    max_price: int = Field(ge=1)
+
+
+class Skill(Strict):
+    skill_id: str = Field(pattern=r"^[a-z0-9_]{3,40}$")
+    version: int = Field(ge=1)
+    title: str = Field(max_length=80)
+    author: str
+    origin_scenario: str
+    origin_event_id: str | None = None
+    rules: list[SkillRule] = Field(min_length=1, max_length=6)
+    prerequisites: Prerequisites
+    fee: int = Field(ge=0, le=20)
+    license_days: int = Field(ge=1, le=60)
+
+    @property
+    def key(self) -> str:
+        return f"{self.skill_id}@{self.version}"
+
+
+class License(Strict):
+    skill: Skill
+    licensed_day: int
+    expires_day: int
+
+
+class StoryClaims(Strict):
+    day: int
+    place: str
+    item: Item
+    households: int
+
+
+class Memory(Strict):
+    memory_id: str
+    owner: str | None
+    kind: Literal["pengalaman", "fakta", "cerita"]
+    day: int
+    text: str = Field(max_length=300)
+    source_event_ids: list[str]
+    rules_version: str
+    expires_day: int
+    story_id: str | None = None
+    generation: int = 0
+    claims: StoryClaims | None = None
+
+
 class ConsultantSpec(Strict):
     ask: int = Field(ge=1)
     policy: str
@@ -236,6 +319,12 @@ class RunConfig(Strict):
     grants: dict[Category, RouteGrant] = {}
     hiring: Literal["trust", "cheapest"] | None = None
     consultants: dict[str, ConsultantSpec] = {}
+    memory: bool = False
+    storytelling: bool = False
+    skills: list[Skill] = []
+    skill_users: list[str] = []
+    skill_shutdown: dict[str, int] = {}
+    author_leaves_on: int | None = None
 
 
 class RunManifest(Strict):
@@ -309,4 +398,9 @@ class WorldState(Strict):
     closed: dict[str, Outcome] = {}
     contracts: dict[str, Contract] = {}
     trust: dict[str, dict[Category, dict[str, Tally]]] = {}
+    memories: dict[str, list[Memory]] = {}
+    facts: list[Memory] = []
+    stories: dict[str, Memory] = {}
+    licenses: dict[str, dict[str, License]] = {}
+    disabled_skills: list[str] = []
     score: int = 0

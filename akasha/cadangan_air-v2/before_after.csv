@@ -1,0 +1,11 @@
+scenario,seed,score_A,score_B,score_C,score_skill,worst_A,worst_B,worst_C,worst_skill,cost_C,cost_skill,discovery
+pasar_fajar_geser,42,284,282,282,294,26,25,25,28,2891,0,False
+pasar_fajar_geser,43,283,277,279,292,26,23,25,27,2858,0,False
+pasar_fajar_geser,44,283,276,282,292,26,23,26,27,2754,0,False
+pasar_fajar_geser,45,285,282,279,293,26,25,24,28,3146,0,False
+pasar_fajar_geser,46,285,276,282,292,27,23,25,27,2975,0,False
+pasar_fajar_ketat,42,285,283,289,299,26,24,25,29,3043,0,True
+pasar_fajar_ketat,43,285,284,284,297,26,25,25,28,2834,0,True
+pasar_fajar_ketat,44,285,286,284,299,27,25,25,29,3088,0,True
+pasar_fajar_ketat,45,285,286,284,295,27,26,26,28,2806,0,True
+pasar_fajar_ketat,46,285,286,280,295,27,25,24,28,3147,0,True

@@ -1,0 +1,13 @@
+scenario,seed,adoption,score_before,score_after,worst_before,worst_after,user_gain_days,other_gain_days
+pasar_fajar_geser,53,semua,285,291,26,27,6,0
+pasar_fajar_geser,53,separuh,285,291,26,27,2,4
+pasar_fajar_geser,54,semua,283,290,26,26,7,0
+pasar_fajar_geser,54,separuh,283,291,26,28,5,3
+pasar_fajar_geser,55,semua,282,294,26,28,12,0
+pasar_fajar_geser,55,separuh,282,291,26,27,4,5
+pasar_fajar_paceklik,53,semua,285,297,27,27,12,0
+pasar_fajar_paceklik,53,separuh,285,291,27,27,1,5
+pasar_fajar_paceklik,54,semua,285,299,26,29,14,0
+pasar_fajar_paceklik,54,separuh,285,291,26,27,0,6
+pasar_fajar_paceklik,55,semua,285,298,26,28,13,0
+pasar_fajar_paceklik,55,separuh,285,291,26,27,0,6

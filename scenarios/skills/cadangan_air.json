@@ -1,0 +1,90 @@
+{
+  "skill_id": "cadangan_air",
+  "version": 1,
+  "title": "Isi gudang sampai lima unit sebelum pasokan terganggu",
+  "author": "h06",
+  "origin_scenario": "pasar_fajar_ketat",
+  "origin_event_id": null,
+  "rules": [
+    {
+      "when": [
+        {
+          "left": "stock.other",
+          "op": "<=",
+          "right": 3
+        }
+      ],
+      "sell": {
+        "qty_per_day": 2,
+        "price": 1,
+        "keep": 1
+      },
+      "buy": {
+        "qty_per_day": 3,
+        "price": 1
+      },
+      "valid_days": 1
+    },
+    {
+      "when": [
+        {
+          "left": "stock.other",
+          "op": "==",
+          "right": 4
+        }
+      ],
+      "sell": {
+        "qty_per_day": 2,
+        "price": 1,
+        "keep": 1
+      },
+      "buy": {
+        "qty_per_day": 2,
+        "price": 1
+      },
+      "valid_days": 1
+    },
+    {
+      "when": [
+        {
+          "left": "stock.other",
+          "op": "==",
+          "right": 5
+        }
+      ],
+      "sell": {
+        "qty_per_day": 2,
+        "price": 1,
+        "keep": 1
+      },
+      "buy": {
+        "qty_per_day": 1,
+        "price": 1
+      },
+      "valid_days": 1
+    },
+    {
+      "when": [
+        {
+          "left": "stock.other",
+          "op": ">=",
+          "right": 6
+        }
+      ],
+      "sell": {
+        "qty_per_day": 2,
+        "price": 1,
+        "keep": 1
+      },
+      "buy": null,
+      "valid_days": 1
+    }
+  ],
+  "prerequisites": {
+    "rules_version": "pasar-1",
+    "min_storage": 5,
+    "max_price": 3
+  },
+  "fee": 2,
+  "license_days": 30
+}

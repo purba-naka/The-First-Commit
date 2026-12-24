@@ -109,6 +109,9 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
     employers = {e.payload["contract_id"]: e.payload["employer"] for e in by_kind["tender_opened"]}
     for e in by_kind["contract_accepted"]:
         credits[employers[e.payload["contract_id"]]] -= e.payload["price"]
+    for e in by_kind["skill_licensed"]:
+        credits[e.payload["licensee"]] -= e.payload["fee"]
+        credits[e.payload["author"]] += e.payload["fee"]
     for e in by_kind["contract_settled"]:
         credits[e.payload["paid_to"]] += e.payload["amount"]
 
