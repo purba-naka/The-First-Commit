@@ -39,6 +39,17 @@ def test_run_pause_resume_and_replay(cli):
     assert json.loads((run / "checkpoint.json").read_text(encoding="utf-8"))["day"] == 30
 
 
+def test_report_and_case(cli):
+    cli("run", "--scenario", "pasar_fajar_ketat", "--fixtures", "contoh_krisis")
+    assert "hari kebutuhan terpenuhi" in cli("report")
+    case = cli("report", "--agent", "nova", "--day", "11")
+    assert "h01-k0011 · sumber fixture" in case
+    assert "produksi air per produsen 3 menjadi 1" in case
+    assert "dipakai bersama" in cli("report", "--agent", "nova", code=1)
+    assert "tidak ada" in cli("report", "--agent", "zorg", "--day", "3", code=1)
+    assert "replay cocok · hari 10 sampai 30" in cli("replay", "--from-day", "10")
+
+
 def test_failures_are_reported_without_traceback(cli):
     assert "belum ada run" in cli("replay", code=1)
     assert "PR 04" in cli("run", "--mode", "live", code=1)

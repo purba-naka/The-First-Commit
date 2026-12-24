@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 from .chronos import Engine
 from .clock import Clock
 from .models import FixtureResponse, RunConfig, Scenario
+from .report import build_report
 from .scenario import build_manifest
 from .store import RunStore
 
@@ -39,9 +42,15 @@ def open_store(path: Path, clock: Clock) -> RunStore:
     return RunStore(path / DB_NAME, clock)
 
 
-def export(path: Path, store: RunStore) -> None:
-    lines = "".join(event.model_dump_json() + "\n" for event in store.events())
+def export(path: Path, store: RunStore) -> dict[str, Any]:
+    events = store.events()
+    lines = "".join(event.model_dump_json() + "\n" for event in events)
     (path / "events.jsonl").write_text(lines, encoding="utf-8", newline="\n")
     (path / "checkpoint.json").write_text(
         store.checkpoint().model_dump_json(indent=2), encoding="utf-8", newline="\n"
     )
+    report = build_report(store.manifest(), events)
+    (path / "report.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    return report

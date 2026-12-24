@@ -13,6 +13,7 @@ from .clock import SystemClock
 from .models import RunConfig
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
+from .report import find_agent, render_case, render_summary
 from .runs import create_run, export, find_run, open_store
 from .scenario import load_fixtures, load_scenario
 
@@ -48,6 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
     until = command("run-until", "jalankan sampai hari tertentu")
     until.add_argument("--day", type=int, required=True)
 
+    report = command("report", "tampilkan laporan atau satu kasus rumah tangga")
+    report.add_argument("--agent", help="id atau nama rumah tangga")
+    report.add_argument("--day", type=int)
+
     again = command("replay", "putar ulang rekaman dan cocokkan")
     again.add_argument("--from-day", type=int, default=0)
     again.add_argument("--offline", action="store_true", help="replay selalu offline")
@@ -79,8 +84,9 @@ def _advance(path: Path, engine: Engine, day: int | None) -> None:
 
 
 def _finish(path: Path, engine: Engine, status: str) -> None:
-    export(path, engine.store)
+    summary = export(path, engine.store)["summary"]
     print(f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · mode fixture")
+    print(f"skor {summary['score']}/{summary['max_score']} · kekurangan {summary['shortage_count']}")
     engine.store.close()
 
 
@@ -92,6 +98,16 @@ def _existing(args: argparse.Namespace) -> None:
         store.paused = True
         store.close()
         print(f"jeda diminta untuk {path.name}")
+        return
+    if args.command == "report":
+        if (args.agent is None) != (args.day is None):
+            raise ValueError("--agent dan --day dipakai bersama")
+        if args.agent:
+            manifest = store.manifest()
+            print(render_case(manifest, store.events(), find_agent(manifest, args.agent), args.day))
+        else:
+            print(render_summary(export(path, store)))
+        store.close()
         return
     if args.command == "replay":
         result = replay(store, args.from_day)

@@ -1,0 +1,274 @@
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import Any
+
+from .models import ITEMS, Event, RunManifest
+
+ITEM_TEXT = {"food": "pangan", "water": "air"}
+REASON_TEXT = {
+    "no_offer": "tidak ada penawaran tersisa",
+    "price_above_bid": "harga penjual di atas tawaran pembeli",
+    "insufficient_credits": "saldo tidak cukup",
+    "no_bid": "tidak ada pembeli tersisa",
+    "stock_limited": "stok terbatas",
+    "order_too_small": "jumlah pesanan terlalu kecil",
+    "no_order": "rencana tidak memesan barang ini",
+}
+
+
+def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
+    stock = {
+        (h.agent_id, item): manifest.scenario.initial_stock[item] for h in manifest.scenario.households for item in ITEMS
+    }
+    moves: dict[tuple[int, str, str], Counter] = defaultdict(Counter)
+    closed_days = []
+    for e in events:
+        p = e.payload
+        if e.kind == "produced":
+            moves[e.day, p["agent_id"], p["item"]]["produced"] += p["qty"]
+        elif e.kind == "trade_executed":
+            moves[e.day, p["seller"], p["item"]]["sold"] += p["qty"]
+            moves[e.day, p["buyer"], p["item"]]["bought"] += p["qty"]
+        elif e.kind == "consumed":
+            for item, qty in p["consumed"].items():
+                moves[e.day, p["agent_id"], item]["consumed"] += qty
+        elif e.kind == "stock_discarded":
+            moves[e.day, p["agent_id"], p["item"]]["discarded"] += p["qty"]
+        elif e.kind == "day_closed":
+            closed_days.append(e.day)
+    rows = []
+    for day in closed_days:
+        for agent_id, item in stock:
+            m = moves[day, agent_id, item]
+            start = stock[agent_id, item]
+            end = start + m["produced"] + m["bought"] - m["sold"] - m["consumed"] - m["discarded"]
+            stock[agent_id, item] = end
+            rows.append(
+                {
+                    "day": day,
+                    "agent_id": agent_id,
+                    "item": item,
+                    "start": start,
+                    **{k: m[k] for k in ("produced", "bought", "sold", "consumed", "discarded")},
+                    "end": end,
+                }
+            )
+    return rows
+
+
+def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
+    by_kind: dict[str, list[Event]] = defaultdict(list)
+    for e in events:
+        by_kind[e.kind].append(e)
+    names = {h.agent_id: h.name for h in manifest.scenario.households}
+    days = [e.day for e in by_kind["day_closed"]]
+    done = set(days)
+    ledger = _ledger(manifest, events)
+
+    met = Counter(e.payload["agent_id"] for e in by_kind["consumed"] if e.payload["met"] and e.day in done)
+    shortages = [
+        {
+            "day": e.day,
+            "agent_id": e.payload["agent_id"],
+            "name": names[e.payload["agent_id"]],
+            **s,
+            "event_id": e.event_id,
+        }
+        for e in by_kind["consumed"]
+        for s in e.payload["shortages"]
+        if e.day in done
+    ]
+    short_days = sorted({s["day"] for s in shortages})
+    recovered = None
+    if short_days and days[-1] > short_days[-1]:
+        recovered = short_days[-1] + 1
+
+    decisions = [e.payload for e in by_kind["decision_made"]]
+    external = [d for d in decisions if d["source"] != "rule"]
+    sent = [d for d in external if d["outcome"] != "local_block"]
+    blocked = sum(d["outcome"] in ("refused", "filtered") for d in sent)
+    asked = {(d["actor_id"], int(d["decision_id"][-4:])) for d in external}
+    reached = max((e.day for e in events), default=0)
+
+    totals: dict[tuple[int, str], Counter] = defaultdict(Counter)
+    for row in ledger:
+        totals[row["day"], row["item"]].update(
+            {k: row[k] for k in ("start", "produced", "bought", "sold", "consumed", "discarded", "end")}
+        )
+    scores = {e.day: e.payload["score"] for e in by_kind["day_closed"]}
+    prices = {e.day: e.payload["last_price"] for e in by_kind["prices_published"]}
+    trades = Counter(e.day for e in by_kind["trade_executed"])
+    credits = {h.agent_id: manifest.scenario.initial_credits for h in manifest.scenario.households}
+    for e in by_kind["trade_executed"]:
+        cost = e.payload["qty"] * e.payload["price"]
+        credits[e.payload["seller"]] += cost
+        credits[e.payload["buyer"]] -= cost
+
+    score, best = sum(scores.values()), len(names) * len(days)
+    lowest = min((met[a] for a in names), default=0)
+    return {
+        "run": {
+            "run_id": manifest.run_id,
+            "world_id": manifest.world_id,
+            "scenario_id": manifest.scenario.scenario_id,
+            "seed": manifest.config.seed,
+            "policy": manifest.config.policy,
+            "mode": manifest.config.mode,
+            "rules_version": manifest.rules_version,
+            "days_done": len(days),
+            "days_planned": manifest.config.days,
+        },
+        "summary": {
+            "score": score,
+            "max_score": best,
+            "worst_households": {"days_met": lowest, "agent_ids": [a for a in names if met[a] == lowest]},
+            "shortage_count": len(shortages),
+            "first_shortage_day": short_days[0] if short_days else None,
+            "recovered_on_day": recovered,
+            "trades": sum(trades.values()),
+            "decisions_by_source": dict(sorted(Counter(d["source"] for d in decisions).items())),
+            "decisions_by_outcome": dict(sorted(Counter(d["outcome"] for d in decisions).items())),
+            "fallback_decisions": sum(d["applied_action"] == "fallback" for d in decisions),
+            "continued_after_failure": sum(d["applied_action"] == "continue_plan" for d in decisions),
+            "plans_reused": len(by_kind["plan_reused"]),
+            "delayed_decisions": 0,
+            "attempts_sent": len(sent),
+            "attempts_blocked": blocked,
+            "local_blocks": len(external) - len(sent),
+            "blocked_share": blocked / len(sent) if sent else None,
+            "unused_fixtures": [
+                f"{f.agent_id} hari {f.day}"
+                for f in manifest.fixtures
+                if f.day <= reached and (f.agent_id, f.day) not in asked
+            ],
+            "cost_ae": sum(d["cost_ae"] for d in decisions),
+            "cost_kind": "fixture, tanpa uang nyata",
+        },
+        "daily": [
+            {
+                "day": day,
+                "score": scores[day],
+                "trades": trades[day],
+                "last_price": prices[day],
+                "stock": {item: dict(totals[day, item]) for item in ITEMS},
+                "short_agents": sorted({s["agent_id"] for s in shortages if s["day"] == day}),
+            }
+            for day in days
+        ],
+        "agents": [
+            {
+                "agent_id": h.agent_id,
+                "name": h.name,
+                "produces": h.produces,
+                "days_met": met[h.agent_id],
+                "short_days": sorted({s["day"] for s in shortages if s["agent_id"] == h.agent_id}),
+                "decisions": sum(d["actor_id"] == h.agent_id for d in decisions),
+                "fallback_decisions": sum(
+                    d["actor_id"] == h.agent_id and d["applied_action"] == "fallback" for d in decisions
+                ),
+                "credits": credits[h.agent_id],
+            }
+            for h in manifest.scenario.households
+        ],
+        "shortages": shortages,
+        "ledger": ledger,
+    }
+
+
+def render_summary(report: dict[str, Any]) -> str:
+    run, s = report["run"], report["summary"]
+    names = {a["agent_id"]: a["name"] for a in report["agents"]}
+    worst = s["worst_households"]
+    who = "semua sama" if len(worst["agent_ids"]) == len(names) else ", ".join(names[a] for a in worst["agent_ids"])
+    share = "N/A" if s["blocked_share"] is None else f"{s['attempts_blocked']}/{s['attempts_sent']}"
+    sources = ", ".join(f"{k} {v}" for k, v in s["decisions_by_source"].items()) or "tidak ada"
+    if not s["shortage_count"]:
+        recovery = "tidak ada kekurangan"
+    elif s["recovered_on_day"]:
+        recovery = f"mulai hari {s['first_shortage_day']}, pulih hari {s['recovered_on_day']}"
+    else:
+        recovery = f"mulai hari {s['first_shortage_day']}, belum pulih"
+    lines = [
+        f"{run['scenario_id']} · seed {run['seed']} · kebijakan {run['policy']} · mode {run['mode']}",
+        f"hari kebutuhan terpenuhi  {s['score']}/{s['max_score']}",
+        f"rumah terburuk            {worst['days_met']}/{run['days_done']} ({who})",
+        f"kekurangan                {s['shortage_count']} ({recovery})",
+        f"transaksi                 {s['trades']}",
+        f"keputusan                 {sources}; rencana lama dipakai {s['plans_reused']} kali",
+        f"cadangan                  {s['fallback_decisions']} fallback, "
+        f"{s['continued_after_failure']} lanjut rencana lama setelah gagal",
+        f"ditolak atau terfilter    {share}; blokir lokal {s['local_blocks']}; ditunda {s['delayed_decisions']}",
+        f"biaya                     {s['cost_ae']} Æ ({s['cost_kind']})",
+    ]
+    if s["unused_fixtures"]:
+        lines.append(f"fixture tidak terpakai    {', '.join(s['unused_fixtures'])}")
+    lines += ["", "hari  skor  air: produksi/stok akhir  harga pangan/air  kekurangan"]
+    for d in report["daily"]:
+        water = d["stock"]["water"]
+        price = "/".join(str(d["last_price"][item] or "-") for item in ITEMS)
+        short = ", ".join(names[a] for a in d["short_agents"]) or "-"
+        lines.append(f"{d['day']:>4}  {d['score']:>4}  {water['produced']:>12}/{water['end']:<11}  {price:>16}  {short}")
+    return "\n".join(lines)
+
+
+def find_agent(manifest: RunManifest, text: str) -> str:
+    for h in manifest.scenario.households:
+        if text.lower() in (h.agent_id, h.name.lower()):
+            return h.agent_id
+    raise LookupError(f"rumah tangga {text} tidak ada")
+
+
+def render_case(manifest: RunManifest, events: list[Event], agent_id: str, day: int) -> str:
+    names = {h.agent_id: h.name for h in manifest.scenario.households}
+    today = [e for e in events if e.day == day]
+    rows = [r for r in _ledger(manifest, events) if r["day"] == day and r["agent_id"] == agent_id]
+    if not rows:
+        raise LookupError(f"hari {day} belum selesai")
+    obs = next(e for e in today if e.kind == "observation_frozen" and e.payload["agent_id"] == agent_id).payload
+    made = next((e.payload for e in today if e.payload.get("actor_id") == agent_id), None)
+    lines = [f"{names[agent_id]} ({agent_id}) · hari {day}"]
+    for change in obs["announcements"]:
+        lines.append(
+            f"pengumuman  produksi {ITEM_TEXT[change['item']]} per produsen "
+            f"{change['previous']} menjadi {change['per_producer']}"
+        )
+    if made:
+        detail = f", alasan {made['reason']}" if made["reason"] else ""
+        lines.append(
+            f"keputusan   {made['decision_id']} · sumber {made['source']} · hasil {made['outcome']}{detail} · "
+            f"tindakan {made['applied_action']} · pemicu {', '.join(made['triggers'])} · {made['cost_ae']} Æ"
+        )
+        plan = made["plan"]
+    else:
+        plan = obs["plan"]
+        lines.append("keputusan   tidak ada pemicu, rencana lama dipakai")
+    lines.append(f"rencana     {plan['plan_id']} dari {plan['decision_id']} · asal {plan['origin']}")
+    for e in today:
+        p = e.payload
+        if e.kind == "order_settled" and p["agent_id"] == agent_id:
+            verb = "jual" if p["side"] == "sell" else "beli"
+            why = f" · {REASON_TEXT[p['reason']]}" if p["reason"] else ""
+            ids = f" · {', '.join(p['trade_ids'])}" if p["trade_ids"] else ""
+            lines.append(
+                f"pesanan     {verb} {ITEM_TEXT[p['item']]} {p['filled']}/{p['requested']} pada {p['price']} ₡{ids}{why}"
+            )
+        elif e.kind == "trade_executed" and agent_id in (p["seller"], p["buyer"]):
+            lines.append(
+                f"transaksi   {p['trade_id']} · {names[p['seller']]} ke {names[p['buyer']]} · "
+                f"{p['qty']} {ITEM_TEXT[p['item']]} × {p['price']} ₡"
+            )
+    for r in rows:
+        lines.append(
+            f"stok {ITEM_TEXT[r['item']]:<6} {r['start']} + produksi {r['produced']} + beli {r['bought']} "
+            f"− jual {r['sold']} − konsumsi {r['consumed']} − terbuang {r['discarded']} = {r['end']}"
+        )
+    eaten = next(e for e in today if e.kind == "consumed" and e.payload["agent_id"] == agent_id).payload
+    if eaten["met"]:
+        lines.append("hasil       kebutuhan terpenuhi")
+    for s in eaten["shortages"]:
+        lines.append(
+            f"hasil       kekurangan {ITEM_TEXT[s['item']]}: {REASON_TEXT[s['reason']]} "
+            f"(pesanan {s['order_event_id'] or 'tidak ada'}, rencana {s['plan_id']})"
+        )
+    return "\n".join(lines)
