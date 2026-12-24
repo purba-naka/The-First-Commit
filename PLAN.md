@@ -37,6 +37,8 @@ Kota butuh pangan dan air. Sepuluh rumah tangga punya kemampuan produksi berbeda
 - Agent hanya melihat stok dan saldo sendiri, harga publik terakhir, reputasi mitra, serta pengumuman hari ini. Simpan jadwal krisis di engine. Jangan bocorkan perubahan di masa depan ke prompt.
 - Ketika tidak ada keputusan baru, jalankan rencana yang masih valid. Jika rencana kedaluwarsa, gunakan kebijakan cadangan yang sama untuk semua kelompok dan tandai di laporan.
 
+**Skenario kedua** — Angka di atas tidak menimbulkan kekurangan air, jadi `pasar_fajar_ketat` menambahkan batas simpan 5 unit per barang dan krisis hari 11–20. Alasannya ada di [catatan fase 01](phases/01-pasar.md).
+
 **Kebijakan pembanding** — Simpan satu unit barang produksi sendiri, jual maksimal dua unit sisanya seharga 1 ₡, dan beli satu unit barang lain seharga maksimal 1 ₡. Uji apakah menimbun cadangan atau mengubah strategi saat krisis memperbaiki hasil.
 
 ### Contoh keputusan yang sah
@@ -104,18 +106,18 @@ Setiap PR di bawah adalah satu unit kerja yang dapat diuji. Nama perintah merupa
 
 ### PR 01 · Kerangka dan mesin waktu
 
-- [ ] Buat `pyproject.toml`, `src/first_commit/`, `tests/`, `scenarios/pasar_fajar.json`, dan `.env.example` tanpa kredensial. Abaikan file rahasia, database dan log mentah di Git.
-- [ ] Definisikan `WorldState`, `AgentState`, `Event`, `Plan`, dan `RunConfig`. Pisahkan fungsi perubahan state dari akses jaringan dan waktu nyata.
-- [ ] Buat antrean kejadian yang stabil, seed tetap, penyimpanan event, serta checkpoint akhir hari berisi state, antrean dan keadaan generator acak.
-- [ ] Uji bahwa 30 hari langsung dan 12 hari + restart + 18 hari menghasilkan state akhir identik, tanpa memproses suatu event dua kali.
+- [x] Buat `pyproject.toml`, `src/first_commit/`, `tests/`, `scenarios/pasar_fajar.json`, dan `.env.example` tanpa kredensial. Abaikan file rahasia, database dan log mentah di Git.
+- [x] Definisikan `WorldState`, `AgentState`, `Event`, `Plan`, dan `RunConfig`. Pisahkan fungsi perubahan state dari akses jaringan dan waktu nyata.
+- [x] Buat antrean kejadian yang stabil, seed tetap, penyimpanan event, serta checkpoint akhir hari berisi state, antrean dan keadaan generator acak.
+- [x] Uji bahwa 30 hari langsung dan 12 hari + restart + 18 hari menghasilkan state akhir identik, tanpa memproses suatu event dua kali.
 
 **Selesai ketika** kalender dapat maju 30 hari dalam hitungan detik pada mode fixture tanpa jaringan.
 
 ### PR 02 · Pasar dan laporan pertama
 
-- [ ] Implementasikan aturan bagian 2, kebijakan pembanding, dan respons contoh. Catat penyebab tiap keputusan, transaksi, kegagalan dan pemakaian rencana lama.
-- [ ] Tambahkan tes pasokan hari 10, 11, 15, dan 16. Verifikasi total Credits selalu 1.000, stok tidak negatif, dan transaksi memindahkan barang serta pembayaran secara atomik.
-- [ ] Buat laporan per hari dan per agent. Tampilkan skor kebutuhan, agent terburuk, jumlah keputusan, keputusan yang ditunda, pemakaian fallback, dan biaya.
+- [x] Implementasikan aturan bagian 2, kebijakan pembanding, dan respons contoh. Catat penyebab tiap keputusan, transaksi, kegagalan dan pemakaian rencana lama.
+- [x] Tambahkan tes pasokan hari 10, 11, 15, dan 16. Verifikasi total Credits selalu 1.000, stok tidak negatif, dan transaksi memindahkan barang serta pembayaran secara atomik.
+- [x] Buat laporan per hari dan per agent. Tampilkan skor kebutuhan, agent terburuk, jumlah keputusan, keputusan yang ditunda, pemakaian fallback, dan biaya.
 
 **Selesai ketika** hasil krisis dapat dijelaskan dari transaksi individual, termasuk siapa yang kekurangan air dan mengapa.
 
