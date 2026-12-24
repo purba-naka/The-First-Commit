@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from .chronos import Engine
 from .models import RULES_VERSION
+from .providers.replay import ReplayProvider
 from .reducer import EventGap, reduce
 from .store import RunStore
 
@@ -33,7 +34,7 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     scratch = RunStore(":memory:")
     try:
         scratch.initialize(manifest, start)
-        engine = Engine(scratch, state=start)
+        engine = Engine(scratch, state=start, provider=ReplayProvider(source))
         position = start.log_seq
         last = recorded[-1].seq if recorded else position
         while engine.state.log_seq < last:

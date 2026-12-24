@@ -3,15 +3,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from .agents import observe
+from .cortex import Cortex
 from .models import Event, QueueItem, Scenario, WorldState
 from .reducer import apply_in_place
 from .rng import SplitMix64
 
 
 class PhaseContext:
-    def __init__(self, state: WorldState, scenario: Scenario, item: QueueItem):
+    def __init__(self, state: WorldState, scenario: Scenario, item: QueueItem, cortex: Cortex):
         self.state = state
         self.scenario = scenario
+        self.cortex = cortex
         self.item = item
         self.events: list[Event] = []
 
@@ -37,19 +40,43 @@ def supply(ctx: PhaseContext) -> None:
     ctx.emit("day_opened", {"market_seed": market_seed, "rng": {**ctx.state.rng, "market": rng.hex}})
 
 
+def observation(ctx: PhaseContext) -> None:
+    for obs in [observe(ctx.state, agent_id) for agent_id in sorted(ctx.state.agents)]:
+        ctx.emit("observation_frozen", obs.model_dump(mode="json"))
+
+
+def decision(ctx: PhaseContext) -> None:
+    observations = ctx.state.observations
+    resolved = {
+        agent_id: ctx.cortex.resolve(obs, ctx.state.closed) for agent_id, obs in observations.items() if obs.triggers
+    }
+    for agent_id in sorted(observations):
+        if agent_id in resolved:
+            ctx.emit("decision_made", resolved[agent_id])
+        else:
+            plan = observations[agent_id].plan
+            ctx.emit(
+                "plan_reused",
+                {"agent_id": agent_id, "plan_id": plan.plan_id, "age_days": ctx.item.day - plan.start_day},
+                cause_id=ctx.state.agents[agent_id].plan_event_id,
+            )
+
+
 def report(ctx: PhaseContext) -> None:
     ctx.emit("day_closed", {"score": 0})
 
 
 HANDLERS: dict[str, Callable[[PhaseContext], None]] = {
     "supply": supply,
+    "observation": observation,
+    "decision": decision,
     "report": report,
 }
 
 
-def process(state: WorldState, scenario: Scenario) -> PhaseContext:
+def process(state: WorldState, scenario: Scenario, cortex: Cortex) -> PhaseContext:
     item = state.queue[0]
-    ctx = PhaseContext(state.model_copy(deep=True), scenario, item)
+    ctx = PhaseContext(state.model_copy(deep=True), scenario, item, cortex)
     handler = HANDLERS.get(item.phase_name)
     if handler:
         handler(ctx)

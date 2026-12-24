@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from typing import Literal
 
+from .agents import POLICIES
 from .clock import Clock, SystemClock
+from .cortex import Cortex
 from .models import QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
+from .providers import Provider
+from .providers.fixture import FixtureProvider
 from .reducer import initial_state, reduce
 from .store import RunStore
 
@@ -13,12 +17,22 @@ RunStatus = Literal["paused", "reached", "finished"]
 
 
 class Engine:
-    def __init__(self, store: RunStore, clock: Clock | None = None, state: WorldState | None = None):
+    def __init__(
+        self,
+        store: RunStore,
+        clock: Clock | None = None,
+        state: WorldState | None = None,
+        provider: Provider | None = None,
+    ):
         self.store = store
         self.clock = clock or SystemClock()
         self.manifest = store.manifest()
         if self.manifest.config.mode != "fixture":
             raise ValueError(f"mode {self.manifest.config.mode} belum tersedia sebelum PR 04")
+        policy = self.manifest.config.policy
+        self.cortex = Cortex(
+            policy, POLICIES[policy], provider or FixtureProvider(self.manifest.fixtures), store
+        )
         self.state = state or self._recover()
 
     @classmethod
@@ -39,7 +53,7 @@ class Engine:
             return None
         item = self.state.queue[0]
         with offline():
-            ctx = process(self.state, self.manifest.scenario)
+            ctx = process(self.state, self.manifest.scenario, self.cortex)
         closes_day = item.phase_name == "report"
         self.store.append(ctx.events, checkpoint=ctx.state if closes_day else None)
         self.state = ctx.state

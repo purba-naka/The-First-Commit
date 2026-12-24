@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 
-from .models import ITEMS, PHASES, AgentState, Event, QueueItem, RunManifest, WorldState
+from .models import ITEMS, PHASES, AgentState, Event, Observation, Plan, QueueItem, RunManifest, WorldState
 from .rng import SplitMix64
 
 
@@ -46,6 +46,28 @@ def _day_opened(s: WorldState, e: Event) -> None:
     s.rng = dict(e.payload["rng"])
 
 
+def _observation_frozen(s: WorldState, e: Event) -> None:
+    agent_id = e.payload["agent_id"]
+    s.observations[agent_id] = Observation.model_validate(e.payload)
+    s.agents[agent_id].triggers = []
+
+
+def _decision_made(s: WorldState, e: Event) -> None:
+    agent = s.agents[e.payload["actor_id"]]
+    plan = Plan.model_validate(e.payload["plan"])
+    if agent.plan is None or agent.plan.plan_id != plan.plan_id:
+        agent.plan = plan
+        agent.plan_event_id = e.event_id
+    if e.payload["closed"]:
+        s.closed[e.payload["decision_id"]] = e.payload["outcome"]
+
+
+def _plan_reused(s: WorldState, e: Event) -> None:
+    plan = s.agents[e.payload["agent_id"]].plan
+    if plan is None or plan.plan_id != e.payload["plan_id"]:
+        raise ReducerError(f"{e.event_id}: rencana {e.payload['plan_id']} tidak aktif")
+
+
 def _item_done(s: WorldState, e: Event) -> None:
     if not s.queue or s.queue[0].item_id != e.payload["item_id"]:
         raise ReducerError(f"{e.event_id}: {e.payload['item_id']} bukan kepala antrean")
@@ -63,6 +85,9 @@ def _day_closed(s: WorldState, e: Event) -> None:
 
 _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "day_opened": _day_opened,
+    "observation_frozen": _observation_frozen,
+    "decision_made": _decision_made,
+    "plan_reused": _plan_reused,
     "item_done": _item_done,
     "day_closed": _day_closed,
 }

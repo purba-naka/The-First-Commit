@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .clock import Clock, SystemClock
-from .models import Event, RunManifest, WorldState
+from .models import Event, ProviderResult, RunManifest, Source, WorldState
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS events (
     recorded_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS checkpoints (day INTEGER PRIMARY KEY, log_seq INTEGER NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS journal (decision_id TEXT PRIMARY KEY, source TEXT NOT NULL, result TEXT);
 """
 
 
@@ -100,6 +101,23 @@ class RunStore:
         self._db.execute(
             "INSERT OR REPLACE INTO checkpoints VALUES (?, ?, ?)", (state.day, state.log_seq, state.model_dump_json())
         )
+
+    def journal_open(self, decision_id: str, source: Source) -> None:
+        self._db.execute("INSERT INTO journal VALUES (?, ?, NULL)", (decision_id, source))
+
+    def journal_resolve(self, decision_id: str, result: ProviderResult) -> None:
+        self._db.execute(
+            "UPDATE journal SET result = ? WHERE decision_id = ? AND result IS NULL",
+            (result.model_dump_json(), decision_id),
+        )
+
+    def journal_entry(self, decision_id: str) -> tuple[Source, ProviderResult | None] | None:
+        row = self._db.execute(
+            "SELECT source, result FROM journal WHERE decision_id = ?", (decision_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return row[0], ProviderResult.model_validate_json(row[1]) if row[1] else None
 
     def events(self, after: int = 0) -> list[Event]:
         rows = self._db.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq", (after,))

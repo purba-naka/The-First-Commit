@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+from typing import Any
+
+from .agents import InvalidAction, Policy, fallback, parse_action
+from .models import CLOSING_OUTCOMES, KeepPlan, Observation, Outcome, Plan, ProviderResult, SetPlan
+from .providers import Provider
+from .store import RunStore
+
+
+def decision_id_for(obs: Observation) -> str:
+    return f"{obs.agent_id}-k{obs.day:04d}"
+
+
+class Cortex:
+    def __init__(self, policy_name: str, policy: Policy, provider: Provider, journal: RunStore):
+        self.policy_name = policy_name
+        self.policy = policy
+        self.provider = provider
+        self.journal = journal
+
+    def _ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
+        entry = self.journal.journal_entry(decision_id)
+        if entry is not None:
+            source, result = entry
+            if result is None:
+                result = ProviderResult(source=source, outcome="unknown")
+                self.journal.journal_resolve(decision_id, result)
+            return result
+        if not self.provider.handles(decision_id, obs):
+            return None
+        self.journal.journal_open(decision_id, self.provider.source)
+        result = self.provider.decide(decision_id, obs)
+        if result.outcome != "ok":
+            result = result.model_copy(update={"decision": None})
+        self.journal.journal_resolve(decision_id, result)
+        return result
+
+    def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> dict[str, Any]:
+        decision_id = decision_id_for(obs)
+        action: SetPlan | KeepPlan | None = None
+        source, outcome, reason = "rule", "ok", None
+        if decision_id in closed:
+            outcome = closed[decision_id]
+        elif (result := self._ask(decision_id, obs)) is None:
+            action = self.policy(obs)
+        else:
+            source, outcome = result.source, result.outcome
+            if outcome == "ok":
+                try:
+                    action = parse_action(result.decision, obs)
+                except InvalidAction as error:
+                    outcome, reason = "invalid", str(error)
+
+        if isinstance(action, SetPlan):
+            applied, plan = "set_plan", self._plan(decision_id, obs, action, source)
+        elif isinstance(action, KeepPlan):
+            applied, plan = "keep_plan", obs.plan
+        elif obs.plan and obs.plan.active(obs.day):
+            applied, plan = "continue_plan", obs.plan
+        else:
+            applied, plan = "fallback", self._plan(decision_id, obs, fallback(obs), "fallback")
+        return {
+            "decision_id": decision_id,
+            "observation_id": obs.observation_id,
+            "actor_id": obs.agent_id,
+            "source": source,
+            "rule_id": self.policy_name if source == "rule" else None,
+            "model_version": None,
+            "triggers": list(obs.triggers),
+            "outcome": outcome,
+            "reason": reason,
+            "applied_action": applied,
+            "closed": outcome in CLOSING_OUTCOMES,
+            "cost_ae": 0,
+            "plan": plan.model_dump(mode="json"),
+        }
+
+    @staticmethod
+    def _plan(decision_id: str, obs: Observation, action: SetPlan, origin: str) -> Plan:
+        return Plan(
+            plan_id=f"{obs.agent_id}-p{obs.day:04d}",
+            decision_id=decision_id,
+            start_day=obs.day,
+            valid_days=action.valid_days,
+            sell=action.sell,
+            buy=action.buy,
+            review_on=action.review_on,
+            origin=origin,
+        )

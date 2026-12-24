@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+from ..models import Observation, ProviderResult, Source
+from ..store import RunStore
+
+
+class MissingDecisionTrace(LookupError):
+    def __init__(self, decision_id: str):
+        super().__init__(f"jejak keputusan {decision_id} hilang dari rekaman")
+        self.decision_id = decision_id
+
+
+class ReplayProvider:
+    source: Source = "fixture"
+
+    def __init__(self, recording: RunStore):
+        self._recording = recording
+        self._sources = {
+            e.payload["decision_id"]: e.payload["source"] for e in recording.events() if e.kind == "decision_made"
+        }
+
+    def handles(self, decision_id: str, obs: Observation) -> bool:
+        if decision_id not in self._sources:
+            raise MissingDecisionTrace(decision_id)
+        return self._sources[decision_id] != "rule"
+
+    def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
+        entry = self._recording.journal_entry(decision_id)
+        if entry is None or entry[1] is None:
+            raise MissingDecisionTrace(decision_id)
+        return entry[1]
