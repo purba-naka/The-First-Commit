@@ -19,7 +19,7 @@ Contoh JSON di prompt berisi jual 2, beli 1, harga 1, berlaku 5 hari. Isi perdag
 | Rencana baru dengan angka jual, beli, dan harga persis contoh | 37% |
 | Pembeli air yang hanya membeli 1 per hari sebelum krisis | 83–100% per kelompok |
 
-Akibatnya cadangan tidak terbentuk. Saat krisis mulai, lima rumah pembeli air menyimpan median 10–13 unit dari kapasitas 25, sementara sekitar 50 unit air per run terbuang di gudang produsen. Setelah krisis terasa, separuh pembeli menaikkan pesanan, tetapi air sudah tidak cukup. Semua kekurangan jatuh pada produsen pangan.
+Akibatnya cadangan tidak terbentuk. Saat krisis mulai, lima rumah pembeli air menyimpan median 10–13 unit dari kapasitas 25, sementara sekitar 50 unit air per run terbuang di gudang produsen. Setelah krisis terasa, 40–50% rencana baru pembeli air menaikkan pesanan, tetapi air sudah tidak cukup. Semua kekurangan jatuh pada produsen pangan.
 
 Sebagai pembanding, kebijakan penimbun buatan tangan memperoleh 295–299 pada `ketat` dengan aturan pasar yang sama. Ruang perbaikannya ada, sekitar 10–14 hari kebutuhan.
 
@@ -33,7 +33,7 @@ Sebagai pembanding, kebijakan penimbun buatan tangan memperoleh 295–299 pada `
 
 - Biaya di ledger 91.796 Æ, sama persis dengan penurunan saldo CosmosIn $0,091796.
 - Seluruh 30 run cocok saat diputar ulang tanpa jaringan. Tidak ada penolakan atau gangguan teknis. Satu jawaban tidak sah.
-- Cache prompt menanggung 74% token masuk. Biaya nyata rata-rata 24 Æ per panggilan, lebih murah daripada perkiraan 40 Æ. Penghematan C terhadap B lebih kecil daripada selisih jumlah panggilannya karena panggilan B lebih sering memakai cache.
+- Cache prompt menanggung 74% token masuk. Biaya nyata rata-rata 24 Æ per panggilan, lebih murah daripada perkiraan 40 Æ. Penghematan C terhadap B lebih kecil daripada selisih jumlah panggilannya karena B sering menjawab `keep_plan`, yang jauh lebih pendek daripada rencana baru.
 
 ## Batas kesimpulan
 
