@@ -10,7 +10,7 @@ from typing import Any
 from .clock import Clock
 from .models import Event, RunConfig, RunManifest, SenateSpec, Strict, WorldState
 from .report import people
-from .runs import DB_NAME, create_run, open_store, reopen
+from .runs import DB_NAME, create_run, fork_opening, open_store, reopen
 from .scenario import load_scenario
 
 WAYS = {"tanpa": "none", "merata": "equal", "beasiswa": "merit", "pilihan": "free"}
@@ -185,8 +185,8 @@ def render_assembly(design: AssemblyDesign, rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def render_laws(manifest: RunManifest, events: list[Event]) -> str:
-    names = {h.agent_id: h.name for h in people(manifest, events)}
+def render_laws(manifest: RunManifest, events: list[Event], opening: WorldState | None = None) -> str:
+    names = {h.agent_id: h.name for h in people(manifest, events, opening)}
     lines = []
     for e in events:
         p, text = e.payload, None
@@ -230,6 +230,6 @@ def render_laws(manifest: RunManifest, events: list[Event]) -> str:
 def laws_of(run: Path, clock: Clock) -> str:
     store = open_store(run, clock)
     try:
-        return render_laws(store.manifest(), store.events())
+        return render_laws(store.manifest(), store.events(), fork_opening(store))
     finally:
         store.close()

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
-from .models import ITEMS, Event, Household, RunManifest
+from .models import CLOSED_IN_PARENT, ITEMS, Event, Household, RunManifest, WorldState
 
 ITEM_TEXT = {"food": "pangan", "water": "air"}
 REASON_TEXT = {
@@ -18,10 +18,15 @@ REASON_TEXT = {
 }
 
 
-def people(manifest: RunManifest, events: list[Event]) -> list[Household]:
+def people(manifest: RunManifest, events: list[Event], opening: WorldState | None = None) -> list[Household]:
     born = [e.payload for e in events if e.kind == "agent_born"]
     newcomers = [Household(agent_id=b["agent_id"], name=b["name"], produces=b["produces"]) for b in born]
-    return [*manifest.scenario.households, *newcomers]
+    if opening is None:
+        return [*manifest.scenario.households, *newcomers]
+    return [
+        *(Household(agent_id=a.agent_id, name=a.name, produces=a.produces) for a in opening.agents.values()),
+        *newcomers,
+    ]
 
 
 def _gifts(event: Event) -> list[tuple[str, str, dict[str, int], int]]:
@@ -33,11 +38,14 @@ def _gifts(event: Event) -> list[tuple[str, str, dict[str, int], int]]:
     return []
 
 
-def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
-    founders = {h.agent_id for h in manifest.scenario.households}
+def _ledger(manifest: RunManifest, events: list[Event], opening: WorldState | None = None) -> list[dict[str, Any]]:
+    if opening:
+        owned = {agent_id: agent.stock for agent_id, agent in opening.agents.items()}
+    else:
+        owned = {h.agent_id: manifest.scenario.initial_stock for h in manifest.scenario.households}
     stock = {
-        (h.agent_id, item): manifest.scenario.initial_stock[item] if h.agent_id in founders else 0
-        for h in people(manifest, events)
+        (h.agent_id, item): owned.get(h.agent_id, {}).get(item, 0)
+        for h in people(manifest, events, opening)
         for item in ITEMS
     }
     moves: dict[tuple[int, str, str], Counter] = defaultdict(Counter)
@@ -82,15 +90,15 @@ def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
     return rows
 
 
-def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
+def build_report(manifest: RunManifest, events: list[Event], opening: WorldState | None = None) -> dict[str, Any]:
     by_kind: dict[str, list[Event]] = defaultdict(list)
     for e in events:
         by_kind[e.kind].append(e)
-    households = people(manifest, events)
+    households = people(manifest, events, opening)
     names = {h.agent_id: h.name for h in households}
     days = [e.day for e in by_kind["day_closed"]]
     done = set(days)
-    ledger = _ledger(manifest, events)
+    ledger = _ledger(manifest, events, opening)
 
     met = Counter(e.payload["agent_id"] for e in by_kind["consumed"] if e.payload["met"] and e.day in done)
     shortages = [
@@ -111,12 +119,12 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
         recovered = short_days[-1] + 1
 
     decisions = [e.payload for e in by_kind["decision_made"]]
-    external = [d for d in decisions if d["source"] != "rule"]
+    external = [d for d in decisions if d["source"] != "rule" and d["reason"] != CLOSED_IN_PARENT]
     sent = [d for d in external if d["outcome"] not in ("local_block", "budget_denied")]
     attempts = [e.payload for e in by_kind["attempt_recorded"]]
     blocked = sum(d["outcome"] in ("refused", "filtered") for d in sent)
     asked = {(d["actor_id"], int(d["decision_id"][-4:])) for d in external}
-    reached = max((e.day for e in events), default=0)
+    first, reached = opening.day if opening else 0, max((e.day for e in events), default=0)
 
     totals: dict[tuple[int, str], Counter] = defaultdict(Counter)
     for row in ledger:
@@ -126,7 +134,10 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
     scores = {e.day: e.payload["score"] for e in by_kind["day_closed"]}
     prices = {e.day: e.payload["last_price"] for e in by_kind["prices_published"]}
     trades = Counter(e.day for e in by_kind["trade_executed"])
-    credits = Counter({h.agent_id: manifest.scenario.initial_credits for h in manifest.scenario.households})
+    if opening:
+        credits = Counter({agent_id: agent.credits for agent_id, agent in opening.agents.items()})
+    else:
+        credits = Counter({h.agent_id: manifest.scenario.initial_credits for h in manifest.scenario.households})
     for giver, receiver, _, amount in [gift for e in events for gift in _gifts(e)]:
         credits[giver] -= amount
         credits[receiver] += amount
@@ -156,6 +167,7 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
             "rules_version": manifest.rules_version,
             "days_done": len(days),
             "days_planned": manifest.config.days,
+            **({"parent_id": manifest.parent_id, "fork_day": manifest.fork.fork_day} if manifest.fork else {}),
         },
         "summary": {
             "score": score,
@@ -178,7 +190,7 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
             "unused_fixtures": [
                 f"{f.agent_id} hari {f.day}"
                 for f in manifest.fixtures
-                if f.day <= reached and (f.agent_id, f.day) not in asked
+                if first < f.day <= reached and (f.agent_id, f.day) not in asked
             ],
             "cost_ae": sum(d["cost_ae"] for d in decisions)
             + sum(e.payload["cost_ae"] for kind in ("portrait_written", "civic_answer") for e in by_kind[kind]),
@@ -229,7 +241,8 @@ def render_summary(report: dict[str, Any]) -> str:
         recovery = f"mulai hari {s['first_shortage_day']}, pulih hari {s['recovered_on_day']}"
     else:
         recovery = f"mulai hari {s['first_shortage_day']}, belum pulih"
-    lines = [
+    lines = [f"cabang dari {run['parent_id']} setelah hari {run['fork_day']}"] if "fork_day" in run else []
+    lines += [
         f"{run['scenario_id']} · seed {run['seed']} · kebijakan {run['policy']} · mode {run['mode']}",
         f"hari kebutuhan terpenuhi  {s['score']}/{s['max_score']}",
         f"rumah terburuk            {worst['days_met']}/{run['days_done']} ({who})",
@@ -289,10 +302,12 @@ def find_agent(manifest: RunManifest, text: str) -> str:
     raise LookupError(f"rumah tangga {text} tidak ada")
 
 
-def render_case(manifest: RunManifest, events: list[Event], agent_id: str, day: int) -> str:
-    names = {h.agent_id: h.name for h in manifest.scenario.households}
+def render_case(
+    manifest: RunManifest, events: list[Event], agent_id: str, day: int, opening: WorldState | None = None
+) -> str:
+    names = {h.agent_id: h.name for h in people(manifest, events, opening)}
     today = [e for e in events if e.day == day]
-    rows = [r for r in _ledger(manifest, events) if r["day"] == day and r["agent_id"] == agent_id]
+    rows = [r for r in _ledger(manifest, events, opening) if r["day"] == day and r["agent_id"] == agent_id]
     if not rows:
         raise LookupError(f"hari {day} belum selesai")
     obs = next(e for e in today if e.kind == "observation_frozen" and e.payload["agent_id"] == agent_id).payload

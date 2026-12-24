@@ -7,7 +7,7 @@ from typing import Any
 from .chronos import Engine
 from .clock import Clock
 from .live import LiveAccess, open_live_gateway, open_live_portraits
-from .models import FixtureResponse, RunConfig, Scenario
+from .models import CLOSED_IN_PARENT, FixtureResponse, ProviderResult, RunConfig, RunManifest, Scenario, WorldState
 from .report import build_report
 from .scenario import build_manifest
 from .store import RunStore
@@ -37,9 +37,32 @@ def create_run(
     return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, portraits)
 
 
+def inherited(closed: dict[str, str], live: bool) -> dict[str, ProviderResult]:
+    source = "api" if live else "fixture"
+    return {
+        decision_id: ProviderResult(source=source, outcome=outcome, reason=CLOSED_IN_PARENT)
+        for decision_id, outcome in closed.items()
+    }
+
+
+def _follow_parent(path: Path, store: RunStore, manifest: RunManifest, clock: Clock) -> None:
+    parent = path.parent / manifest.fork.parent_run_id
+    if not (parent / DB_NAME).is_file():
+        return
+    source = open_store(parent, clock)
+    try:
+        origin = source.manifest()
+        if origin.world_id == manifest.parent_id:
+            store.inherit_closed(inherited(source.closed_decisions(), origin.config.mode == "live"))
+    finally:
+        source.close()
+
+
 def reopen(path: Path, clock: Clock, access: LiveAccess | None = None) -> Engine:
     store = open_store(path, clock)
     manifest = store.manifest()
+    if manifest.fork:
+        _follow_parent(path, store, manifest, clock)
     live = manifest.config.mode == "live"
     gateway = open_live_gateway(access, manifest, clock) if live else None
     portraits = open_live_portraits(access, manifest, gateway) if live else None
@@ -62,6 +85,10 @@ def open_store(path: Path, clock: Clock) -> RunStore:
     return RunStore(path / DB_NAME, clock)
 
 
+def fork_opening(store: RunStore) -> WorldState | None:
+    return store.opening() if store.manifest().fork else None
+
+
 def export(path: Path, store: RunStore) -> dict[str, Any]:
     events = store.events()
     lines = "".join(event.model_dump_json() + "\n" for event in events)
@@ -69,7 +96,7 @@ def export(path: Path, store: RunStore) -> dict[str, Any]:
     (path / "checkpoint.json").write_text(
         store.checkpoint().model_dump_json(indent=2), encoding="utf-8", newline="\n"
     )
-    report = build_report(store.manifest(), events)
+    report = build_report(store.manifest(), events, fork_opening(store))
     (path / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )

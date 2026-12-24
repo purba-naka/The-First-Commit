@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .chronos import Engine
 from .models import RULES_VERSION
 from .providers.replay import ReplayPortraits, ReplayProvider
-from .reducer import EventGap, reduce
+from .reducer import check_sequence, reduce
 from .store import RunStore
 
 
@@ -25,11 +25,10 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     manifest = source.manifest()
     if manifest.rules_version != RULES_VERSION:
         raise ReplayMismatch(f"rekaman memakai aturan {manifest.rules_version}, engine memakai {RULES_VERSION}")
-    start = source.checkpoint(from_day)
+    first = manifest.fork.fork_day if manifest.fork else 0
+    start = source.checkpoint(max(from_day, first))
     recorded = source.events(after=start.log_seq)
-    for expected, event in enumerate(recorded, start.log_seq + 1):
-        if event.seq != expected:
-            raise EventGap(f"event urutan {expected} hilang sebelum {event.event_id}")
+    check_sequence(recorded, start.log_seq)
 
     scratch = RunStore(":memory:")
     try:
@@ -53,6 +52,6 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
                 position = event.seq
         if engine.state != reduce(start, recorded):
             raise ReplayMismatch("state akhir berbeda dari rekaman")
-        return ReplayResult(from_day, engine.state.day, len(recorded), engine.state.score)
+        return ReplayResult(start.day, engine.state.day, len(recorded), engine.state.score)
     finally:
         scratch.close()

@@ -4,6 +4,7 @@ __pycache__/
 dist/
 runs/
 private/
+chronicle/
 .env
 .env.*
 !.env.example

@@ -4,13 +4,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 RULES_VERSION = "pasar-1"
 PROMPT_VERSION = "none"
 
 ITEMS = ("food", "water")
 PHASES = ("supply", "production", "observation", "decision", "trade", "consumption", "report")
 CLOSING_OUTCOMES = frozenset({"local_block", "refused", "filtered", "unknown"})
+CLOSED_IN_PARENT = "tertutup_di_dunia_induk"
 
 Item = Literal["food", "water"]
 ReviewTrigger = Literal["supply_change", "trade_failed"]
@@ -440,6 +441,17 @@ class RunConfig(Strict):
     senate: SenateSpec | None = None
 
 
+class ForkOrigin(Strict):
+    kind: Literal["fork", "restore"] = "fork"
+    parent_run_id: str
+    fork_event_id: str | None
+    fork_day: int
+    fork_seq: int
+    parent_state_sha256: str
+    changes: dict[str, list[Any]] = {}
+    opening_energy: dict[str, int] = {}
+
+
 class RunManifest(Strict):
     run_id: str
     world_id: str
@@ -452,6 +464,7 @@ class RunManifest(Strict):
     scenario: Scenario
     fixtures: list[FixtureResponse] = []
     content_sha256: str
+    fork: ForkOrigin | None = None
 
 
 class AgentState(Strict):

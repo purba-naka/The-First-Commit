@@ -5,15 +5,18 @@ import sqlite3
 import sys
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
 from . import __version__
 from .aether import Ledger, LedgerError
 from .assembly import create_assembly_design, laws_of, run_assembly
+from .chronicle import check_link, read_archive, worlds, write_chronicle
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .experiment import ExperimentStopped, create_design, run_experiment
+from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
@@ -23,7 +26,7 @@ from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
 from .routing import hand_over_grants, snapshot
-from .runs import create_run, export, find_run, open_store, reopen
+from .runs import create_run, export, find_run, fork_opening, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .selfhood import create_selfhood_design, run_selfhood
 from .settings import API_KEY_NAME, load_settings
@@ -36,6 +39,7 @@ from .skills import (
     value_skill,
     verify_skill,
 )
+from .timelines import compare_worlds, create_timeline_design, render_comparison, run_timelines
 from .trials import WINDOWS, TrialPostponed, create_trial, load_state, run_trial, save_state
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
@@ -151,6 +155,26 @@ def build_parser() -> argparse.ArgumentParser:
     council.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
     council.add_argument("--seeds", default="42,43,44,45,46")
     council.add_argument("--root", type=Path, default=Path("experiments"))
+    branch = command("fork", "cabangkan dunia dari akhir satu hari lalu jalankan ulang sisanya")
+    branch.add_argument("--day", type=int, required=True, help="cabang dimulai setelah hari ini selesai")
+    branch.add_argument("--set", action="append", default=[], metavar="ATURAN=NILAI", help="misalnya senate.quorum_percent=30")
+    branch.add_argument("--mode", choices=["fixture", "live"], default="fixture", help="live memakai jatah baru dan bisa ditagih")
+    branch.add_argument("--until", type=int)
+    versus = command("compare", "bandingkan dua dunia yang punya titik cabang sama")
+    versus.add_argument("--with", dest="other", required=True, help="run kedua")
+    record = command("chronicle", "tulis sejarah tersanitasi ke repo khusus atau periksa isinya")
+    record.add_argument("action", choices=["write", "verify"])
+    record.add_argument("--root", type=Path, default=Path("chronicle"))
+    record.add_argument("--world", help="verify: satu dunia, bawaan semua")
+    recover = command("restore", "pulihkan dunia dari arsip secara offline", needs_run=False)
+    recover.add_argument("--root", type=Path, default=Path("chronicle"))
+    recover.add_argument("--world", required=True)
+    recover.add_argument("--day", type=int, required=True)
+    recover.add_argument("--until", type=int)
+    histories = commands.add_parser("timelines", help="bandingkan empat cabang dari masa lalu yang sama")
+    histories.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
+    histories.add_argument("--seeds", default="42,43,44,45,46")
+    histories.add_argument("--root", type=Path, default=Path("experiments"))
     command("stories", "rantai cerita dan kesetiaannya pada rekaman asli")
     skill = commands.add_parser("skill", help="verifikasi, nilai atau nonaktifkan aturan bersama")
     skill.add_argument("action", choices=["list", "verify", "value", "disable"])
@@ -338,6 +362,55 @@ def _trial(args: argparse.Namespace) -> None:
     print(f"hasil: {path / 'card.md'}")
 
 
+def _changes(pairs: list[str]) -> dict[str, Any]:
+    changes = {}
+    for pair in pairs:
+        key, found, value = pair.partition("=")
+        if not found:
+            raise ValueError(f"--set {pair} harus berbentuk ATURAN=NILAI")
+        changes[key.strip()] = int(value) if value.strip().isdecimal() else value.strip()
+    return changes
+
+
+def _announce(path: Path, engine: Engine) -> None:
+    fork = engine.manifest.fork
+    print(f"run {path.name}")
+    print(f"dunia {engine.manifest.world_id} dari {engine.manifest.parent_id}, event {fork.fork_event_id or 'hari 0'}")
+    for key, (before, after) in fork.changes.items():
+        print(f"{key}: {before} menjadi {after}")
+    paid = "keputusan baru bisa ditagih" if engine.manifest.config.mode == "live" else "offline, 0 tagihan nyata"
+    print(f"hari {fork.fork_day + 1} dan seterusnya dijalankan ulang, {paid}")
+
+
+def _fork(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    access = live_access() if args.mode == "live" else None
+    origin = origin_from_run(find_run(args.runs_dir, args.run), args.day, clock)
+    path, engine = create_fork(args.runs_dir, origin, _changes(args.set), clock, access)
+    _announce(path, engine)
+    _advance(path, engine, args.until)
+
+
+def _restore(args: argparse.Namespace) -> None:
+    archive = read_archive(args.root, args.world)
+    path, engine = create_fork(args.runs_dir, origin_from_archive(archive, args.day), {}, SystemClock())
+    _announce(path, engine)
+    _advance(path, engine, args.until)
+
+
+def _chronicle(args: argparse.Namespace) -> None:
+    if args.action == "write":
+        head = write_chronicle(find_run(args.runs_dir, args.run), args.root, SystemClock())
+        print(f"{head.world_id}: {len(head.eras)} catatan di {args.root}")
+        return
+    names = [args.world] if args.world else worlds(args.root)
+    if not names:
+        raise LookupError(f"belum ada sejarah di {args.root}")
+    for name in names:
+        archive = read_archive(args.root, name)
+        print(f"{name}: cocok, {len(archive.events)} event sampai hari {archive.latest.day}, {check_link(args.root, archive)}")
+
+
 def _advance(path: Path, engine: Engine, day: int | None) -> None:
     try:
         status = STATUS_TEXT[engine.run_until(day)]
@@ -469,7 +542,7 @@ def _existing(args: argparse.Namespace) -> None:
             raise ValueError("--agent dan --day dipakai bersama")
         if args.agent:
             manifest = store.manifest()
-            print(render_case(manifest, store.events(), find_agent(manifest, args.agent), args.day))
+            print(render_case(manifest, store.events(), find_agent(manifest, args.agent), args.day, fork_opening(store)))
         else:
             print(render_summary(export(path, store)))
         store.close()
@@ -521,6 +594,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"hasil: {path / 'decision.md'}")
         elif args.command == "laws":
             print(laws_of(find_run(args.runs_dir, args.run), SystemClock()))
+        elif args.command == "fork":
+            _fork(args)
+        elif args.command == "restore":
+            _restore(args)
+        elif args.command == "chronicle":
+            _chronicle(args)
+        elif args.command == "compare":
+            paths = [find_run(args.runs_dir, name) for name in (args.run, args.other)]
+            print(render_comparison(compare_worlds(*paths, SystemClock())))
+        elif args.command == "timelines":
+            clock = SystemClock()
+            seeds = [int(seed) for seed in args.seeds.split(",")]
+            path, _ = create_timeline_design(args.root, args.scenarios.split(","), seeds, clock)
+            run_timelines(path, clock, lambda line: print(line, flush=True))
+            print(f"hasil: {path / 'decision.md'}")
         elif args.command == "selfhood":
             _selfhood(args)
         elif args.command == "lineage":
@@ -530,7 +618,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"hasil: {path / 'decision.md'}")
         elif args.command == "family":
             store = open_store(find_run(args.runs_dir, args.run), SystemClock())
-            print(render_family(store.manifest(), store.events(), store.checkpoint()))
+            print(render_family(store.checkpoint()))
             store.close()
         elif args.command == "stories":
             store = open_store(find_run(args.runs_dir, args.run), SystemClock())

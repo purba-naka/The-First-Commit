@@ -327,5 +327,5 @@ def test_family_tree_links_every_child_to_known_parents(grown):
     rows = family_rows(grown.state)
     known = {r["agent_id"] for r in rows}
     assert all(set(r["parents"].split()) <= known for r in rows)
-    tree = render_family(grown.manifest, grown.store.events(), grown.state)
+    tree = render_family(grown.state)
     assert "-->" in tree and "†" in tree

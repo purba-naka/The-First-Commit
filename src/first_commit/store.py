@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .clock import Clock, SystemClock
-from .models import Event, ProviderResult, RunManifest, Source, WorldState
+from .models import CLOSING_OUTCOMES, Event, ProviderResult, RunManifest, Source, WorldState
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -33,6 +33,7 @@ class RunStore:
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")
         self._db.executescript(_SCHEMA)
+        self._world: str | None = None
 
     def close(self) -> None:
         self._db.close()
@@ -58,10 +59,13 @@ class RunStore:
     def _set(self, key: str, value: str) -> None:
         self._db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, value))
 
-    def initialize(self, manifest: RunManifest, state: WorldState) -> None:
+    def initialize(
+        self, manifest: RunManifest, state: WorldState, closed: dict[str, ProviderResult] | None = None
+    ) -> None:
         with self._transaction():
             self._set("manifest", manifest.model_dump_json())
             self._insert_checkpoint(state)
+            self._insert_closed(closed or {})
 
     def manifest(self) -> RunManifest:
         body = self._get("manifest")
@@ -78,9 +82,11 @@ class RunStore:
         self._set("paused", "1" if value else "0")
 
     def append(self, events: list[Event], checkpoint: WorldState | None = None) -> None:
-        now = self._clock.utcnow().isoformat()
+        now, world_id = self._clock.utcnow().isoformat(), self._world_id()
         with self._transaction():
             for event in events:
+                if world_id is not None and event.world_id != world_id:
+                    raise EventConflict(f"{event.event_id} milik dunia {event.world_id}, bukan {world_id}")
                 self._insert_event(event, now)
             if checkpoint is not None:
                 self._insert_checkpoint(checkpoint)
@@ -103,6 +109,29 @@ class RunStore:
             "INSERT OR REPLACE INTO checkpoints VALUES (?, ?, ?)", (state.day, state.log_seq, state.model_dump_json())
         )
 
+    def _world_id(self) -> str | None:
+        if self._world is None and self._get("manifest"):
+            self._world = self.manifest().world_id
+        return self._world
+
+    def _insert_closed(self, closed: dict[str, ProviderResult]) -> None:
+        self._db.executemany(
+            "INSERT OR IGNORE INTO journal VALUES (?, ?, ?)",
+            [(decision_id, r.source, r.model_dump_json()) for decision_id, r in closed.items()],
+        )
+
+    def inherit_closed(self, closed: dict[str, ProviderResult]) -> None:
+        with self._transaction():
+            self._insert_closed(closed)
+
+    def closed_decisions(self) -> dict[str, str]:
+        found = {}
+        for decision_id, body in self._db.execute("SELECT decision_id, result FROM journal ORDER BY rowid"):
+            outcome = ProviderResult.model_validate_json(body).outcome if body else "unknown"
+            if outcome in CLOSING_OUTCOMES:
+                found[decision_id] = outcome
+        return found
+
     def journal_open(self, decision_id: str, source: Source) -> None:
         self._db.execute("INSERT INTO journal VALUES (?, ?, NULL)", (decision_id, source))
 
@@ -123,6 +152,12 @@ class RunStore:
     def events(self, after: int = 0) -> list[Event]:
         rows = self._db.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq", (after,))
         return [Event.model_validate_json(body) for (body,) in rows]
+
+    def opening(self) -> WorldState:
+        row = self._db.execute("SELECT body FROM checkpoints ORDER BY day LIMIT 1").fetchone()
+        if row is None:
+            raise LookupError("run belum punya keadaan awal")
+        return WorldState.model_validate_json(row[0])
 
     def checkpoint(self, day: int | None = None) -> WorldState:
         query, args = "SELECT body FROM checkpoints ORDER BY day DESC LIMIT 1", ()

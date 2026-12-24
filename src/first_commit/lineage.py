@@ -8,7 +8,6 @@ from typing import Any
 
 from .clock import Clock
 from .models import TRAITS, AgentState, Event, GenesisSpec, RunConfig, RunManifest, Strict, WorldState
-from .report import people
 from .runs import DB_NAME, create_run, reopen
 from .scenario import load_scenario
 
@@ -114,13 +113,12 @@ def family_rows(state: WorldState) -> list[dict[str, Any]]:
     ]
 
 
-def render_family(manifest: RunManifest, events: list[Event], state: WorldState, limit: int = 60) -> str:
+def render_family(state: WorldState, limit: int = 60) -> str:
     folk = everyone(state)
-    names = {h.agent_id: h.name for h in people(manifest, events)}
     lines = ["```mermaid", "flowchart TD"]
     for agent in sorted(folk.values(), key=lambda a: (a.generation, a.agent_id))[:limit]:
         mark = "" if agent.agent_id in state.agents else " †"
-        lines.append(f"  {agent.agent_id}[{names[agent.agent_id]}{mark} · g{agent.generation}]")
+        lines.append(f"  {agent.agent_id}[{agent.name}{mark} · g{agent.generation}]")
         lines += [f"  {parent} --> {agent.agent_id}" for parent in agent.parents]
     lines.append("```")
     if len(folk) > limit:
@@ -164,7 +162,7 @@ def run_lineage(path: Path, clock: Clock, log: Callable[[str], None] = print) ->
     (path / "decision.md").write_text(render_lineage(design, rows), encoding="utf-8", newline="\n")
     manifest, events, state = showcase
     _write_csv(path / "family.csv", family_rows(state))
-    tree = f"# Silsilah {manifest.run_id}\n\nTanda † berarti sudah diarsipkan.\n\n{render_family(manifest, events, state)}\n"
+    tree = f"# Silsilah {manifest.run_id}\n\nTanda † berarti sudah diarsipkan.\n\n{render_family(state)}\n"
     (path / "family.md").write_text(tree, encoding="utf-8", newline="\n")
     return rows
 

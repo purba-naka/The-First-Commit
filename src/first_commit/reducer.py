@@ -30,6 +30,26 @@ class EventGap(ReducerError):
     pass
 
 
+def missing_event_id(before: Event | None, after: Event | None) -> str:
+    if before is None or (before.kind == "item_done" and after is not None):
+        return f"{after.event_id.rpartition('-')[0]}-000"
+    item, _, index = before.event_id.rpartition("-")
+    return f"{item}-{int(index) + 1:03d}"
+
+
+def check_sequence(events: list[Event], after_seq: int, last_seq: int | None = None) -> None:
+    before = None
+    for expected, event in enumerate(events, after_seq + 1):
+        if event.seq != expected:
+            lost = missing_event_id(before, event)
+            raise EventGap(f"event {lost} (urutan {expected}) hilang sebelum {event.event_id}")
+        before = event
+    reached = after_seq + len(events)
+    if last_seq is not None and reached < last_seq:
+        lost = missing_event_id(before, None) if before else f"urutan {reached + 1}"
+        raise EventGap(f"event {lost} (urutan {reached + 1}) hilang di akhir rekaman")
+
+
 def day_schedule(day: int) -> list[QueueItem]:
     return [QueueItem(day=day, phase=index) for index in range(len(PHASES))]
 
