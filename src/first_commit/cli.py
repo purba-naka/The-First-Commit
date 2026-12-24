@@ -19,9 +19,11 @@ from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
+from .routing import hand_over_grants, snapshot
 from .runs import create_run, export, find_run, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .settings import API_KEY_NAME, load_settings
+from .trials import WINDOWS, TrialPostponed, create_trial, load_state, run_trial, save_state
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
@@ -37,6 +39,7 @@ FAILURES = (
     ReducerError,
     ReplayMismatch,
     ExperimentStopped,
+    TrialPostponed,
     sqlite3.Error,
 )
 
@@ -67,6 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
     run.add_argument("--api-agents", default="h01", help="mode live: rumah tangga yang memakai API, pisahkan koma")
+    run.add_argument("--use-routing", action="store_true", help="mode live: pilih model per jenis tugas dari bukti")
+    run.add_argument("--routing-dir", type=Path, default=Path("routing"))
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
     command("resume", "lepas jeda dan lanjutkan sampai akhir")
@@ -103,6 +108,17 @@ def build_parser() -> argparse.ArgumentParser:
     trial.add_argument("--root", type=Path, default=Path("experiments"))
     trial.add_argument("--resume", metavar="ID", help="lanjutkan eksperimen yang terhenti")
 
+    duel = commands.add_parser("trial", help="uji dua cara mengambil keputusan pada situasi yang sama")
+    duel.add_argument("--source", type=Path, required=True, help="folder eksperimen sumber situasi")
+    duel.add_argument("--category", choices=["routine", "crisis"], required=True)
+    duel.add_argument("--comparator", required=True, help="aturan, contoh:KEBIJAKAN atau MODEL@PROMPT")
+    duel.add_argument("--candidate", required=True)
+    duel.add_argument("--pairs", type=int, default=20, help="pasangan per jendela")
+    duel.add_argument("--allow-paid", action="store_true", help="izinkan panggilan berbayar baru")
+    duel.add_argument("--cap-ae", type=int, default=0, help="batas Æ uji ini, wajib bila berbayar")
+    duel.add_argument("--root", type=Path, default=Path("trials"))
+    duel.add_argument("--routing-dir", type=Path, default=Path("routing"))
+
     again = command("replay", "putar ulang rekaman dan cocokkan")
     again.add_argument("--from-day", type=int, default=0)
     again.add_argument("--offline", action="store_true", help="replay selalu offline")
@@ -118,6 +134,13 @@ def _run(args: argparse.Namespace) -> None:
     chosen = [name.strip().lower() for name in args.api_agents.split(",")] if access else []
     if unknown := [name for name in chosen if name not in names]:
         raise LookupError(f"rumah tangga {', '.join(unknown)} tidak ada")
+    routing_path = args.routing_dir / "live.json"
+    if args.use_routing and not access:
+        raise ValueError("--use-routing hanya untuk mode live")
+    if args.use_routing and not routing_path.is_file():
+        raise FileNotFoundError(f"belum ada bukti di {routing_path}")
+    rights = load_state(routing_path, "live") if args.use_routing else None
+    routes, grants = snapshot(rights) if rights else ({}, {})
     config = RunConfig(
         seed=args.seed,
         policy=args.policy,
@@ -127,9 +150,15 @@ def _run(args: argparse.Namespace) -> None:
         mode=args.mode,
         model_id=access.settings.model if access else None,
         api_agents=sorted({names[name] for name in chosen}),
+        strategy="planned" if rights else None,
+        routes=routes,
+        grants=grants,
     )
     fixtures = load_fixtures(args.fixtures) if args.fixtures else []
     path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock(), access)
+    if rights:
+        save_state(routing_path, hand_over_grants(rights, path.name, engine.manifest.created_at))
+        print("rute  " + ", ".join(f"{c}: {grants[c].candidate if c in grants else name}" for c, name in routes.items()))
     print(f"run {path.name}")
     _advance(path, engine, args.until)
 
@@ -158,6 +187,40 @@ def _experiment(args: argparse.Namespace) -> None:
     print(f"eksperimen {path.name}", flush=True)
     run_experiment(path, clock, access, lambda line: print(line, flush=True))
     print(f"hasil: {path / 'decision.md'}")
+
+
+def _trial(args: argparse.Namespace) -> None:
+    access = None
+    if args.allow_paid:
+        access = live_access()
+        if missing := access.settings.missing_for_live():
+            raise ValueError(f"mode live belum siap: {', '.join(missing)}")
+        if args.cap_ae < 1:
+            raise ValueError("uji berbayar butuh --cap-ae")
+    clock = SystemClock()
+    path, design = create_trial(
+        args.root,
+        args.source,
+        args.category,
+        args.comparator,
+        args.candidate,
+        clock,
+        args.pairs,
+        args.cap_ae,
+        args.allow_paid,
+    )
+    state_path = args.routing_dir / f"{design.mode}.json"
+    evidence, state, _ = run_trial(path, clock, load_state(state_path, design.mode), access)
+    save_state(state_path, state)
+    for e in evidence:
+        print(
+            f"jendela {e.window}/{WINDOWS}  {e.comparator} {e.comparator_percent:.0f}%  "
+            f"{e.candidate} {e.candidate_percent:.0f}%  selisih {e.gain:+.0f} poin"
+        )
+    for change in state.history:
+        if change.trial_id == design.trial_id:
+            print(f"{change.action}: {change.detail}")
+    print(f"hasil: {path / 'card.md'}")
 
 
 def _advance(path: Path, engine: Engine, day: int | None) -> None:
@@ -331,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
             _models()
         elif args.command == "experiment":
             _experiment(args)
+        elif args.command == "trial":
+            _trial(args)
         elif args.command == "preflight":
             _preflight()
         elif args.command == "reconcile":

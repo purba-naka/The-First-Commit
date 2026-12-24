@@ -106,6 +106,7 @@ def _config(design: Design, arm: Arm) -> RunConfig:
         strategy=STRATEGY[arm.group],
         mode="live" if live else "fixture",
         model_id=design.model_id if live else None,
+        prompt_version=design.prompt_version if live else None,
         api_agents=[h.agent_id for h in scenario.households] if live else [],
         fixture_policy="planner" if asks and not live else None,
         energy_ae=design.run_cap_ae,

@@ -10,9 +10,11 @@ from .aether import Ledger
 from .clock import Clock
 from .gateway import Gateway
 from .models import RunManifest
-from .pricing import PriceVersion
+from .pricing import PriceVersion, load_catalog
+from .prompts import PROMPT_VERSIONS
 from .providers import DeliveryTimeout, NotSent
 from .providers.cosmosin import CosmosinClient, CosmosinTransport, parse_usage, request_key
+from .routing import RULE, RoutedProvider
 from .settings import Settings
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
@@ -72,7 +74,32 @@ def _ae(usd: Decimal) -> int:
     return int(usd * 1_000_000)
 
 
-def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -> Gateway:
+def ensure_live_cycle(access: LiveAccess, ledger: Ledger, clock: Clock) -> str:
+    cap = _ae(access.settings.cycle_cap_usd)
+    cycle = ledger.current_cycle()
+    if cycle is None:
+        cycle_id = f"{clock.utcnow():%Y-%m-%d}"
+        ledger.open_cycle(cycle_id, clock.utcnow(), CYCLE_DAYS, cap)
+    elif cycle["cap_ae"] != cap:
+        raise LiveNotReady(f"siklus {cycle['cycle_id']} memakai batas {cycle['cap_ae']} Æ, .env meminta {cap} Æ")
+    else:
+        cycle_id = cycle["cycle_id"]
+    for pool, percent in POOLS:
+        share = cap * percent // 100
+        daily = share // CYCLE_DAYS if pool == "life" else None
+        ledger.allocate(cycle_id, "pool", pool, share, daily_release_ae=daily)
+    return cycle_id
+
+
+def _candidate(name: str) -> tuple[PriceVersion, str]:
+    model_id, _, prompt = name.partition("@")
+    price = load_catalog().get(model_id)
+    if price is None or prompt not in PROMPT_VERSIONS:
+        raise LiveNotReady(f"rute {name} tidak dikenal")
+    return price, prompt
+
+
+def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -> Gateway | RoutedProvider:
     settings = access.settings
     missing = settings.missing_for_live()
     if missing:
@@ -83,32 +110,39 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
         raise LiveNotReady(f"run ini memakai {config.model_id}, .env memilih {price.model_id}")
     if not config.api_agents:
         raise LiveNotReady("mode live butuh minimal satu rumah tangga yang memakai API")
-    verify_price(access.client, price)
+    if manifest.prompt_version not in PROMPT_VERSIONS:
+        raise LiveNotReady(f"prompt {manifest.prompt_version} tidak dikenal")
+    routes = {c: _candidate(name) for c, name in config.routes.items() if name != RULE}
+    premium = {c: _candidate(grant.candidate) for c, grant in config.grants.items()}
+    used = {p.model_id: p for p, _ in [*routes.values(), *premium.values()]} if config.routes else {price.model_id: price}
+    for each in used.values():
+        verify_price(access.client, each)
 
     ledger = Ledger(access.ledger_path, "live", clock)
     try:
-        cap, run_cap = _ae(settings.cycle_cap_usd), _ae(settings.run_cap_usd)
-        cycle = ledger.current_cycle()
-        if cycle is None:
-            cycle_id = f"{clock.utcnow():%Y-%m-%d}"
-            ledger.open_cycle(cycle_id, clock.utcnow(), CYCLE_DAYS, cap)
-        elif cycle["cap_ae"] != cap:
-            raise LiveNotReady(f"siklus {cycle['cycle_id']} memakai batas {cycle['cap_ae']} Æ, .env meminta {cap} Æ")
-        else:
-            cycle_id = cycle["cycle_id"]
-        for pool, percent in POOLS:
-            share = cap * percent // 100
-            daily = share // CYCLE_DAYS if pool == "life" else None
-            ledger.allocate(cycle_id, "pool", pool, share, daily_release_ae=daily)
+        run_cap = _ae(settings.run_cap_usd)
+        cycle_id = ensure_live_cycle(access, ledger, clock)
         world, run = manifest.world_id, manifest.run_id
         ledger.allocate(cycle_id, "world", world, run_cap)
         ledger.allocate(cycle_id, "run", run, run_cap, parent=world, max_calls=settings.run_cap_calls)
+        share = run_cap // (len(config.api_agents) + len(premium))
         for agent_id in config.api_agents:
-            ledger.allocate(
-                cycle_id, "agent", f"{world}/{agent_id}", run_cap // len(config.api_agents), parent=world
-            )
-        transport = CosmosinTransport(access.client, price, manifest.scenario, config.api_agents)
-        return Gateway(transport, ledger, manifest, access.pool)
+            ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", share, parent=world)
+
+        def gateway(priced: PriceVersion, prompt: str, owner: str | None = None, label: str = "a1") -> Gateway:
+            transport = CosmosinTransport(access.client, priced, manifest.scenario, config.api_agents, prompt)
+            return Gateway(transport, ledger, manifest, access.pool, owner, label)
+
+        if not config.routes:
+            return gateway(price, manifest.prompt_version)
+        for category, grant in config.grants.items():
+            owner = f"{world}/hak-{category}"
+            ledger.allocate(cycle_id, "agent", owner, share, parent=world, max_calls=grant.uses)
+        defaults = {c: gateway(*candidate) for c, candidate in routes.items()}
+        granted = {c: gateway(*candidate, f"hak-{c}", "hak") for c, candidate in premium.items()}
+        if not defaults and not granted:
+            raise LiveNotReady("semua jenis tugas memakai aturan tetap, tidak perlu mode live")
+        return RoutedProvider(defaults, granted, ledger)
     except BaseException:
         ledger.close()
         raise

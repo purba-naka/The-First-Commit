@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from ..models import Observation, Scenario, TokenLimits, Usage
 from ..netguard import online
 from ..pricing import PriceVersion
-from ..prompts import build_messages
+from ..prompts import PROMPT_VERSION, build_messages
 from . import DeliveryTimeout, NotSent, Reply
 
 ADAPTER_VERSION = "cosmosin-1"
@@ -217,11 +217,19 @@ def request_key(attempt_id: str) -> str:
 class CosmosinTransport:
     source = "api"
 
-    def __init__(self, client: CosmosinClient, price: PriceVersion, scenario: Scenario, agents: list[str]):
+    def __init__(
+        self,
+        client: CosmosinClient,
+        price: PriceVersion,
+        scenario: Scenario,
+        agents: list[str],
+        prompt_version: str = PROMPT_VERSION,
+    ):
         self.client = client
         self.price = price
         self._scenario = scenario
         self._agents = frozenset(agents)
+        self._prompt_version = prompt_version
 
     def handles(self, obs: Observation) -> bool:
         return obs.agent_id in self._agents
@@ -232,7 +240,7 @@ class CosmosinTransport:
     def body(self, obs: Observation) -> bytes:
         payload = {
             "model": self.price.model_id,
-            "messages": build_messages(obs, self._scenario),
+            "messages": build_messages(obs, self._scenario, self._prompt_version),
             "max_tokens": MAX_OUTPUT_TOKENS,
             "response_format": {"type": "json_object"},
             "stream": False,

@@ -48,14 +48,15 @@ def build_manifest(
         "fixtures": [f.model_dump(mode="json") for f in fixtures],
     }
     live = config.mode == "live"
+    prompt = (config.prompt_version or PROMPT_VERSION) if live else NO_PROMPT
     if live:
-        content |= {"run_id": run_id, "prompt": PROMPT_VERSION}
+        content |= {"run_id": run_id, "prompt": prompt}
     digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
     return RunManifest(
         run_id=run_id,
         world_id=f"{scenario.scenario_id}-s{config.seed}-{digest[:8]}",
         created_at=created_at,
-        prompt_version=PROMPT_VERSION if live else NO_PROMPT,
+        prompt_version=prompt,
         config=config,
         scenario=scenario,
         fixtures=fixtures,

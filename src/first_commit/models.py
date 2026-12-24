@@ -16,6 +16,7 @@ Item = Literal["food", "water"]
 ReviewTrigger = Literal["supply_change", "trade_failed"]
 Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "daily"]
 Strategy = Literal["daily", "planned"]
+Category = Literal["routine", "crisis"]
 Source = Literal["rule", "fixture", "api"]
 Outcome = Literal[
     "ok",
@@ -205,6 +206,11 @@ class Scenario(Strict):
         return self.production[item]
 
 
+class RouteGrant(Strict):
+    candidate: str
+    uses: int = Field(ge=1)
+
+
 class RunConfig(Strict):
     seed: int = 42
     mode: Literal["fixture", "live"] = "fixture"
@@ -215,7 +221,10 @@ class RunConfig(Strict):
     seconds_per_day: float = Field(default=0, ge=0)
     energy_ae: int = Field(default=41_666, ge=0, le=6_000_000)
     model_id: str | None = None
+    prompt_version: str | None = None
     api_agents: list[str] = []
+    routes: dict[Category, str] = {}
+    grants: dict[Category, RouteGrant] = {}
 
 
 class RunManifest(Strict):

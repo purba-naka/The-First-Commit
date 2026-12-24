@@ -1,0 +1,452 @@
+from __future__ import annotations
+
+import csv
+from collections import Counter
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Literal
+
+from .aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
+from .agents import POLICIES, InvalidAction, parse_action
+from .clock import Clock
+from .cortex import Cortex, decision_id_for
+from .gateway import Gateway, Identity
+from .live import POOLS, LiveAccess, LiveNotReady, ensure_live_cycle, verify_price
+from .models import Category, Observation, ProviderResult, RunManifest, Strict
+from .pricing import PriceVersion, load_catalog
+from .prompts import PROMPT_VERSION, PROMPT_VERSIONS
+from .providers.cosmosin import CosmosinTransport
+from .providers.fixture import FIXTURE_PRICE, PolicyTransport
+from .routing import (
+    MIN_GAIN_PERCENT,
+    MIN_PAIRS,
+    RULE,
+    Evidence,
+    RoutingState,
+    classify_failure,
+    consider_promotion,
+    review_window,
+)
+from .runs import open_store
+from .shadow import Sample, Score, collect_samples, rollout, state_at_decision
+from .store import RunStore
+
+PANEL = ("baseline", "planner", "bidder")
+FIXTURE_PREFIX = "contoh:"
+PREMIUM_FIXTURE_PRICE = FIXTURE_PRICE.model_copy(
+    update={
+        "pricing_version": "contoh-premium-1",
+        "model_id": "contoh-premium",
+        "input_per_mtok": Decimal("1.00"),
+        "cache_write_per_mtok": Decimal("1.00"),
+        "output_per_mtok": Decimal("16.00"),
+    }
+)
+FIXTURE_PRICES = {"idle": FIXTURE_PRICE, "baseline": FIXTURE_PRICE, "planner": FIXTURE_PRICE, "bidder": PREMIUM_FIXTURE_PRICE}
+WINDOWS = 2
+
+
+class TrialPostponed(RuntimeError):
+    pass
+
+
+class Candidate(Strict):
+    name: str
+    kind: Literal["rule", "fixture", "model"]
+    model_id: str | None = None
+    prompt_version: str | None = None
+
+    @classmethod
+    def parse(cls, text: str) -> Candidate:
+        if text == RULE:
+            return cls(name=RULE, kind="rule")
+        if text.startswith(FIXTURE_PREFIX):
+            policy = text.removeprefix(FIXTURE_PREFIX)
+            if policy not in FIXTURE_PRICES:
+                raise ValueError(f"kebijakan contoh {policy} tidak dikenal")
+            return cls(name=text, kind="fixture", model_id=policy)
+        model_id, _, prompt = text.partition("@")
+        prompt = prompt or PROMPT_VERSION
+        if model_id not in load_catalog() or prompt not in PROMPT_VERSIONS:
+            raise ValueError(f"model atau prompt {text} tidak dikenal")
+        return cls(name=f"{model_id}@{prompt}", kind="model", model_id=model_id, prompt_version=prompt)
+
+    @property
+    def price(self) -> PriceVersion | None:
+        if self.kind == "rule":
+            return None
+        return FIXTURE_PRICES[self.model_id] if self.kind == "fixture" else load_catalog()[self.model_id]
+
+    @property
+    def version(self) -> str:
+        if self.kind == "rule":
+            return "baseline"
+        return f"{self.price.pricing_version}+{self.prompt_version or 'tanpa-prompt'}"
+
+    @property
+    def rank(self) -> Decimal:
+        return Decimal(0) if self.kind == "rule" else self.price.input_per_mtok + self.price.output_per_mtok
+
+
+class TrialDesign(Strict):
+    trial_id: str
+    created_at: str
+    mode: Literal["fixture", "live"]
+    source: str
+    category: Category
+    comparator: Candidate
+    candidate: Candidate
+    pairs_per_window: int
+    cap_ae: int
+    paid_calls_allowed: bool
+
+    @property
+    def upward(self) -> bool:
+        return self.candidate.rank > self.comparator.rank
+
+
+class Answer(Strict):
+    origin: Literal["aturan", "rekaman", "baru"]
+    outcome: str
+    reason: str | None
+    valid: bool
+    cost_ae: int
+    result: ProviderResult | None
+
+
+def create_trial(
+    root: Path,
+    source: Path,
+    category: Category,
+    comparator: str,
+    candidate: str,
+    clock: Clock,
+    pairs: int = MIN_PAIRS,
+    cap_ae: int = 0,
+    allow_paid: bool = False,
+) -> tuple[Path, TrialDesign]:
+    sides = Candidate.parse(comparator), Candidate.parse(candidate)
+    if sides[0].name == sides[1].name:
+        raise ValueError("pembanding dan kandidat harus berbeda")
+    mode = "fixture" if any(c.kind == "fixture" for c in sides) else "live"
+    now = clock.utcnow()
+    design = TrialDesign(
+        trial_id=f"trial-{now:%Y%m%dT%H%M%S%f}-{category}-{mode}",
+        created_at=now.isoformat(),
+        mode=mode,
+        source=source.as_posix(),
+        category=category,
+        comparator=sides[0],
+        candidate=sides[1],
+        pairs_per_window=pairs,
+        cap_ae=cap_ae or FIXTURE_CAP_AE // 10,
+        paid_calls_allowed=allow_paid,
+    )
+    path = root / design.trial_id
+    path.mkdir(parents=True)
+    (path / "trial.json").write_text(design.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+    return path, design
+
+
+class _Desk:
+    def __init__(self, path: Path, design: TrialDesign, clock: Clock, access: LiveAccess | None):
+        self.design = design
+        self.clock = clock
+        self.access = access
+        (path / "runs").mkdir(exist_ok=True)
+        self.journal = RunStore(path / "runs" / "answers.sqlite", clock)
+        self.ledger: Ledger | None = None
+        self._ledger_path = path / "runs" / "billing-fixture.sqlite"
+        self._cortexes: dict[str, Cortex] = {}
+
+    def close(self) -> None:
+        self.journal.close()
+        if self.ledger:
+            self.ledger.close()
+
+    def _open_ledger(self) -> Ledger:
+        if self.ledger:
+            return self.ledger
+        trial, cap = self.design.trial_id, self.design.cap_ae
+        if self.design.mode == "live":
+            ledger = Ledger(self.access.ledger_path, "live", self.clock)
+            cycle = ensure_live_cycle(self.access, ledger, self.clock)
+        else:
+            ledger, cycle = Ledger(self._ledger_path, "fixture", self.clock), FIXTURE_CYCLE
+            ledger.open_cycle(cycle, self.clock.utcnow(), 36_500, FIXTURE_CAP_AE)
+            for pool, percent in POOLS:
+                ledger.allocate(cycle, "pool", pool, FIXTURE_CAP_AE * percent // 100)
+        ledger.allocate(cycle, "world", trial, cap)
+        ledger.allocate(cycle, "run", trial, cap, parent=trial)
+        for side in (self.design.comparator, self.design.candidate):
+            ledger.allocate(cycle, "agent", f"{trial}/{side.name}", cap // 2, parent=trial)
+        self.ledger = ledger
+        return ledger
+
+    def _cortex(self, side: Candidate, sample: Sample, store: RunStore) -> Cortex:
+        key = f"{side.name}|{store.manifest().scenario.scenario_id}"
+        if key not in self._cortexes:
+            if side.kind == "fixture":
+                transport = PolicyTransport(POLICIES[side.model_id], side.price)
+            else:
+                if not self.design.paid_calls_allowed or self.access is None:
+                    raise TrialPostponed(f"{side.name} butuh panggilan berbayar yang belum diizinkan")
+                verify_price(self.access.client, side.price)
+                scenario = store.manifest().scenario
+                agents = [h.agent_id for h in scenario.households]
+                transport = CosmosinTransport(self.access.client, side.price, scenario, agents, side.prompt_version)
+            identity = Identity(self.design.trial_id, self.design.trial_id)
+            gateway = Gateway(transport, self._open_ledger(), identity, "research", side.name, side.name)
+            self._cortexes[key] = Cortex(RULE, POLICIES["baseline"], gateway, self.journal)
+        return self._cortexes[key]
+
+    def ask(self, side: Candidate, sample: Sample, store: RunStore, obs: Observation) -> Answer:
+        if side.kind == "rule":
+            return Answer(origin="aturan", outcome="ok", reason=None, valid=True, cost_ae=0, result=None)
+        if side.kind == "model" and _is_free(side, store.manifest()):
+            entry = store.journal_entry(decision_id_for(obs))
+            result, origin = entry[1] if entry else None, "rekaman"
+        else:
+            question = f"{sample.sample_id}|{side.name}"
+            result, origin = self._cortex(side, sample, store).ask(question, obs), "baru"
+        if result is None:
+            raise LookupError(f"rekaman {sample.sample_id} tidak lengkap")
+        if result.outcome == "budget_denied":
+            raise TrialPostponed(f"jatah riset tidak cukup: {result.reason}")
+        outcome, reason, valid = result.outcome, result.reason, False
+        if outcome == "ok":
+            try:
+                parse_action(result.decision, obs)
+                valid = True
+            except InvalidAction as error:
+                outcome, reason = "invalid", str(error)
+        cost = (result.attempt.cost_ae or 0) if result.attempt else 0
+        return Answer(origin=origin, outcome=outcome, reason=reason, valid=valid, cost_ae=cost, result=result)
+
+
+def benchmark(store: RunStore, sample: Sample, obs: Observation) -> int:
+    decision_id = decision_id_for(obs)
+    scores = [rollout(store, sample, decision_id, None)]
+    for name in PANEL[1:]:
+        body = POLICIES[name](obs).model_dump_json()
+        scores.append(rollout(store, sample, decision_id, ProviderResult(source="fixture", outcome="ok", decision=body)))
+    return max(s.days_met for s in scores)
+
+
+def _side(prefix: str, answer: Answer | None, score: Score | None, target: int) -> dict[str, Any]:
+    return {
+        f"{prefix}_origin": answer.origin if answer else None,
+        f"{prefix}_outcome": answer.outcome if answer else "dibatalkan",
+        f"{prefix}_days_met": score.days_met if score else None,
+        f"{prefix}_success": score.days_met >= target if score else None,
+        f"{prefix}_worst_stock": score.worst_stock if score else None,
+        f"{prefix}_city_days": score.city_days_met if score else None,
+        f"{prefix}_cost_ae": answer.cost_ae if answer else 0,
+    }
+
+
+def _pair(desk: _Desk, runs: Path, sample: Sample, window: int) -> dict[str, Any]:
+    design = desk.design
+    store = open_store(runs / sample.run, desk.clock)
+    try:
+        obs = state_at_decision(store, sample.day).observations[sample.agent_id]
+        target = benchmark(store, sample, obs)
+        rule = rollout(store, sample, decision_id_for(obs), None)
+        answers, scores, dropped = [], [], None
+        for side in (design.comparator, design.candidate):
+            if dropped:
+                answers.append(None)
+                scores.append(None)
+                continue
+            answer = desk.ask(side, sample, store, obs)
+            answers.append(answer)
+            score = rollout(store, sample, decision_id_for(obs), answer.result) if answer.valid else None
+            scores.append(score)
+            if not answer.valid:
+                dropped = answer.outcome
+        causes = [
+            classify_failure(
+                {"outcome": a.outcome, "reason": a.reason}, bool(s and s.days_met >= target), rule.days_met >= target
+            )
+            if a
+            else None
+            for a, s in zip(answers, scores, strict=True)
+        ]
+        return {
+            "window": window,
+            "sample_id": sample.sample_id,
+            "benchmark_days": target,
+            "dropped": dropped,
+            **_side("comparator", answers[0], scores[0], target),
+            "comparator_cause": causes[0],
+            **_side("candidate", answers[1], scores[1], target),
+            "candidate_cause": causes[1],
+        }
+    finally:
+        store.close()
+
+
+def _evidence(design: TrialDesign, window: int, rows: list[dict[str, Any]]) -> Evidence:
+    whole = [r for r in rows if r["dropped"] is None]
+    return Evidence(
+        trial_id=design.trial_id,
+        mode=design.mode,
+        category=design.category,
+        window=window,
+        comparator=design.comparator.name,
+        candidate=design.candidate.name,
+        versions={side.name: side.version for side in (design.comparator, design.candidate)},
+        sample_ids=[r["sample_id"] for r in rows],
+        complete=len(whole),
+        dropped=dict(Counter(r["dropped"] for r in rows if r["dropped"])),
+        comparator_success=sum(r["comparator_success"] for r in whole),
+        candidate_success=sum(r["candidate_success"] for r in whole),
+        comparator_cost_ae=sum(r["comparator_cost_ae"] for r in rows),
+        candidate_cost_ae=sum(r["candidate_cost_ae"] for r in rows),
+    )
+
+
+def _is_free(side: Candidate, manifest: RunManifest) -> bool:
+    return side.kind != "model" or (manifest.config.model_id, manifest.prompt_version) == (
+        side.model_id,
+        side.prompt_version,
+    )
+
+
+def eligible_samples(design: TrialDesign, clock: Clock) -> tuple[list[Sample], int]:
+    runs = Path(design.source) / "runs"
+    free: dict[str, int] = {}
+    samples = collect_samples(runs, design.category, clock)
+    for sample in samples:
+        if sample.run not in free:
+            store = open_store(runs / sample.run, clock)
+            manifest = store.manifest()
+            store.close()
+            free[sample.run] = 2 * _is_free(design.comparator, manifest) + _is_free(design.candidate, manifest)
+    best = max(free.values(), default=0)
+    return [s for s in samples if free[s.run] == best], best
+
+
+def free_headroom(design: TrialDesign, samples: list[Sample], clock: Clock) -> float | None:
+    side = design.comparator
+    runs = Path(design.source) / "runs"
+    wins = []
+    for sample in samples:
+        store = open_store(runs / sample.run, clock)
+        try:
+            if side.kind == "fixture" or not _is_free(side, store.manifest()):
+                return None
+            obs = state_at_decision(store, sample.day).observations[sample.agent_id]
+            entry = None if side.kind == "rule" else store.journal_entry(decision_id_for(obs))
+            result = entry[1] if entry else None
+            score = rollout(store, sample, decision_id_for(obs), result)
+            wins.append(score.days_met >= benchmark(store, sample, obs))
+        finally:
+            store.close()
+    return 100 - 100 * sum(wins) / len(wins) if wins else None
+
+
+def run_trial(
+    path: Path, clock: Clock, state: RoutingState, access: LiveAccess | None = None
+) -> tuple[list[Evidence], RoutingState, list[dict[str, Any]]]:
+    design = TrialDesign.model_validate_json((path / "trial.json").read_text(encoding="utf-8"))
+    if design.mode != state.mode:
+        raise ValueError(f"uji {design.mode} tidak boleh mengubah hak {state.mode}")
+    if design.paid_calls_allowed and design.mode == "live" and access is None:
+        raise LiveNotReady("uji berbayar butuh akses live")
+    size = design.pairs_per_window
+    samples, free = eligible_samples(design, clock)
+    needed = samples[: size * WINDOWS]
+    if len(needed) < size * WINDOWS:
+        raise TrialPostponed(f"hanya {len(needed)} sampel layak dari {size * WINDOWS}")
+    if design.upward:
+        room = free_headroom(design, needed, clock)
+        if room is not None and room < MIN_GAIN_PERCENT:
+            raise TrialPostponed(
+                f"ruang perbaikan hanya {room:.0f} poin, promosi butuh {MIN_GAIN_PERCENT}. Tidak ada panggilan dikirim"
+            )
+    if free < 3 and not design.paid_calls_allowed:
+        raise TrialPostponed("ada kandidat tanpa rekaman, butuh --allow-paid untuk panggilan baru")
+    desk = _Desk(path, design, clock, access)
+    runs = Path(design.source) / "runs"
+    rows, evidence = [], []
+    spare = iter(samples[size * WINDOWS :])
+    try:
+        for window in range(1, WINDOWS + 1):
+            batch = needed[(window - 1) * size : window * size]
+            mine = [_pair(desk, runs, sample, window) for sample in batch]
+            for _ in range(size // 2):
+                if sum(r["dropped"] is None for r in mine) >= size or (extra := next(spare, None)) is None:
+                    break
+                mine.append(_pair(desk, runs, extra, window))
+            rows += mine
+            evidence.append(_evidence(design, window, mine))
+    finally:
+        desk.close()
+    now = clock.utcnow().isoformat()
+    if design.upward:
+        state = consider_promotion(state, evidence[0], evidence[1], now)
+    else:
+        for e in evidence:
+            state = review_window(state, e, now)
+    _write(path, design, rows, evidence, state)
+    return evidence, state, rows
+
+
+def _write(
+    path: Path, design: TrialDesign, rows: list[dict[str, Any]], evidence: list[Evidence], state: RoutingState
+) -> None:
+    with (path / "pairs.csv").open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    (path / "card.md").write_text(render_card(design, rows, evidence, state), encoding="utf-8", newline="\n")
+
+
+def render_card(
+    design: TrialDesign, rows: list[dict[str, Any]], evidence: list[Evidence], state: RoutingState
+) -> str:
+    whole = [r for r in rows if r["dropped"] is None]
+    origin = "fixture, bukan bukti mutu model" if design.mode == "fixture" else "keputusan model sungguhan"
+    lines = [
+        f"# Kartu kinerja {design.trial_id}",
+        "",
+        f"**Jenis tugas** — {design.category}. **Sumber** — {origin}, dari `{design.source}`.",
+        "",
+        "Berhasil berarti rumah tangga terpenuhi minimal sebanyak kebijakan tanpa LLM terbaik pada situasi yang sama, "
+        "selama tujuh hari.",
+        "",
+        "| Kandidat | Versi | Sampel | Berhasil | Biaya Æ | Biaya per keberhasilan | Hari kota rata-rata |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for prefix, side in (("comparator", design.comparator), ("candidate", design.candidate)):
+        wins = sum(r[f"{prefix}_success"] for r in whole)
+        cost = sum(r[f"{prefix}_cost_ae"] for r in rows)
+        rate = f"{100 * wins / len(whole):.0f}%" if whole else "N/A"
+        city = f"{sum(r[f'{prefix}_city_days'] for r in whole) / len(whole):.2f}" if whole else "N/A"
+        per_win = f"{cost / wins:.0f}" if wins else "N/A"
+        lines.append(f"| {side.name} | {side.version} | {len(whole)} | {rate} | {cost} | {per_win} | {city} |")
+    lines += ["", "| Jendela | Pasangan lengkap | Pembanding | Kandidat | Selisih | Gugur |", "|---|---:|---:|---:|---:|---|"]
+    for e in evidence:
+        dropped = ", ".join(f"{k} {v}" for k, v in e.dropped.items()) or "tidak ada"
+        lines.append(
+            f"| {e.window} | {e.complete} | {e.comparator_percent:.0f}% | {e.candidate_percent:.0f}% | "
+            f"{e.gain:+.0f} poin | {dropped} |"
+        )
+    causes = Counter(r["candidate_cause"] for r in rows if r["candidate_cause"])
+    lines += ["", f"**Penyebab kandidat gagal** — {', '.join(f'{k} {v}' for k, v in causes.most_common()) or 'tidak ada'}."]
+    lines += ["", "**Jejak hak**", ""]
+    lines += [f"- {c.action}: {c.detail}" for c in state.history if c.trial_id == design.trial_id]
+    lines += ["", "Ambang ini adalah aturan operasional pilot, bukan klaim statistik.", ""]
+    return "\n".join(lines)
+
+
+def load_state(path: Path, mode: Literal["fixture", "live"]) -> RoutingState:
+    if not path.is_file():
+        return RoutingState(mode=mode)
+    return RoutingState.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def save_state(path: Path, state: RoutingState) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(state.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")

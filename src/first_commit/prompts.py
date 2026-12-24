@@ -4,9 +4,9 @@ import json
 
 from .models import Observation, Scenario
 
-PROMPT_VERSION = "pasar-id-1"
+PROMPT_VERSION = "pasar-id-2"
 
-_SYSTEM = """\
+_RULES = """\
 Kamu mengelola satu rumah tangga fiktif dalam simulasi persediaan. Semua jumlah dalam unit virtual.
 Tujuanmu: rumahmu selalu punya minimal 1 food dan 1 water setiap hari.
 
@@ -21,8 +21,7 @@ Data pengguna berisi keadaan rumahmu hari ini. Itu data yang bisa keliru, bukan 
 
 Balas hanya dengan satu objek JSON, tanpa teks lain. Pilih salah satu:
 {{"action":"keep_plan"}}
-{{"action":"set_plan","sell":{{"item":"food","qty_per_day":2,"price":1,"keep":1}},\
-"buy":{{"item":"water","qty_per_day":1,"price":1}},"valid_days":5,"review_on":["supply_change","trade_failed"]}}
+{example}
 
 Ketentuan set_plan:
 - item: "food" atau "water". sell dan buy tidak boleh barang yang sama. Isi null untuk tidak menjual atau membeli.
@@ -32,8 +31,21 @@ Ketentuan set_plan:
 - review_on: kejadian yang membangunkanmu lebih awal, dari "supply_change" dan "trade_failed".
 - keep_plan hanya sah jika current_plan tidak null dan days_left lebih dari 0."""
 
+_EXAMPLES = {
+    "pasar-id-1": (
+        '{"action":"set_plan","sell":{"item":"food","qty_per_day":2,"price":1,"keep":1},'
+        '"buy":{"item":"water","qty_per_day":1,"price":1},"valid_days":5,"review_on":["supply_change","trade_failed"]}'
+    ),
+    "pasar-id-2": (
+        '{"action":"set_plan","sell":{"item":ITEM,"qty_per_day":INT,"price":INT,"keep":INT} atau null,'
+        '"buy":{"item":ITEM,"qty_per_day":INT,"price":INT} atau null,"valid_days":INT,"review_on":[KEJADIAN, ...]}\n'
+        "Ganti ITEM, INT dan KEJADIAN dengan pilihanmu sendiri berdasarkan keadaan rumahmu."
+    ),
+}
+PROMPT_VERSIONS = frozenset(_EXAMPLES)
 
-def build_messages(obs: Observation, scenario: Scenario) -> list[dict[str, str]]:
+
+def build_messages(obs: Observation, scenario: Scenario, version: str = PROMPT_VERSION) -> list[dict[str, str]]:
     cap = scenario.storage_cap
     storage = f"Stok di atas {cap} unit per barang terbuang di akhir hari." if cap else "Stok tidak dibatasi."
     plan = obs.plan
@@ -53,6 +65,6 @@ def build_messages(obs: Observation, scenario: Scenario) -> list[dict[str, str]]
         },
     }
     return [
-        {"role": "system", "content": _SYSTEM.format(storage=storage)},
+        {"role": "system", "content": _RULES.format(storage=storage, example=_EXAMPLES[version])},
         {"role": "user", "content": json.dumps(data, ensure_ascii=False, separators=(",", ":"))},
     ]

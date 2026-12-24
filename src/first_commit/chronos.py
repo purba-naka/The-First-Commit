@@ -30,7 +30,7 @@ class Engine:
         self.store = store
         self.clock = clock or SystemClock()
         self.manifest = store.manifest()
-        self.ledger = provider.ledger if isinstance(provider, Gateway) else None
+        self.ledger = getattr(provider, "ledger", None)
         if provider is None:
             if self.manifest.config.mode != "fixture":
                 raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")

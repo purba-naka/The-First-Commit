@@ -54,10 +54,10 @@ class FixtureTransport:
 
 class PolicyTransport:
     source = "fixture"
-    price = FIXTURE_PRICE
 
-    def __init__(self, policy: Policy):
+    def __init__(self, policy: Policy, price: PriceVersion = FIXTURE_PRICE):
         self._policy = policy
+        self.price = price
 
     def limits(self, obs: Observation) -> TokenLimits:
         return FIXTURE_LIMITS

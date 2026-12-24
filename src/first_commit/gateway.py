@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
 from .models import Attempt, Observation, ProviderResult, RunManifest, Source
 from .providers import DeliveryTimeout, NotSent, Transport
@@ -7,8 +9,22 @@ from .providers import DeliveryTimeout, NotSent, Transport
 METERED_OUTCOMES = frozenset({"ok", "invalid", "refused", "filtered"})
 
 
+@dataclass(frozen=True)
+class Identity:
+    world_id: str
+    run_id: str
+
+
 class Gateway:
-    def __init__(self, transport: Transport, ledger: Ledger, manifest: RunManifest, pool: str = "life"):
+    def __init__(
+        self,
+        transport: Transport,
+        ledger: Ledger,
+        manifest: RunManifest | Identity,
+        pool: str = "life",
+        owner: str | None = None,
+        label: str = "a1",
+    ):
         if (transport.source == "api") != (ledger.kind == "live"):
             raise ValueError(f"transport {transport.source} tidak boleh memakai ledger {ledger.kind}")
         self.transport = transport
@@ -16,6 +32,8 @@ class Gateway:
         self.world_id = manifest.world_id
         self.run_id = manifest.run_id
         self.pool = pool
+        self.owner = owner
+        self.label = label
         ledger.recover(self.run_id)
 
     @property
@@ -26,7 +44,7 @@ class Gateway:
         return self.transport.handles(obs)
 
     def _ledger_id(self, decision_id: str) -> str:
-        return f"{self.run_id}/{decision_id}-a1"
+        return f"{self.run_id}/{decision_id}-{self.label}"
 
     def _attempt(self, decision_id: str) -> Attempt | None:
         row = self.ledger.attempt(self._ledger_id(decision_id))
@@ -34,7 +52,7 @@ class Gateway:
             return None
         status = "unknown" if row["status"] in ("reserved", "sent") else row["status"]
         return Attempt(
-            attempt_id=f"{decision_id}-a1",
+            attempt_id=f"{decision_id}-{self.label}",
             billing_status=status,
             reserved_ae=row["reserved_ae"],
             cost_ae={"settled": row["actual_ae"], "released": 0}.get(status),
@@ -56,7 +74,7 @@ class Gateway:
             pool=self.pool,
             world_id=self.world_id,
             run_id=self.run_id,
-            owner_id=f"{self.world_id}/{obs.agent_id}",
+            owner_id=f"{self.world_id}/{self.owner or obs.agent_id}",
         )
         try:
             self.ledger.reserve(key, self.transport.price, self.transport.limits(obs))

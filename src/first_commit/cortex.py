@@ -37,7 +37,7 @@ class Cortex:
         self.journal = journal
         self.strategy = strategy
 
-    def _ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
+    def ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
         if entry is not None:
             result = entry[1]
@@ -60,7 +60,7 @@ class Cortex:
         source, outcome, reason, attempt, model_version = "rule", "ok", None, None, None
         if decision_id in closed:
             outcome = closed[decision_id]
-        elif (result := self._ask(decision_id, obs)) is None:
+        elif (result := self.ask(decision_id, obs)) is None:
             action = self.policy(obs)
         else:
             source, outcome, reason, attempt = result.source, result.outcome, result.reason, result.attempt

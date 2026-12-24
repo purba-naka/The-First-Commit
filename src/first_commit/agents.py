@@ -1,13 +1,29 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from pydantic import ValidationError
 
-from .models import ACTION, BuyOrder, KeepPlan, Observation, SellOrder, SetPlan, Strategy, Trigger, WorldState
+from .models import (
+    ACTION,
+    BuyOrder,
+    Category,
+    KeepPlan,
+    Observation,
+    SellOrder,
+    SetPlan,
+    Strategy,
+    Trigger,
+    WorldState,
+)
 
 Policy = Callable[[Observation], SetPlan]
+CRISIS_TRIGGERS = frozenset({"supply_change", "trade_failed"})
+
+
+def category_of(triggers: Iterable[str]) -> Category:
+    return "crisis" if CRISIS_TRIGGERS & set(triggers) else "routine"
 
 
 class InvalidAction(ValueError):
@@ -83,7 +99,16 @@ def planner(obs: Observation) -> SetPlan:
     )
 
 
-POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder, "planner": planner}
+def bidder(obs: Observation) -> SetPlan:
+    plan = planner(obs)
+    return plan.model_copy(update={"buy": plan.buy.model_copy(update={"price": 3})})
+
+
+def idle(obs: Observation) -> SetPlan:
+    return SetPlan(valid_days=7)
+
+
+POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder, "planner": planner, "bidder": bidder, "idle": idle}
 
 
 def parse_action(body: Any, obs: Observation) -> SetPlan | KeepPlan:

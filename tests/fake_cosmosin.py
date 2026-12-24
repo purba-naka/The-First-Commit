@@ -52,6 +52,7 @@ class FakeCosmosin:
         self.gets = []
         self.generations = {}
         self.price = load_catalog()[MODEL]
+        self.by_model = {}
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -69,13 +70,18 @@ class FakeCosmosin:
             def do_GET(self):
                 outer.gets.append(self.path)
                 if self.path == "/v1/models":
-                    p = outer.price
-                    pricing = {
-                        "per_1m_input_tokens": float(p.input_per_mtok),
-                        "per_1m_cache_read_tokens": float(p.cached_input_per_mtok),
-                        "per_1m_output_tokens": float(p.output_per_mtok),
-                    }
-                    return self._answer(200, {"data": [{"id": MODEL, "pricing": pricing}]})
+                    listed = [
+                        {
+                            "id": p.model_id,
+                            "pricing": {
+                                "per_1m_input_tokens": float(p.input_per_mtok),
+                                "per_1m_cache_read_tokens": float(p.cached_input_per_mtok),
+                                "per_1m_output_tokens": float(p.output_per_mtok),
+                            },
+                        }
+                        for p in {**load_catalog(), MODEL: outer.price}.values()
+                    ]
+                    return self._answer(200, {"data": listed})
                 if self.path == "/v1/credits":
                     return self._answer(200, {"data": {"balance": 0.06, "currency": "USD"}})
                 if self.path == "/v1/key":
@@ -88,7 +94,8 @@ class FakeCosmosin:
             def do_POST(self):
                 raw = self.rfile.read(int(self.headers["Content-Length"]))
                 outer.posts.append((dict(self.headers), json.loads(raw), len(raw)))
-                reply = outer.replies.pop(0) if outer.replies else outer.default
+                asked = outer.posts[-1][1]["model"]
+                reply = outer.replies.pop(0) if outer.replies else outer.by_model.get(asked, outer.default)
                 if reply.get("drop"):
                     self.close_connection = True
                     self.connection.close()
