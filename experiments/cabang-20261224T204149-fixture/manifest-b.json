@@ -1,0 +1,145 @@
+{
+  "run_id": "cabang-20261224T204149-fixture-pasar_fajar_ketat-s42-kuorum",
+  "world_id": "pasar_fajar_ketat-s42-63f0989b",
+  "parent_id": "pasar_fajar_ketat-s42-419d3f9a",
+  "created_at": "2026-12-24T20:41:55.707003+00:00",
+  "schema_version": 2,
+  "rules_version": "pasar-1",
+  "prompt_version": "none",
+  "config": {
+    "seed": 42,
+    "mode": "fixture",
+    "policy": "baseline",
+    "strategy": "planned",
+    "fixture_policy": "planner",
+    "days": 30,
+    "seconds_per_day": 0.0,
+    "energy_ae": 15000,
+    "model_id": null,
+    "prompt_version": null,
+    "api_agents": [],
+    "routes": {},
+    "grants": {},
+    "hiring": null,
+    "consultants": {},
+    "memory": false,
+    "storytelling": false,
+    "skills": [],
+    "skill_users": [],
+    "skill_shutdown": {},
+    "author_leaves_on": null,
+    "genesis": null,
+    "portraits": false,
+    "senate": {
+      "mode": "free",
+      "period_days": 10,
+      "dues_percent": 30,
+      "quorum_percent": 30,
+      "unequal_start": true
+    }
+  },
+  "scenario": {
+    "scenario_id": "pasar_fajar_ketat",
+    "title": "Krisis panjang di Pasar Fajar",
+    "days": 30,
+    "households": [
+      {
+        "agent_id": "h01",
+        "name": "Nova",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h02",
+        "name": "Bima",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h03",
+        "name": "Sari",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h04",
+        "name": "Raka",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h05",
+        "name": "Laras",
+        "produces": "food"
+      },
+      {
+        "agent_id": "h06",
+        "name": "Tirta",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h07",
+        "name": "Danu",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h08",
+        "name": "Wulan",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h09",
+        "name": "Banyu",
+        "produces": "water"
+      },
+      {
+        "agent_id": "h10",
+        "name": "Intan",
+        "produces": "water"
+      }
+    ],
+    "initial_stock": {
+      "food": 2,
+      "water": 2
+    },
+    "initial_credits": 100,
+    "production": {
+      "food": 3,
+      "water": 3
+    },
+    "supply_windows": [
+      {
+        "item": "water",
+        "from_day": 11,
+        "to_day": 20,
+        "per_producer": 1
+      }
+    ],
+    "storage_cap": 5
+  },
+  "fixtures": [],
+  "content_sha256": "63f0989b71b42683ad5d07bd84855d5f96ee9266a2ecde2991e9c8d8a7c252b6",
+  "fork": {
+    "kind": "fork",
+    "parent_run_id": "cabang-20261224T204149-fixture-pasar_fajar_ketat-s42-induk",
+    "fork_event_id": "d0012-report-00-001",
+    "fork_day": 12,
+    "fork_seq": 1168,
+    "parent_state_sha256": "66fdb06aaf7bb5014dc3c4df27d083ef72828e4bfbebfd2af22d5dba6418916d",
+    "changes": {
+      "senate.quorum_percent": [
+        60,
+        30
+      ]
+    },
+    "opening_energy": {
+      "h01": 77,
+      "h02": 599,
+      "h03": 697,
+      "h04": 77,
+      "h05": 77,
+      "h06": 185,
+      "h07": 279,
+      "h08": 135,
+      "h09": 1023,
+      "h10": 135,
+      "g01": 1110
+    }
+  }
+}
