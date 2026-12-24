@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
-from .models import Attempt, Observation, ProviderResult, RunManifest, Source
+from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source
 from .providers import DeliveryTimeout, NotSent, Transport
 
 METERED_OUTCOMES = frozenset({"ok", "invalid", "refused", "filtered"})
@@ -67,6 +67,11 @@ class Gateway:
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
         if self.transport.blocks(obs):
             return ProviderResult(source=self.source, outcome="local_block")
+
+        def trace(delivery: str) -> dict[str, ContextTrace]:
+            found = getattr(self.transport, "trace", None)
+            return {"context": found(obs, delivery)} if found else {}
+
         ledger_id = self._ledger_id(decision_id)
         key = AttemptKey(
             attempt_id=ledger_id,
@@ -82,17 +87,21 @@ class Gateway:
         except DuplicateAttempt:
             return self.lost(decision_id)
         except Denied as denied:
-            return self._result(decision_id, "budget_denied", reason=denied.reason)
+            return self._result(decision_id, "budget_denied", reason=denied.reason, **trace("tidak_dikirim"))
 
         try:
             reply = self.transport.send(ledger_id, obs)
         except NotSent:
             self.ledger.release(ledger_id, "transport memastikan belum terkirim")
-            return self._result(decision_id, "unavailable", reason="belum_terkirim")
+            return self._result(decision_id, "unavailable", reason="belum_terkirim", **trace("tidak_dikirim"))
         except DeliveryTimeout as timeout:
             self.ledger.hold(ledger_id, "timeout setelah kirim")
             return self._result(
-                decision_id, "unavailable", reason="timeout", provider_request_id=timeout.request_id
+                decision_id,
+                "unavailable",
+                reason="timeout",
+                provider_request_id=timeout.request_id,
+                **trace("tidak_pasti"),
             )
 
         if reply.usage is None:
@@ -109,4 +118,5 @@ class Gateway:
             usage=reply.usage,
             model_version=reply.model_version,
             provider_request_id=reply.provider_request_id,
+            **trace("terkirim"),
         )

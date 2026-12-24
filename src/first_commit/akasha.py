@@ -54,7 +54,7 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"[a-z]+", text.lower()))
 
 
-def recall(state: WorldState, obs: Observation) -> list[Recall]:
+def recall_candidates(state: WorldState, obs: Observation) -> list[Memory]:
     query = _words(" ".join([ITEM_TEXT[i] for i in obs.stock] + [TRIGGER_WORDS[t] for t in obs.triggers]))
     pool = [*state.memories.get(obs.agent_id, []), *state.facts]
     ranked = sorted(
@@ -65,10 +65,14 @@ def recall(state: WorldState, obs: Observation) -> list[Recall]:
         ),
         key=lambda entry: (-entry[0], -entry[1], entry[2]),
     )
+    return [memory for score, _, _, memory in ranked if score]
+
+
+def recall(state: WorldState, obs: Observation) -> list[Recall]:
     chosen, spent = [], 0
-    for score, _, _, memory in ranked:
+    for memory in recall_candidates(state, obs):
         size = token_count(memory.text)
-        if not score or len(chosen) == RECALL_ITEMS:
+        if len(chosen) == RECALL_ITEMS:
             break
         if spent + size <= RECALL_TOKENS:
             chosen.append(Recall(memory_id=memory.memory_id, text=memory.text))

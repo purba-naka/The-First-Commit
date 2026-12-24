@@ -11,7 +11,7 @@ from .clock import Clock
 from .gateway import Gateway
 from .models import RunManifest
 from .pricing import PriceVersion, load_catalog
-from .prompts import PROMPT_VERSIONS
+from .prompts import PROMPT_VERSIONS, PromptUnfit, check_prompt, check_routes, needed_features
 from .providers import DeliveryTimeout, NotSent
 from .providers.cosmosin import CosmosinClient, CosmosinTransport, PortraitWriter, parse_usage, request_key
 from .routing import RULE, RoutedProvider
@@ -122,6 +122,11 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         raise LiveNotReady("jatah energi harian dan harga buatan hanya untuk contoh")
     if manifest.prompt_version not in PROMPT_VERSIONS:
         raise LiveNotReady(f"prompt {manifest.prompt_version} tidak dikenal")
+    try:
+        check_prompt(manifest.prompt_version, needed_features(config))
+        check_routes(config)
+    except PromptUnfit as error:
+        raise LiveNotReady(str(error)) from None
     routes = {c: _candidate(name) for c, name in config.routes.items() if name != RULE}
     premium = {c: _candidate(grant.candidate) for c, grant in config.grants.items()}
     used = {p.model_id: p for p, _ in [*routes.values(), *premium.values()]} if config.routes else {price.model_id: price}

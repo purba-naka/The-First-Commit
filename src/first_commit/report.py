@@ -338,6 +338,14 @@ def render_case(
         )
         if made["model_version"]:
             lines.append(f"model       {made['model_version']}")
+        if context := made.get("context"):
+            loaded = len(context["memories_loaded"])
+            sent = loaded if context["delivery"] == "terkirim" else 0
+            lines.append(
+                f"konteks     {context['prompt_version']} · {context['body_bytes']} byte · {context['delivery']} · memori "
+                f"dipilih {len(made.get('memory_ids', []))}, dimuat {loaded}, terkirim {sent} · "
+                f"jati diri {'dimuat' if context['identity_loaded'] else 'tidak dimuat'}"
+            )
         if attempt:
             cost = "belum pasti" if attempt["cost_ae"] is None else f"{attempt['cost_ae']} Æ"
             lines.append(

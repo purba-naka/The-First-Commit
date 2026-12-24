@@ -35,6 +35,8 @@ def _keep(p: dict[str, Any], live: bool) -> dict[str, Any]:
 
 def _answer(p: dict[str, Any], live: bool) -> dict[str, Any]:
     p = {**p, "reason": None} if p["outcome"] in CLOSING_OUTCOMES else p
+    if "context" in p:
+        p = {**p, "context": {k: v for k, v in p["context"].items() if k != "body_sha256"}}
     return {**p, "cost_ae": 0} if live else p
 
 

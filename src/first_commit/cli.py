@@ -284,6 +284,8 @@ def _run(args: argparse.Namespace) -> None:
         save_state(routing_path, hand_over_grants(rights, path.name, engine.manifest.created_at))
         print("rute  " + ", ".join(f"{c}: {grants[c].candidate if c in grants else name}" for c, name in routes.items()))
     print(f"run {path.name}")
+    if access:
+        print(f"prompt {engine.manifest.prompt_version}")
     _advance(path, engine, args.until)
 
 

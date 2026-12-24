@@ -69,14 +69,14 @@ class Cortex:
     def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> tuple[dict[str, Any], Attempt | None]:
         decision_id = decision_id_for(obs)
         action: SetPlan | KeepPlan | None = None
-        source, outcome, reason, attempt, model_version = "rule", "ok", None, None, None
+        source, outcome, reason, attempt, model_version, context = "rule", "ok", None, None, None, None
         if decision_id in closed:
             outcome = closed[decision_id]
         elif (result := self.ask(decision_id, obs)) is None:
             action = self.policy(obs)
         else:
             source, outcome, reason, attempt = result.source, result.outcome, result.reason, result.attempt
-            model_version = result.model_version
+            model_version, context = result.model_version, result.context
             if outcome == "ok":
                 try:
                     action = parse_action(result.decision, obs)
@@ -106,6 +106,8 @@ class Cortex:
         }
         if obs.memories and source != "rule":
             payload["memory_ids"] = [m.memory_id for m in obs.memories]
+        if context:
+            payload["context"] = context.model_dump(mode="json")
         return payload, attempt
 
     def apply_rule(self, obs: Observation, action: SetPlan, rule_id: str) -> dict[str, Any]:

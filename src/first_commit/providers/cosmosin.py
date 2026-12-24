@@ -11,10 +11,10 @@ from typing import Any
 
 from pydantic import SecretStr
 
-from ..models import Observation, Scenario, TokenLimits, Usage
+from ..models import ContextTrace, Observation, Scenario, TokenLimits, Usage
 from ..netguard import online
 from ..pricing import PriceVersion
-from ..prompts import PROMPT_VERSION, build_messages, build_portrait_messages
+from ..prompts import PORTRAIT_PROMPT, PROMPT_VERSION, build_messages, build_portrait_messages
 from . import DeliveryTimeout, NotSent, Reply
 
 ADAPTER_VERSION = "cosmosin-1"
@@ -229,7 +229,8 @@ class CosmosinTransport:
         self.price = price
         self._scenario = scenario
         self._agents = None if agents is None else frozenset(agents)
-        self._prompt_version = prompt_version
+        self.prompt_version = prompt_version
+        self._final: tuple[Observation, bytes] | None = None
 
     def handles(self, obs: Observation) -> bool:
         return self._agents is None or obs.agent_id in self._agents
@@ -238,9 +239,34 @@ class CosmosinTransport:
         return False
 
     def messages(self, obs: Observation) -> list[dict[str, str]]:
-        return build_messages(obs, self._scenario, self._prompt_version)
+        return build_messages(obs, self._scenario, self.prompt_version)
 
     def body(self, obs: Observation) -> bytes:
+        if self._final is None or self._final[0] is not obs:
+            self._final = obs, self._build(obs)
+        return self._final[1]
+
+    def trace(self, obs: Observation, delivery: str) -> ContextTrace:
+        body = self.body(obs)
+        data = json.loads(json.loads(body)["messages"][-1]["content"])
+        waiting, loaded = list(obs.memories), []
+        for text in data.get("memories", []):
+            found = next((m for m in waiting if m.text == text), None)
+            if found:
+                waiting.remove(found)
+                loaded.append(found.memory_id)
+        written = (data.get("who_you_are") or {}).get("identity") or data.get("current_identity")
+        return ContextTrace(
+            prompt_version=self.prompt_version,
+            adapter_version=ADAPTER_VERSION,
+            body_sha256=hashlib.sha256(body).hexdigest(),
+            body_bytes=len(body),
+            memories_loaded=loaded,
+            identity_loaded=written is not None,
+            delivery=delivery,
+        )
+
+    def _build(self, obs: Observation) -> bytes:
         payload = {
             "model": self.price.model_id,
             "messages": self.messages(obs),
@@ -264,5 +290,8 @@ class CosmosinTransport:
 
 
 class PortraitWriter(CosmosinTransport):
+    def __init__(self, client: CosmosinClient, price: PriceVersion, scenario: Scenario, agents: list[str] | None):
+        super().__init__(client, price, scenario, agents, PORTRAIT_PROMPT)
+
     def messages(self, obs: Observation) -> list[dict[str, str]]:
         return build_portrait_messages(obs)

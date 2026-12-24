@@ -365,6 +365,7 @@ def write_portraits(ctx: PhaseContext) -> None:
                 "reason": reason,
                 "text": text,
                 "cost_ae": attempt.cost_ae or 0 if attempt else 0,
+                **({"context": result.context.model_dump(mode="json")} if result.context else {}),
             },
         )
         if attempt:

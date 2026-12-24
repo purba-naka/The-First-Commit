@@ -174,6 +174,16 @@ class Attempt(Strict):
     cost_ae: int | None = None
 
 
+class ContextTrace(Strict):
+    prompt_version: str
+    adapter_version: str
+    body_sha256: str
+    body_bytes: int
+    memories_loaded: list[str] = []
+    identity_loaded: bool = False
+    delivery: Literal["tidak_dikirim", "terkirim", "tidak_pasti"]
+
+
 class ProviderResult(Strict):
     source: Source
     outcome: Outcome
@@ -183,6 +193,7 @@ class ProviderResult(Strict):
     usage: Usage | None = None
     provider_request_id: str | None = None
     model_version: str | None = None
+    context: ContextTrace | None = None
 
 
 class FixtureResponse(Strict):
