@@ -7,11 +7,17 @@ from .agents import POLICIES
 from .clock import Clock, SystemClock
 from .cortex import Cortex
 from .gateway import Gateway
-from .models import QueueItem, RunManifest, WorldState
+from .models import Event, QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
 from .providers import Provider
-from .providers.fixture import FIXTURE_PRICE, PREMIUM_FIXTURE_PRICE, FixtureTransport, PolicyTransport
+from .providers.fixture import (
+    FIXTURE_PRICE,
+    PREMIUM_FIXTURE_PRICE,
+    FixtureTransport,
+    PolicyTransport,
+    PortraitTransport,
+)
 from .reducer import initial_state, reduce
 from .store import RunStore
 
@@ -26,6 +32,7 @@ class Engine:
         clock: Clock | None = None,
         state: WorldState | None = None,
         provider: Provider | None = None,
+        portraits: Provider | None = None,
     ):
         self.store = store
         self.clock = clock or SystemClock()
@@ -41,6 +48,9 @@ class Engine:
             name = self.manifest.config.fixture_policy
             transport = PolicyTransport(POLICIES[name]) if name else FixtureTransport(self.manifest.fixtures)
             provider = Gateway(transport, self.ledger, self.manifest)
+            if config.portraits:
+                writer = PortraitTransport(config.seed)
+                portraits = Gateway(writer, self.ledger, self.manifest, label="jati")
             for consultant, spec in config.consultants.items():
                 price = PREMIUM_FIXTURE_PRICE if spec.premium else FIXTURE_PRICE
                 advice = PolicyTransport(POLICIES[spec.policy], price)
@@ -49,14 +59,40 @@ class Engine:
         self.cortex = Cortex(policy, POLICIES[policy], provider, store, self.manifest.config.strategy)
         for consultant, source in advisors.items():
             self.cortex.advisors[consultant] = Cortex(policy, POLICIES[policy], source, store)
+        if portraits:
+            self.cortex.portraits = Cortex(policy, POLICIES[policy], portraits, store)
         self.state = state or self._recover()
+        self._sync_energy(store.events() if config.genesis and self.ledger else [])
 
     @classmethod
     def create(
-        cls, store: RunStore, manifest: RunManifest, clock: Clock | None = None, provider: Provider | None = None
+        cls,
+        store: RunStore,
+        manifest: RunManifest,
+        clock: Clock | None = None,
+        provider: Provider | None = None,
+        portraits: Provider | None = None,
     ) -> Engine:
         store.initialize(manifest, initial_state(manifest))
-        return cls(store, clock, provider=provider)
+        return cls(store, clock, provider=provider, portraits=portraits)
+
+    def _sync_energy(self, events: list[Event]) -> None:
+        if self.ledger is None:
+            return
+        world = self.manifest.world_id
+        for event in events:
+            p = event.payload
+            if event.kind == "agent_born":
+                self.ledger.adopt(world, f"{world}/{p['agent_id']}")
+                moves = [(gift["giver"], p["agent_id"], gift["energy_ae"]) for gift in p["gifts"]]
+            elif event.kind == "agent_archived":
+                moves = [(p["agent_id"], share["receiver"], share["energy_ae"]) for share in p["shares"]]
+            else:
+                continue
+            for giver, receiver, amount in moves:
+                if amount:
+                    reason = f"{world}:{event.event_id}:{giver}:{receiver}"
+                    self.ledger.transfer(f"{world}/{giver}", f"{world}/{receiver}", amount, reason)
 
     def close(self) -> None:
         self.store.close()
@@ -80,6 +116,7 @@ class Engine:
         closes_day = item.phase_name == "report"
         self.store.append(ctx.events, checkpoint=ctx.state if closes_day else None)
         self.state = ctx.state
+        self._sync_energy(ctx.events)
         return item
 
     def step_day(self) -> int:

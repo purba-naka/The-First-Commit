@@ -13,7 +13,7 @@ from .models import RunManifest
 from .pricing import PriceVersion, load_catalog
 from .prompts import PROMPT_VERSIONS
 from .providers import DeliveryTimeout, NotSent
-from .providers.cosmosin import CosmosinClient, CosmosinTransport, parse_usage, request_key
+from .providers.cosmosin import CosmosinClient, CosmosinTransport, PortraitWriter, parse_usage, request_key
 from .routing import RULE, RoutedProvider
 from .settings import Settings
 
@@ -128,11 +128,12 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
         ledger.allocate(cycle_id, "world", world, run_cap)
         ledger.allocate(cycle_id, "run", run, run_cap, parent=world, max_calls=settings.run_cap_calls)
         share = run_cap // (len(config.api_agents) + len(premium))
+        reach = None if config.genesis else config.api_agents
         for agent_id in config.api_agents:
             ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", share, parent=world)
 
         def gateway(priced: PriceVersion, prompt: str, owner: str | None = None, label: str = "a1") -> Gateway:
-            transport = CosmosinTransport(access.client, priced, manifest.scenario, config.api_agents, prompt)
+            transport = CosmosinTransport(access.client, priced, manifest.scenario, reach, prompt)
             return Gateway(transport, ledger, manifest, access.pool, owner, label)
 
         if not config.routes:
@@ -148,6 +149,16 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
     except BaseException:
         ledger.close()
         raise
+
+
+def open_live_portraits(
+    access: LiveAccess, manifest: RunManifest, gateway: Gateway | RoutedProvider
+) -> Gateway | None:
+    if not manifest.config.portraits:
+        return None
+    reach = None if manifest.config.genesis else manifest.config.api_agents
+    writer = PortraitWriter(access.client, access.settings.price, manifest.scenario, reach)
+    return Gateway(writer, gateway.ledger, manifest, access.pool, label="jati")
 
 
 def reconcile(access: LiveAccess, ledger: Ledger, attempt_id: str, request_id: str | None = None) -> int | None:

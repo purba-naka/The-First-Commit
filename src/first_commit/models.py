@@ -17,6 +17,7 @@ ReviewTrigger = Literal["supply_change", "trade_failed"]
 Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "contract_failed", "daily"]
 Strategy = Literal["daily", "planned"]
 Category = Literal["routine", "crisis"]
+TRAITS = ("hemat", "sabar", "berani", "kerja_sama", "ingin_tahu")
 Source = Literal["rule", "fixture", "api"]
 Outcome = Literal[
     "ok",
@@ -139,9 +140,15 @@ class Observation(Strict):
     plan: Plan | None
     triggers: list[Trigger]
     memories: list[Recall] = []
+    traits: dict[str, int] = {}
+    portrait: str | None = None
+
+    @property
+    def unused(self) -> set[str]:
+        return {name for name in ("memories", "traits", "portrait") if not getattr(self, name)}
 
     def recorded(self) -> dict[str, Any]:
-        return self.model_dump(mode="json", exclude=None if self.memories else {"memories"})
+        return self.model_dump(mode="json", exclude=self.unused)
 
 
 class TokenLimits(Strict):
@@ -278,7 +285,7 @@ class StoryClaims(Strict):
 class Memory(Strict):
     memory_id: str
     owner: str | None
-    kind: Literal["pengalaman", "fakta", "cerita"]
+    kind: Literal["pengalaman", "fakta", "cerita", "wasiat"]
     day: int
     text: str = Field(max_length=300)
     source_event_ids: list[str]
@@ -298,6 +305,49 @@ class ConsultantSpec(Strict):
     claim: str | None = None
 
 
+class GenesisSpec(Strict):
+    heredity: Literal["inherit", "mutate", "random"] = "mutate"
+    mutation_percent: int = Field(default=5, ge=0, le=100)
+    mutation_step: int = Field(default=200, ge=0, le=1000)
+    max_population: int = Field(default=14, ge=2, le=1000)
+    lifespan_days: int = Field(default=80, ge=1)
+    maturity_days: int = Field(default=15, ge=0)
+    birth_gap_days: int = Field(default=25, ge=1)
+    reserve_stock: int = Field(default=2, ge=0)
+    gift_stock: dict[Item, int] = {"food": 1, "water": 1}
+    gift_credits: int = Field(default=15, ge=0)
+    gift_energy_percent: int = Field(default=20, ge=0, le=100)
+    naps: dict[str, tuple[int, int]] = {}
+    revivals: dict[str, int] = {}
+
+
+class Portrait(Strict):
+    text: str = Field(min_length=1, max_length=200)
+    version: int
+    written_day: int
+    origin: Literal["sendiri", "warisan", "ubahan", "dipertahankan"]
+
+
+class Gift(Strict):
+    giver: str
+    stock: dict[Item, int]
+    credits: int = Field(ge=0)
+    energy_ae: int = Field(ge=0)
+
+
+class Birth(Strict):
+    agent_id: str
+    name: str
+    produces: Item
+    generation: int
+    parents: list[str]
+    traits: dict[str, int]
+    inheritance: list[dict[str, Any]]
+    gifts: list[Gift]
+    portrait: Portrait | None = None
+    ancestor: str | None = None
+
+
 class RouteGrant(Strict):
     candidate: str
     uses: int = Field(ge=1)
@@ -306,7 +356,7 @@ class RouteGrant(Strict):
 class RunConfig(Strict):
     seed: int = 42
     mode: Literal["fixture", "live"] = "fixture"
-    policy: Literal["baseline", "hoarder"] = "baseline"
+    policy: Literal["baseline", "hoarder", "instinct"] = "baseline"
     strategy: Strategy | None = None
     fixture_policy: Literal["planner"] | None = None
     days: int = Field(default=30, ge=1)
@@ -325,6 +375,8 @@ class RunConfig(Strict):
     skill_users: list[str] = []
     skill_shutdown: dict[str, int] = {}
     author_leaves_on: int | None = None
+    genesis: GenesisSpec | None = None
+    portraits: bool = False
 
 
 class RunManifest(Strict):
@@ -347,13 +399,24 @@ class AgentState(Strict):
     produces: Item
     stock: dict[Item, int]
     credits: int
-    status: Literal["active"] = "active"
+    status: Literal["active", "conservative", "instinctive", "dormant", "archived"] = "active"
+    status_since: int = 0
+    wake_day: int | None = None
     generation: int = 0
     plan: Plan | None = None
     plan_event_id: str | None = None
     triggers: list[Trigger] = []
     days_met: int = 0
     waiting_since: int | None = None
+    born_day: int = 1
+    parents: list[str] = []
+    ancestor: str | None = None
+    traits: dict[str, int] = {}
+    energy_ae: int = 0
+    decisions: int = 0
+    last_birth_day: int | None = None
+    portrait: Portrait | None = None
+    portrait_day: int | None = None
 
 
 class Contract(Strict):
@@ -403,4 +466,5 @@ class WorldState(Strict):
     stories: dict[str, Memory] = {}
     licenses: dict[str, dict[str, License]] = {}
     disabled_skills: list[str] = []
+    archive: dict[str, AgentState] = {}
     score: int = 0

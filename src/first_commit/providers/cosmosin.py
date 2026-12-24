@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from ..models import Observation, Scenario, TokenLimits, Usage
 from ..netguard import online
 from ..pricing import PriceVersion
-from ..prompts import PROMPT_VERSION, build_messages
+from ..prompts import PROMPT_VERSION, build_messages, build_portrait_messages
 from . import DeliveryTimeout, NotSent, Reply
 
 ADAPTER_VERSION = "cosmosin-1"
@@ -222,25 +222,28 @@ class CosmosinTransport:
         client: CosmosinClient,
         price: PriceVersion,
         scenario: Scenario,
-        agents: list[str],
+        agents: list[str] | None,
         prompt_version: str = PROMPT_VERSION,
     ):
         self.client = client
         self.price = price
         self._scenario = scenario
-        self._agents = frozenset(agents)
+        self._agents = None if agents is None else frozenset(agents)
         self._prompt_version = prompt_version
 
     def handles(self, obs: Observation) -> bool:
-        return obs.agent_id in self._agents
+        return self._agents is None or obs.agent_id in self._agents
 
     def blocks(self, obs: Observation) -> bool:
         return False
 
+    def messages(self, obs: Observation) -> list[dict[str, str]]:
+        return build_messages(obs, self._scenario, self._prompt_version)
+
     def body(self, obs: Observation) -> bytes:
         payload = {
             "model": self.price.model_id,
-            "messages": build_messages(obs, self._scenario, self._prompt_version),
+            "messages": self.messages(obs),
             "max_tokens": MAX_OUTPUT_TOKENS,
             "response_format": {"type": "json_object"},
             "stream": False,
@@ -258,3 +261,8 @@ class CosmosinTransport:
         key = request_key(attempt_id)
         headers = {"Idempotency-Key": key, "x-request-id": key}
         return interpret(self.client.request("POST", "/v1/chat/completions", self.body(obs), headers))
+
+
+class PortraitWriter(CosmosinTransport):
+    def messages(self, obs: Observation) -> list[dict[str, str]]:
+        return build_portrait_messages(obs)

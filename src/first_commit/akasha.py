@@ -61,7 +61,7 @@ def recall(state: WorldState, obs: Observation) -> list[Recall]:
         (
             (len(query & _words(m.text)), m.day, m.memory_id, m)
             for m in pool
-            if m.kind != "cerita" and m.rules_version == RULES_VERSION and obs.day <= m.expires_day
+            if m.kind in ("pengalaman", "fakta") and m.rules_version == RULES_VERSION and obs.day <= m.expires_day
         ),
         key=lambda entry: (-entry[0], -entry[1], entry[2]),
     )
@@ -194,6 +194,8 @@ def offer_licenses(ctx: PhaseContext) -> None:
             ctx.emit("skill_disabled", {"skill": key, "reason": "dinonaktifkan operator"})
     for skill in config.skills:
         for agent_id in config.skill_users:
+            if agent_id not in ctx.state.agents or skill.author not in ctx.state.agents:
+                continue
             if skill.key in ctx.state.disabled_skills or skill.key in ctx.state.licenses.get(agent_id, {}):
                 continue
             if config.author_leaves_on is not None and day >= config.author_leaves_on:
@@ -263,7 +265,8 @@ def pass_stories(ctx: PhaseContext) -> None:
         return
     for story_id, m in sorted(ctx.state.stories.items()):
         if m.generation < STORY_GENERATIONS and m.day < ctx.item.day:
-            listener = agents[(agents.index(m.owner) + 1) % len(agents)]
+            place = agents.index(m.owner) if m.owner in agents else -1
+            listener = agents[(place + 1) % len(agents)]
             claims = retell(m.claims, ctx.config.seed, story_id, m.generation + 1)
             _story(ctx, listener, claims, story_id, m.generation + 1, m.source_event_ids[0])
 

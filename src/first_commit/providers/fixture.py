@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 from datetime import date
 from decimal import Decimal
 
 from ..agents import Policy
 from ..models import FixtureResponse, Observation, TokenLimits, Usage
 from ..pricing import PriceVersion
+from ..rng import SplitMix64
 from . import DeliveryTimeout, NotSent, Reply
 
 FIXTURE_PRICE = PriceVersion(
@@ -59,6 +61,45 @@ class FixtureTransport:
             raise DeliveryTimeout
         usage = Usage() if response.outcome == "rate_limited" else response.usage
         return Reply(outcome=response.outcome, decision=response.decision, usage=usage, bill_id=f"contoh-{attempt_id}")
+
+
+class PortraitTransport:
+    source = "fixture"
+    price = FIXTURE_PRICE
+    wishes = {
+        "hemat": "Saya ingin jadi penjaga lumbung yang tidak pernah kehabisan.",
+        "sabar": "Saya ingin jadi perencana yang tenang walau pasar panik.",
+        "berani": "Saya ingin jadi pedagang yang berani mengambil peluang.",
+        "kerja_sama": "Saya ingin jadi tetangga yang bisa diandalkan saat krisis.",
+        "ingin_tahu": "Saya ingin jadi penemu cara baru untuk kota ini.",
+    }
+
+    def __init__(self, seed: int):
+        self._seed = seed
+
+    def limits(self, obs: Observation) -> TokenLimits:
+        return FIXTURE_LIMITS
+
+    def handles(self, obs: Observation) -> bool:
+        return True
+
+    def blocks(self, obs: Observation) -> bool:
+        return False
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply:
+        roll = SplitMix64.from_seed(self._seed, f"portrait:{obs.agent_id}:{obs.day}").next() % 100
+        strongest = max(self.wishes, key=lambda trait: (obs.traits.get(trait, 0), trait))
+        text: str | None = self.wishes[strongest]
+        if obs.portrait and roll < 50:
+            text = obs.portrait
+        elif obs.portrait and roll >= 80:
+            text = None
+        return Reply(
+            outcome="ok",
+            decision=json.dumps({"jati_diri": text}, ensure_ascii=False),
+            usage=Usage(input_tokens=300, output_tokens=40),
+            bill_id=f"contoh-{attempt_id}",
+        )
 
 
 class PolicyTransport:

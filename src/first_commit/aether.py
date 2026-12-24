@@ -265,6 +265,12 @@ class Ledger:
         ).fetchone()
         return row["net"]
 
+    def adopt(self, world_id: str, owner: str) -> None:
+        cycle = self.current_cycle()
+        if cycle is None:
+            raise LedgerError("tidak ada siklus aktif")
+        self.allocate(cycle["cycle_id"], "agent", owner, 0, parent=world_id)
+
     def transfer(self, giver: str, receiver: str, amount_ae: int, reason: str) -> None:
         with self._transaction():
             if self._db.execute("SELECT 1 FROM transfers WHERE reason = ?", (reason,)).fetchone():

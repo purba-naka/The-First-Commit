@@ -4,8 +4,8 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from . import akasha, contracts
-from .agents import observe
+from . import akasha, contracts, genesis
+from .agents import category_of, observe
 from .cortex import Cortex
 from .market import build_orders, match
 from .models import ITEMS, Attempt, Event, Observation, QueueItem, RunConfig, Scenario, WorldState
@@ -52,6 +52,7 @@ def supply(ctx: PhaseContext) -> None:
             ctx.emit("supply_changed", {"item": item, "per_producer": now, "previous": before})
     akasha.note_facts(ctx)
     akasha.offer_licenses(ctx)
+    genesis.daily(ctx)
 
 
 def production(ctx: PhaseContext) -> None:
@@ -73,18 +74,29 @@ def _bound(ctx: PhaseContext, agent_id: str) -> bool:
 
 
 def _resolve(ctx: PhaseContext, obs: Observation) -> tuple[dict[str, Any], Attempt | None]:
+    cortex, status = ctx.cortex, ctx.state.agents[obs.agent_id].status
+    if status == "dormant":
+        return cortex.apply_rule(obs, cortex.policy(obs).model_copy(update={"valid_days": 7}), "hibernasi"), None
     skilled = akasha.licensed_action(ctx, obs)
     if skilled:
         return ctx.cortex.apply_rule(obs, *skilled), None
+    if status == "instinctive" or (status == "conservative" and category_of(obs.triggers) == "routine"):
+        return cortex.apply_rule(obs, cortex.policy(obs), cortex.policy_name), None
     advised = contracts.engage(ctx, obs) if contracts.wants_help(ctx, obs) else None
     return advised or ctx.cortex.resolve(obs, ctx.state.closed)
 
 
+def _asleep(ctx: PhaseContext, agent_id: str) -> bool:
+    agent = ctx.state.agents[agent_id]
+    return agent.status == "dormant" and agent.plan is not None and agent.plan.active(ctx.item.day)
+
+
 def decision(ctx: PhaseContext) -> None:
+    genesis.write_portraits(ctx)
     observations = ctx.state.observations
     agents = ctx.state.agents
     queue = sorted(
-        (agent_id for agent_id, obs in observations.items() if obs.triggers and not _bound(ctx, agent_id)),
+        (agent_id for agent_id, obs in observations.items() if obs.triggers and not _bound(ctx, agent_id) and not _asleep(ctx, agent_id)),
         key=lambda agent_id: (agents[agent_id].waiting_since or ctx.item.day, agent_id),
     )
     resolved = {agent_id: _resolve(ctx, observations[agent_id]) for agent_id in queue}
@@ -92,6 +104,8 @@ def decision(ctx: PhaseContext) -> None:
         if agent_id in resolved:
             payload, attempt = resolved[agent_id]
             made = ctx.emit("decision_made", payload)
+            if payload["reason"] in ("saldo_agent", "alokasi_agent"):
+                genesis.feel_shortage_of_energy(ctx, agent_id)
             if attempt:
                 ctx.emit(
                     "attempt_recorded",
@@ -176,7 +190,7 @@ HANDLERS: dict[str, Callable[[PhaseContext], None]] = {
 def check_invariants(state: WorldState, scenario: Scenario) -> None:
     total = sum(agent.credits for agent in state.agents.values())
     total += sum(contract.escrow for contract in state.contracts.values())
-    if total != scenario.initial_credits * len(state.agents):
+    if total != scenario.initial_credits * len(scenario.households):
         raise InvariantError(f"hari {state.day}: total Credits menjadi {total}")
     for agent in state.agents.values():
         if agent.credits < 0 or min(agent.stock.values()) < 0:

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
-from .models import ITEMS, Event, RunManifest
+from .models import ITEMS, Event, Household, RunManifest
 
 ITEM_TEXT = {"food": "pangan", "water": "air"}
 REASON_TEXT = {
@@ -18,9 +18,27 @@ REASON_TEXT = {
 }
 
 
+def people(manifest: RunManifest, events: list[Event]) -> list[Household]:
+    born = [e.payload for e in events if e.kind == "agent_born"]
+    newcomers = [Household(agent_id=b["agent_id"], name=b["name"], produces=b["produces"]) for b in born]
+    return [*manifest.scenario.households, *newcomers]
+
+
+def _gifts(event: Event) -> list[tuple[str, str, dict[str, int], int]]:
+    p = event.payload
+    if event.kind == "agent_born":
+        return [(g["giver"], p["agent_id"], g["stock"], g["credits"]) for g in p["gifts"]]
+    if event.kind == "agent_archived":
+        return [(p["agent_id"], s["receiver"], s["stock"], s["credits"]) for s in p["shares"]]
+    return []
+
+
 def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
+    founders = {h.agent_id for h in manifest.scenario.households}
     stock = {
-        (h.agent_id, item): manifest.scenario.initial_stock[item] for h in manifest.scenario.households for item in ITEMS
+        (h.agent_id, item): manifest.scenario.initial_stock[item] if h.agent_id in founders else 0
+        for h in people(manifest, events)
+        for item in ITEMS
     }
     moves: dict[tuple[int, str, str], Counter] = defaultdict(Counter)
     closed_days = []
@@ -38,12 +56,17 @@ def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
             moves[e.day, p["agent_id"], p["item"]]["discarded"] += p["qty"]
         elif e.kind == "day_closed":
             closed_days.append(e.day)
+        for giver, receiver, items, _ in _gifts(e):
+            for item, qty in items.items():
+                moves[e.day, giver, item]["gifted"] -= qty
+                moves[e.day, receiver, item]["gifted"] += qty
     rows = []
     for day in closed_days:
         for agent_id, item in stock:
             m = moves[day, agent_id, item]
             start = stock[agent_id, item]
             end = start + m["produced"] + m["bought"] - m["sold"] - m["consumed"] - m["discarded"]
+            end += m["gifted"]
             stock[agent_id, item] = end
             rows.append(
                 {
@@ -52,6 +75,7 @@ def _ledger(manifest: RunManifest, events: list[Event]) -> list[dict[str, Any]]:
                     "item": item,
                     "start": start,
                     **{k: m[k] for k in ("produced", "bought", "sold", "consumed", "discarded")},
+                    **({"gifted": m["gifted"]} if m["gifted"] else {}),
                     "end": end,
                 }
             )
@@ -62,7 +86,8 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
     by_kind: dict[str, list[Event]] = defaultdict(list)
     for e in events:
         by_kind[e.kind].append(e)
-    names = {h.agent_id: h.name for h in manifest.scenario.households}
+    households = people(manifest, events)
+    names = {h.agent_id: h.name for h in households}
     days = [e.day for e in by_kind["day_closed"]]
     done = set(days)
     ledger = _ledger(manifest, events)
@@ -101,7 +126,10 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
     scores = {e.day: e.payload["score"] for e in by_kind["day_closed"]}
     prices = {e.day: e.payload["last_price"] for e in by_kind["prices_published"]}
     trades = Counter(e.day for e in by_kind["trade_executed"])
-    credits = {h.agent_id: manifest.scenario.initial_credits for h in manifest.scenario.households}
+    credits = Counter({h.agent_id: manifest.scenario.initial_credits for h in manifest.scenario.households})
+    for giver, receiver, _, amount in [gift for e in events for gift in _gifts(e)]:
+        credits[giver] -= amount
+        credits[receiver] += amount
     for e in by_kind["trade_executed"]:
         cost = e.payload["qty"] * e.payload["price"]
         credits[e.payload["seller"]] += cost
@@ -115,7 +143,7 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
     for e in by_kind["contract_settled"]:
         credits[e.payload["paid_to"]] += e.payload["amount"]
 
-    score, best = sum(scores.values()), len(names) * len(days)
+    score, best = sum(scores.values()), sum(e.day in done for e in by_kind["consumed"])
     lowest = min((met[a] for a in names), default=0)
     return {
         "run": {
@@ -152,7 +180,8 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
                 for f in manifest.fixtures
                 if f.day <= reached and (f.agent_id, f.day) not in asked
             ],
-            "cost_ae": sum(d["cost_ae"] for d in decisions),
+            "cost_ae": sum(d["cost_ae"] for d in decisions)
+            + sum(e.payload["cost_ae"] for e in by_kind["portrait_written"]),
             "held_ae": sum(a["reserved_ae"] for a in attempts if a["billing_status"] == "unknown"),
             "cost_kind": "uang nyata" if manifest.config.mode == "live" else "sintetis, tanpa uang nyata",
         },
@@ -180,7 +209,7 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
                 ),
                 "credits": credits[h.agent_id],
             }
-            for h in manifest.scenario.households
+            for h in households
         ],
         "shortages": shortages,
         "ledger": ledger,

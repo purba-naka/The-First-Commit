@@ -17,6 +17,7 @@ from .models import (
     WorldState,
 )
 from .akasha import grant_license, store_memory
+from .genesis import apply_archive, apply_birth, apply_portrait, founder_age, founder_traits
 from .rng import SplitMix64
 
 
@@ -33,8 +34,8 @@ def day_schedule(day: int) -> list[QueueItem]:
 
 
 def initial_state(manifest: RunManifest) -> WorldState:
-    scenario = manifest.scenario
-    return WorldState(
+    scenario, config = manifest.scenario, manifest.config
+    state = WorldState(
         world_id=manifest.world_id,
         horizon=manifest.config.days,
         queue=day_schedule(1),
@@ -52,6 +53,12 @@ def initial_state(manifest: RunManifest) -> WorldState:
         capacity=dict(scenario.production),
         last_price={item: None for item in ITEMS},
     )
+    if config.genesis:
+        for agent_id, agent in state.agents.items():
+            agent.traits = founder_traits(config.seed, agent_id)
+            agent.born_day = 1 - founder_age(config.seed, agent_id, config.genesis.lifespan_days)
+            agent.energy_ae = config.energy_ae // len(state.agents)
+    return state
 
 
 def _day_opened(s: WorldState, e: Event) -> None:
@@ -81,6 +88,7 @@ def _observation_frozen(s: WorldState, e: Event) -> None:
 def _decision_made(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["actor_id"]]
     plan = Plan.model_validate(e.payload["plan"])
+    agent.decisions += e.payload["rule_id"] != "hibernasi"
     if agent.plan is None or agent.plan.plan_id != plan.plan_id:
         agent.plan = plan
         agent.plan_event_id = e.event_id
@@ -95,6 +103,9 @@ def _decision_made(s: WorldState, e: Event) -> None:
 def _attempt_recorded(s: WorldState, e: Event) -> None:
     if e.payload["owner_id"] not in s.agents:
         raise ReducerError(f"{e.event_id}: pemilik attempt {e.payload['owner_id']} tidak dikenal")
+    agent = s.agents[e.payload["owner_id"]]
+    spent = e.payload["reserved_ae"] if e.payload["cost_ae"] is None else e.payload["cost_ae"]
+    agent.energy_ae = max(0, agent.energy_ae - spent)
 
 
 def _plan_reused(s: WorldState, e: Event) -> None:
@@ -217,6 +228,37 @@ def _skill_disabled(s: WorldState, e: Event) -> None:
         s.disabled_skills.append(e.payload["skill"])
 
 
+def _guarded(change: Callable[..., None]) -> Callable[[WorldState, Event], None]:
+    def handler(s: WorldState, e: Event) -> None:
+        try:
+            change(s, e.payload, e.day, e.event_id)
+        except (KeyError, ValueError) as error:
+            raise ReducerError(f"{e.event_id}: {error}") from None
+
+    return handler
+
+
+def _portrait_written(s: WorldState, e: Event) -> None:
+    apply_portrait(s, e.payload, e.day)
+
+
+def _agent_slept(s: WorldState, e: Event) -> None:
+    agent = s.agents[e.payload["agent_id"]]
+    agent.status, agent.wake_day, agent.status_since = "dormant", e.payload["wake_day"], e.day
+
+
+def _agent_woke(s: WorldState, e: Event) -> None:
+    agent = s.agents[e.payload["agent_id"]]
+    if agent.status != "dormant":
+        raise ReducerError(f"{e.event_id}: {agent.agent_id} tidak sedang tidur")
+    agent.status, agent.wake_day, agent.status_since = "active", None, e.day
+
+
+def _status_changed(s: WorldState, e: Event) -> None:
+    agent = s.agents[e.payload["agent_id"]]
+    agent.status, agent.status_since = e.payload["status"], e.day
+
+
 def _consumed(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["agent_id"]]
     for item, qty in e.payload["consumed"].items():
@@ -262,6 +304,12 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "memory_written": _memory_written,
     "skill_licensed": _skill_licensed,
     "skill_disabled": _skill_disabled,
+    "agent_born": _guarded(apply_birth),
+    "agent_archived": _guarded(apply_archive),
+    "agent_slept": _agent_slept,
+    "agent_woke": _agent_woke,
+    "status_changed": _status_changed,
+    "portrait_written": _portrait_written,
     "tender_opened": _tender_opened,
     "bid_placed": _bid_placed,
     "contract_accepted": _contract_accepted,

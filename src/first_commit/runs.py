@@ -6,7 +6,7 @@ from typing import Any
 
 from .chronos import Engine
 from .clock import Clock
-from .live import LiveAccess, open_live_gateway
+from .live import LiveAccess, open_live_gateway, open_live_portraits
 from .models import FixtureResponse, RunConfig, Scenario
 from .report import build_report
 from .scenario import build_manifest
@@ -29,17 +29,21 @@ def create_run(
     run_id = run_id or f"{now:%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{config.seed}"
     path = runs_dir / run_id
     manifest = build_manifest(scenario, config, now.isoformat(), run_id, fixtures)
-    gateway = open_live_gateway(access, manifest, clock) if config.mode == "live" else None
+    live = config.mode == "live"
+    gateway = open_live_gateway(access, manifest, clock) if live else None
+    portraits = open_live_portraits(access, manifest, gateway) if live else None
     path.mkdir(parents=True, exist_ok=resumable)
     (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")
-    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway)
+    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, portraits)
 
 
 def reopen(path: Path, clock: Clock, access: LiveAccess | None = None) -> Engine:
     store = open_store(path, clock)
     manifest = store.manifest()
-    gateway = open_live_gateway(access, manifest, clock) if manifest.config.mode == "live" else None
-    return Engine(store, clock, provider=gateway)
+    live = manifest.config.mode == "live"
+    gateway = open_live_gateway(access, manifest, clock) if live else None
+    portraits = open_live_portraits(access, manifest, gateway) if live else None
+    return Engine(store, clock, provider=gateway, portraits=portraits)
 
 
 def find_run(runs_dir: Path, name: str) -> Path:

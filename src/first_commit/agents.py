@@ -57,6 +57,8 @@ def observe(state: WorldState, agent_id: str, strategy: Strategy | None = None) 
         announcements=list(state.announcements),
         plan=agent.plan,
         triggers=pending_triggers(state, agent_id, strategy),
+        traits=dict(agent.traits),
+        portrait=agent.portrait.text if agent.portrait else None,
     )
 
 
@@ -106,11 +108,30 @@ def bidder(obs: Observation) -> SetPlan:
     return plan.model_copy(update={"buy": plan.buy.model_copy(update={"price": 3})})
 
 
+def instinct(obs: Observation) -> SetPlan:
+    thrift, patience, courage, sharing = (
+        obs.traits.get(name, 500) for name in ("hemat", "sabar", "berani", "kerja_sama")
+    )
+    item = other_item(obs.produces)
+    days = 1 + 6 * patience // 1000
+    target = 1 + 4 * thrift // 1000
+    missing = max(0, target + days - obs.stock[item])
+    wanted = min(3, -(-missing // days))
+    return SetPlan(
+        sell=SellOrder(
+            item=obs.produces, qty_per_day=1 + 2 * sharing // 1000, price=1, keep=3 - 2 * sharing // 1000
+        ),
+        buy=BuyOrder(item=item, qty_per_day=wanted, price=1 + 2 * courage // 1000) if wanted else None,
+        valid_days=days,
+        review_on=["supply_change", "trade_failed"],
+    )
+
+
 def idle(obs: Observation) -> SetPlan:
     return SetPlan(valid_days=7)
 
 
-POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder, "planner": planner, "bidder": bidder, "idle": idle}
+POLICIES: dict[str, Policy] = {"baseline": baseline, "hoarder": hoarder, "planner": planner, "bidder": bidder, "idle": idle, "instinct": instinct}
 
 
 def parse_action(body: Any, obs: Observation) -> SetPlan | KeepPlan:

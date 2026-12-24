@@ -19,8 +19,7 @@ POLICY_OUTCOMES = frozenset({"refused", "filtered", "local_block"})
 
 
 def snapshot_hash(obs: Observation) -> str:
-    skip = None if obs.memories else {"memories"}
-    return hashlib.sha256(obs.model_dump_json(exclude=skip).encode()).hexdigest()[:16]
+    return hashlib.sha256(obs.model_dump_json(exclude=obs.unused).encode()).hexdigest()[:16]
 
 
 def estimate(success: float, total: float) -> float:
@@ -115,6 +114,8 @@ def engage(ctx: PhaseContext, obs: Observation) -> tuple[dict[str, Any], Attempt
     )
     bids = {}
     for consultant, spec in sorted(config.consultants.items()):
+        if consultant not in ctx.state.agents:
+            continue
         ctx.emit(
             "bid_placed",
             {"contract_id": contract_id, "consultant": consultant, "price": spec.ask, "claim": spec.claim},
@@ -187,6 +188,12 @@ def _close(ctx: PhaseContext, contract_id: str, result: str, reason: str) -> Non
             "min_days_met": contract.min_days_met,
         },
     )
+
+
+def close_for_departure(ctx: PhaseContext, agent_id: str) -> None:
+    for contract_id, contract in sorted(ctx.state.contracts.items()):
+        if agent_id in (contract.employer, contract.consultant):
+            _close(ctx, contract_id, "void", f"{agent_id} diarsipkan sebelum kontrak selesai")
 
 
 def settle_due(ctx: PhaseContext) -> None:

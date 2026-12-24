@@ -16,7 +16,9 @@ class ReplayProvider:
     def __init__(self, recording: RunStore):
         self._recording = recording
         self._sources = {
-            e.payload["decision_id"]: e.payload["source"] for e in recording.events() if e.kind == "decision_made"
+            e.payload["decision_id"]: e.payload["source"]
+            for e in recording.events()
+            if e.kind in ("decision_made", "portrait_written")
         }
 
     def handles(self, decision_id: str, obs: Observation) -> bool:
@@ -32,3 +34,8 @@ class ReplayProvider:
         if entry is None or entry[1] is None:
             raise MissingDecisionTrace(decision_id)
         return entry[1]
+
+
+class ReplayPortraits(ReplayProvider):
+    def handles(self, decision_id: str, obs: Observation) -> bool:
+        return decision_id in self._sources

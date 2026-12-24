@@ -1,0 +1,31 @@
+{
+  "experiment_id": "silsilah-20261224T185901-fixture",
+  "created_at": "2026-12-24T18:59:01.852143+00:00",
+  "scenario": "pasar_fajar_generasi",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "energy_ae": 1000000,
+  "genesis": {
+    "heredity": "mutate",
+    "mutation_percent": 5,
+    "mutation_step": 200,
+    "max_population": 14,
+    "lifespan_days": 80,
+    "maturity_days": 15,
+    "birth_gap_days": 25,
+    "reserve_stock": 2,
+    "gift_stock": {
+      "food": 1,
+      "water": 1
+    },
+    "gift_credits": 15,
+    "gift_energy_percent": 20,
+    "naps": {},
+    "revivals": {}
+  }
+}

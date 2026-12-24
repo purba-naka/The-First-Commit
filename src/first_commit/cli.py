@@ -14,8 +14,9 @@ from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .hiring import create_hiring_design, list_contracts, run_hiring
+from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
-from .models import RunConfig, TokenLimits
+from .models import GenesisSpec, RunConfig, TokenLimits
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
@@ -73,7 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = command("run", "buat dunia baru dan jalankan", needs_run=False)
     run.add_argument("--scenario", default="pasar_fajar")
     run.add_argument("--mode", choices=["fixture", "live"], default="fixture")
-    run.add_argument("--policy", choices=["baseline", "hoarder"], default="baseline")
+    run.add_argument("--policy", choices=["baseline", "hoarder", "instinct"], default="baseline")
     run.add_argument("--fixtures", help="nama berkas respons contoh")
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--days", type=int, help="panjang dunia, bawaan dari skenario")
@@ -85,6 +86,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--skill", action="append", default=[], help="skill dari katalog yang dipakai semua warga")
     run.add_argument("--memory", action="store_true", help="warga mencatat pengalaman")
     run.add_argument("--stories", action="store_true", help="warga saling meneruskan cerita")
+    run.add_argument("--genesis", action="store_true", help="warga menua, melahirkan dan mewariskan")
+    run.add_argument("--portraits", action="store_true", help="warga menulis jati dirinya")
     run.add_argument("--akasha", type=Path, default=Path("akasha"))
     run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
 
@@ -129,6 +132,10 @@ def build_parser() -> argparse.ArgumentParser:
     services.add_argument("--seeds", default="42,43,44,45,46")
     services.add_argument("--root", type=Path, default=Path("experiments"))
 
+    command("family", "silsilah warga dalam satu run")
+    heritage = commands.add_parser("lineage", help="bandingkan warisan, mutasi dan sifat acak")
+    heritage.add_argument("--seeds", default="42,43,44,45,46")
+    heritage.add_argument("--root", type=Path, default=Path("experiments"))
     command("stories", "rantai cerita dan kesetiaannya pada rekaman asli")
     skill = commands.add_parser("skill", help="verifikasi, nilai atau nonaktifkan aturan bersama")
     skill.add_argument("action", choices=["list", "verify", "value", "disable"])
@@ -181,6 +188,8 @@ def _run(args: argparse.Namespace) -> None:
         api_agents=sorted({names[name] for name in chosen}),
         strategy="planned" if rights else None,
         memory=args.memory,
+        genesis=GenesisSpec() if args.genesis else None,
+        portraits=args.portraits,
         storytelling=args.stories,
         skills=[published(args.akasha, key) for key in args.skill],
         skill_users=sorted(h.agent_id for h in scenario.households) if args.skill else [],
@@ -464,6 +473,15 @@ def main(argv: list[str] | None = None) -> int:
             _compare_hiring(args)
         elif args.command == "skill":
             _skill(args)
+        elif args.command == "lineage":
+            clock = SystemClock()
+            path, _ = create_lineage_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)
+            run_lineage(path, clock, lambda line: print(line, flush=True))
+            print(f"hasil: {path / 'decision.md'}")
+        elif args.command == "family":
+            store = open_store(find_run(args.runs_dir, args.run), SystemClock())
+            print(render_family(store.manifest(), store.events(), store.checkpoint()))
+            store.close()
         elif args.command == "stories":
             store = open_store(find_run(args.runs_dir, args.run), SystemClock())
             print(render_stories(store.manifest(), store.events()))
