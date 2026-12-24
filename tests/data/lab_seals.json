@@ -1,0 +1,95 @@
+{
+ "revision": "69be675",
+ "worlds": {
+  "acuan": {
+   "world_id": "pasar_fajar_ketat-s42-c612510d",
+   "content_sha256": "c612510d0624f71dc09b18418207488af5d2014fdd42af7b29519dd65e381102",
+   "events": 2526,
+   "events_sha256": "cf09c270e6b2c00d730d24beaecca89e80a93b8934ad8e824b7bf0b8e2d16715",
+   "state_sha256": "b3a2fa136078fd98304138f3a34be8f12c48ef3d5e22f450b9a22ed4a8db2a2d",
+   "score": 285,
+   "cost_ae": 0
+  },
+  "kontrol": {
+   "world_id": "pasar_fajar-s42-fdccf9e3",
+   "content_sha256": "fdccf9e3127cdb1cf0153cd1918cb0f7e02c5bb6a8b15d28a99fa3d40127905e",
+   "events": 2402,
+   "events_sha256": "dc48a8d574acc605b5b1a3c3a34d27362d6317c557408fc816d19f8fa6c70e51",
+   "state_sha256": "e832b7b2ebcbc9fe8493c984b001cbec76a9e6e7ca1fceddaa326738f02f9b21",
+   "score": 300,
+   "cost_ae": 0
+  },
+  "jawaban": {
+   "world_id": "pasar_fajar_ketat-s42-0be5d194",
+   "content_sha256": "0be5d194fc3b9ad80ed13cb11765f7d1c553eb3af8fa07a632758fdd4a57e201",
+   "events": 679,
+   "events_sha256": "291b180da4a38c3361801d3a0280f0bf602d79b2f456db390585aa749686c37a",
+   "state_sha256": "a61421cb615ae0d93dcd93e299d3884c2f4b016e7bded487e2d2ce7142cf5e65",
+   "score": 80,
+   "cost_ae": 1620
+  },
+  "harian": {
+   "world_id": "pasar_fajar_ketat-s42-3ffc8f30",
+   "content_sha256": "3ffc8f3019d7366c4a30d4b50a8fc590c23f49c7972eb0b7625549a73c2b6612",
+   "events": 2579,
+   "events_sha256": "c2cf8439bb28b3b175d32ab98e8cd93eeff1b889bd79cbd2fdaf9677be6daee9",
+   "state_sha256": "62a7082f6a5a44dbf2033e91ee28151cfb4750c5b83956433a073517370d867b",
+   "score": 299,
+   "cost_ae": 38500
+  },
+  "rencana": {
+   "world_id": "pasar_fajar_ketat-s42-8cfc19b3",
+   "content_sha256": "8cfc19b3b3438ce37d03befa53d8f458f43601aa25ebb0d8df831e335321b3f2",
+   "events": 2515,
+   "events_sha256": "d0f21a5530074838ed26a101762411c854dc9b929bdaab626aba763e5f32a36c",
+   "state_sha256": "5ebe83bd933d4149bba39b3f4ada863ec2093a72d2a1010bd490d3b5ee3c3b05",
+   "score": 296,
+   "cost_ae": 7700
+  },
+  "jasa": {
+   "world_id": "pasar_fajar_ketat-s42-23b686ca",
+   "content_sha256": "23b686ca41ae315c6a290bef88f24350278126bc7373fb166c0d6c3488fcc23e",
+   "events": 2694,
+   "events_sha256": "cf2330a6c7d7eca287abbc87a86b6d7ebfb1419d75afd1fe05608565dfaff79c",
+   "state_sha256": "04a20f6e9fe8be7fb78c334c33ea2cde91afdd2d9cf5c66b77e4ca953af97c8b",
+   "score": 285,
+   "cost_ae": 5775
+  },
+  "senat": {
+   "world_id": "pasar_fajar_ketat-s42-79e0bbd8",
+   "content_sha256": "79e0bbd86a5ab1d9c79891b83dd3cfb12ae6a4548d082cc2aef0563636b4cee1",
+   "events": 2754,
+   "events_sha256": "a46ce9e6338ded3df68fcaf7a6c17e9dac9e17ff4d06fdb9fc1ff600232d26df",
+   "state_sha256": "fab033783d69031a2182022e6253676e436f47a358a127f960df90bdb7a7d0d3",
+   "score": 296,
+   "cost_ae": 13494
+  },
+  "generasi": {
+   "world_id": "pasar_fajar_generasi-s42-18f721fb",
+   "content_sha256": "18f721fb6d52c18c763b7f7f997bd4b5c8a7cbb67b42cfb7e650acc2dee4738c",
+   "events": 9883,
+   "events_sha256": "474391baf9e1e89dd8fdd34190c4fe68e775e69aa00404e278004fba7e7032cb",
+   "state_sha256": "e4167fecebc5dafbf015a1a6b6e416a3e3c5c2fbb7d1da24bc31d11f0b82b8e7",
+   "score": 1130,
+   "cost_ae": 4700
+  },
+  "bahasa": {
+   "world_id": "pasar_fajar_kontak-s42-c08efe9c",
+   "content_sha256": "c08efe9c1fcfc86d4039ffab929cbe7ebf25b34553e6b93e88038783b878070e",
+   "events": 2886,
+   "events_sha256": "04d56d4f82a6e4eff5f01498e5158b7a1b436ecfcc2265895ff29ac8fb173141",
+   "state_sha256": "8de2cd570c96e19ab0757e7c01a6c40b09fef074d0c95fac15d2f7511697062f",
+   "score": 400,
+   "cost_ae": 17918
+  },
+  "surya": {
+   "world_id": "pasar_fajar_ketahanan-s42-90f5dd63",
+   "content_sha256": "90f5dd6366ad7041d7dffff4470447e6429cb383ab2e02578b99549fe791b857",
+   "events": 3461,
+   "events_sha256": "82de9b7d472f7cebaaaec5fff7265c3721ab549f31036f726acf56c744e865e9",
+   "state_sha256": "96a79ce6dede60b63f18de23511f31d91686be2390589786ca872ec36c03d3ed",
+   "score": 396,
+   "cost_ae": 30800
+  }
+ }
+}

@@ -1,0 +1,568 @@
+{
+ "schema_version": 2,
+ "world_id": "pasar_fajar_ketat-s42-0be5d194",
+ "horizon": 8,
+ "day": 8,
+ "log_seq": 679,
+ "queue": [],
+ "rng": {
+  "market": "94b8279a60a30e3a"
+ },
+ "market_seed": "36c255588eec61ac",
+ "agents": {
+  "h01": {
+   "agent_id": "h01",
+   "name": "Nova",
+   "produces": "food",
+   "stock": {
+    "food": 5,
+    "water": 4
+   },
+   "credits": 98,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h01-p0004",
+    "decision_id": "h01-k0004",
+    "start_day": 4,
+    "valid_days": 7,
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0004-decision-00-000",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 3,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 2,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h02": {
+   "agent_id": "h02",
+   "name": "Bima",
+   "produces": "food",
+   "stock": {
+    "food": 5,
+    "water": 2
+   },
+   "credits": 101,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h02-p0002",
+    "decision_id": "h02-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-001",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h03": {
+   "agent_id": "h03",
+   "name": "Sari",
+   "produces": "food",
+   "stock": {
+    "food": 5,
+    "water": 2
+   },
+   "credits": 100,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h03-p0002",
+    "decision_id": "h03-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-002",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h04": {
+   "agent_id": "h04",
+   "name": "Raka",
+   "produces": "food",
+   "stock": {
+    "food": 5,
+    "water": 2
+   },
+   "credits": 99,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h04-p0002",
+    "decision_id": "h04-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-003",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h05": {
+   "agent_id": "h05",
+   "name": "Laras",
+   "produces": "food",
+   "stock": {
+    "food": 5,
+    "water": 2
+   },
+   "credits": 100,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h05-p0002",
+    "decision_id": "h05-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-004",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h06": {
+   "agent_id": "h06",
+   "name": "Tirta",
+   "produces": "water",
+   "stock": {
+    "food": 2,
+    "water": 5
+   },
+   "credits": 100,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h06-p0002",
+    "decision_id": "h06-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "food",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-005",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h07": {
+   "agent_id": "h07",
+   "name": "Danu",
+   "produces": "water",
+   "stock": {
+    "food": 2,
+    "water": 5
+   },
+   "credits": 104,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h07-p0002",
+    "decision_id": "h07-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "food",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-006",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 0,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h08": {
+   "agent_id": "h08",
+   "name": "Wulan",
+   "produces": "water",
+   "stock": {
+    "food": 2,
+    "water": 5
+   },
+   "credits": 99,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h08-p0002",
+    "decision_id": "h08-k0002",
+    "start_day": 2,
+    "valid_days": 7,
+    "sell": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "food",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0002-decision-00-007",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 1,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h09": {
+   "agent_id": "h09",
+   "name": "Banyu",
+   "produces": "water",
+   "stock": {
+    "food": 2,
+    "water": 5
+   },
+   "credits": 103,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h09-p0008",
+    "decision_id": "h09-k0008",
+    "start_day": 8,
+    "valid_days": 7,
+    "sell": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "food",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0008-decision-00-008",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 0,
+   "dues_paid": 0,
+   "energy_received": 0
+  },
+  "h10": {
+   "agent_id": "h10",
+   "name": "Intan",
+   "produces": "water",
+   "stock": {
+    "food": 2,
+    "water": 5
+   },
+   "credits": 96,
+   "status": "active",
+   "status_since": 0,
+   "wake_day": null,
+   "generation": 0,
+   "plan": {
+    "plan_id": "h10-p0008",
+    "decision_id": "h10-k0008",
+    "start_day": 8,
+    "valid_days": 7,
+    "sell": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "food",
+     "qty_per_day": 1,
+     "price": 1
+    },
+    "review_on": [
+     "supply_change",
+     "trade_failed"
+    ],
+    "origin": "rule"
+   },
+   "plan_event_id": "d0008-decision-00-009",
+   "triggers": [],
+   "days_met": 8,
+   "waiting_since": null,
+   "born_day": 1,
+   "parents": [],
+   "ancestor": null,
+   "traits": {},
+   "energy_ae": 0,
+   "decisions": 2,
+   "last_birth_day": null,
+   "portrait": null,
+   "portrait_day": null,
+   "paid_decisions": 0,
+   "dues_paid": 0,
+   "energy_received": 0
+  }
+ },
+ "capacity": {
+  "food": 3,
+  "water": 3
+ },
+ "last_price": {
+  "food": 1,
+  "water": 1
+ },
+ "announcements": [],
+ "observations": {},
+ "settled": {},
+ "met_today": {},
+ "closed": {
+  "h02-k0001": "refused",
+  "h06-k0001": "filtered",
+  "h07-k0001": "local_block"
+ },
+ "contracts": {},
+ "trust": {},
+ "memories": {},
+ "facts": [],
+ "stories": {},
+ "licenses": {},
+ "disabled_skills": [],
+ "archive": {},
+ "groups": {},
+ "score": 80,
+ "phrases": [],
+ "requests": [],
+ "inbox": [],
+ "letters_from": {},
+ "letters_sent": 0,
+ "sun_ae": 0,
+ "shocks": {}
+}

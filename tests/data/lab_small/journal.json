@@ -1,0 +1,223 @@
+[
+ {
+  "decision_id": "h01-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "ok",
+   "decision": {
+    "action": "set_plan",
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1
+    },
+    "valid_days": 2,
+    "review_on": [
+     "trade_failed"
+    ]
+   },
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h01-k0001-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 385
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h02-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "refused",
+   "decision": null,
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h02-k0001-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 80
+   },
+   "usage": {
+    "input_tokens": 800,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h03-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "invalid",
+   "decision": null,
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h03-k0001-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 385
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h04-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "unavailable",
+   "decision": null,
+   "reason": "timeout",
+   "attempt": {
+    "attempt_id": "h04-k0001-a1",
+    "billing_status": "unknown",
+    "reserved_ae": 500,
+    "cost_ae": null
+   },
+   "usage": null,
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h05-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "rate_limited",
+   "decision": null,
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h05-k0001-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 0
+   },
+   "usage": {
+    "input_tokens": 0,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h06-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "filtered",
+   "decision": null,
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h06-k0001-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 385
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h07-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "local_block",
+   "decision": null,
+   "reason": null,
+   "attempt": null,
+   "usage": null,
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h08-k0001",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "unavailable",
+   "decision": null,
+   "reason": "belum_terkirim",
+   "attempt": {
+    "attempt_id": "h08-k0001-a1",
+    "billing_status": "released",
+    "reserved_ae": 500,
+    "cost_ae": 0
+   },
+   "usage": null,
+   "provider_request_id": null,
+   "model_version": null
+  }
+ },
+ {
+  "decision_id": "h01-k0003",
+  "source": "fixture",
+  "result": {
+   "source": "fixture",
+   "outcome": "ok",
+   "decision": {
+    "action": "keep_plan"
+   },
+   "reason": null,
+   "attempt": {
+    "attempt_id": "h01-k0003-a1",
+    "billing_status": "settled",
+    "reserved_ae": 500,
+    "cost_ae": 385
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "provider_request_id": null,
+   "model_version": null
+  }
+ }
+]

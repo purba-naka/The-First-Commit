@@ -1,0 +1,296 @@
+{
+ "run_id": "run",
+ "world_id": "pasar_fajar_ketat-s42-0be5d194",
+ "parent_id": null,
+ "created_at": "2026-01-01T00:00:00+00:00",
+ "schema_version": 2,
+ "rules_version": "pasar-1",
+ "prompt_version": "none",
+ "config": {
+  "seed": 42,
+  "mode": "fixture",
+  "policy": "baseline",
+  "strategy": null,
+  "fixture_policy": null,
+  "days": 8,
+  "seconds_per_day": 0.0,
+  "energy_ae": 41666,
+  "model_id": null,
+  "prompt_version": null,
+  "api_agents": [],
+  "routes": {},
+  "grants": {},
+  "hiring": null,
+  "consultants": {},
+  "memory": true,
+  "storytelling": false,
+  "skills": [],
+  "skill_users": [],
+  "skill_shutdown": {},
+  "author_leaves_on": null,
+  "genesis": null,
+  "portraits": false,
+  "senate": null,
+  "speech": null,
+  "sun": null,
+  "token_price_percent": 100,
+  "interventions": []
+ },
+ "scenario": {
+  "scenario_id": "pasar_fajar_ketat",
+  "title": "Krisis panjang di Pasar Fajar",
+  "days": 30,
+  "households": [
+   {
+    "agent_id": "h01",
+    "name": "Nova",
+    "produces": "food"
+   },
+   {
+    "agent_id": "h02",
+    "name": "Bima",
+    "produces": "food"
+   },
+   {
+    "agent_id": "h03",
+    "name": "Sari",
+    "produces": "food"
+   },
+   {
+    "agent_id": "h04",
+    "name": "Raka",
+    "produces": "food"
+   },
+   {
+    "agent_id": "h05",
+    "name": "Laras",
+    "produces": "food"
+   },
+   {
+    "agent_id": "h06",
+    "name": "Tirta",
+    "produces": "water"
+   },
+   {
+    "agent_id": "h07",
+    "name": "Danu",
+    "produces": "water"
+   },
+   {
+    "agent_id": "h08",
+    "name": "Wulan",
+    "produces": "water"
+   },
+   {
+    "agent_id": "h09",
+    "name": "Banyu",
+    "produces": "water"
+   },
+   {
+    "agent_id": "h10",
+    "name": "Intan",
+    "produces": "water"
+   }
+  ],
+  "initial_stock": {
+   "food": 2,
+   "water": 2
+  },
+  "initial_credits": 100,
+  "production": {
+   "food": 3,
+   "water": 3
+  },
+  "supply_windows": [
+   {
+    "item": "water",
+    "from_day": 11,
+    "to_day": 20,
+    "per_producer": 1
+   }
+  ],
+  "storage_cap": 5
+ },
+ "fixtures": [
+  {
+   "day": 1,
+   "agent_id": "h01",
+   "outcome": "ok",
+   "decision": {
+    "action": "set_plan",
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1
+    },
+    "valid_days": 2,
+    "review_on": [
+     "trade_failed"
+    ]
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h02",
+   "outcome": "refused",
+   "decision": {
+    "rahasia": "potongan"
+   },
+   "usage": {
+    "input_tokens": 800,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h03",
+   "outcome": "invalid",
+   "decision": "{rusak",
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h04",
+   "outcome": "unavailable",
+   "decision": null,
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h05",
+   "outcome": "rate_limited",
+   "decision": null,
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h06",
+   "outcome": "filtered",
+   "decision": "{potongan",
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h07",
+   "outcome": "local_block",
+   "decision": null,
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 1,
+   "agent_id": "h08",
+   "outcome": "unavailable",
+   "decision": null,
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": false
+  },
+  {
+   "day": 3,
+   "agent_id": "h01",
+   "outcome": "ok",
+   "decision": {
+    "action": "keep_plan"
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  },
+  {
+   "day": 5,
+   "agent_id": "h01",
+   "outcome": "ok",
+   "decision": {
+    "action": "set_plan",
+    "sell": {
+     "item": "food",
+     "qty_per_day": 2,
+     "price": 1,
+     "keep": 1
+    },
+    "buy": {
+     "item": "water",
+     "qty_per_day": 2,
+     "price": 1
+    },
+    "valid_days": 2,
+    "review_on": [
+     "trade_failed"
+    ]
+   },
+   "usage": {
+    "input_tokens": 650,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 200,
+    "reasoning_tokens": 0
+   },
+   "sent": true
+  }
+ ],
+ "content_sha256": "0be5d194fc3b9ad80ed13cb11765f7d1c553eb3af8fa07a632758fdd4a57e201",
+ "fork": null
+}
