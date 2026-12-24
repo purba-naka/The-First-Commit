@@ -2,7 +2,18 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 
-from .models import ITEMS, PHASES, AgentState, Event, Observation, Plan, QueueItem, RunManifest, WorldState
+from .models import (
+    ITEMS,
+    PHASES,
+    AgentState,
+    Announcement,
+    Event,
+    Observation,
+    Plan,
+    QueueItem,
+    RunManifest,
+    WorldState,
+)
 from .rng import SplitMix64
 
 
@@ -46,6 +57,18 @@ def _day_opened(s: WorldState, e: Event) -> None:
     s.rng = dict(e.payload["rng"])
 
 
+def _supply_changed(s: WorldState, e: Event) -> None:
+    s.capacity[e.payload["item"]] = e.payload["per_producer"]
+    s.announcements.append(Announcement(**e.payload))
+    for agent in s.agents.values():
+        if "supply_change" not in agent.triggers:
+            agent.triggers.append("supply_change")
+
+
+def _produced(s: WorldState, e: Event) -> None:
+    s.agents[e.payload["agent_id"]].stock[e.payload["item"]] += e.payload["qty"]
+
+
 def _observation_frozen(s: WorldState, e: Event) -> None:
     agent_id = e.payload["agent_id"]
     s.observations[agent_id] = Observation.model_validate(e.payload)
@@ -68,6 +91,18 @@ def _plan_reused(s: WorldState, e: Event) -> None:
         raise ReducerError(f"{e.event_id}: rencana {e.payload['plan_id']} tidak aktif")
 
 
+def _consumed(s: WorldState, e: Event) -> None:
+    agent = s.agents[e.payload["agent_id"]]
+    for item, qty in e.payload["consumed"].items():
+        agent.stock[item] -= qty
+    agent.days_met += e.payload["met"]
+    s.met_today[agent.agent_id] = e.payload["met"]
+
+
+def _stock_discarded(s: WorldState, e: Event) -> None:
+    s.agents[e.payload["agent_id"]].stock[e.payload["item"]] -= e.payload["qty"]
+
+
 def _item_done(s: WorldState, e: Event) -> None:
     if not s.queue or s.queue[0].item_id != e.payload["item_id"]:
         raise ReducerError(f"{e.event_id}: {e.payload['item_id']} bukan kepala antrean")
@@ -79,15 +114,20 @@ def _day_closed(s: WorldState, e: Event) -> None:
     s.announcements = []
     s.observations = {}
     s.settled = {}
+    s.met_today = {}
     if e.day < s.horizon:
         s.queue = sorted(s.queue + day_schedule(e.day + 1), key=lambda q: q.key)
 
 
 _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "day_opened": _day_opened,
+    "supply_changed": _supply_changed,
+    "produced": _produced,
     "observation_frozen": _observation_frozen,
     "decision_made": _decision_made,
     "plan_reused": _plan_reused,
+    "consumed": _consumed,
+    "stock_discarded": _stock_discarded,
     "item_done": _item_done,
     "day_closed": _day_closed,
 }

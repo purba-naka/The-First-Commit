@@ -5,9 +5,13 @@ from typing import Any
 
 from .agents import observe
 from .cortex import Cortex
-from .models import Event, QueueItem, Scenario, WorldState
+from .models import ITEMS, Event, QueueItem, Scenario, WorldState
 from .reducer import apply_in_place
 from .rng import SplitMix64
+
+
+class InvariantError(Exception):
+    pass
 
 
 class PhaseContext:
@@ -38,6 +42,16 @@ def supply(ctx: PhaseContext) -> None:
     rng = SplitMix64.from_hex(ctx.state.rng["market"])
     market_seed = f"{rng.next():016x}"
     ctx.emit("day_opened", {"market_seed": market_seed, "rng": {**ctx.state.rng, "market": rng.hex}})
+    for item in ITEMS:
+        now, before = ctx.scenario.capacity(item, ctx.item.day), ctx.state.capacity[item]
+        if now != before:
+            ctx.emit("supply_changed", {"item": item, "per_producer": now, "previous": before})
+
+
+def production(ctx: PhaseContext) -> None:
+    for agent_id, agent in sorted(ctx.state.agents.items()):
+        qty = ctx.state.capacity[agent.produces]
+        ctx.emit("produced", {"agent_id": agent_id, "item": agent.produces, "qty": qty})
 
 
 def observation(ctx: PhaseContext) -> None:
@@ -62,16 +76,58 @@ def decision(ctx: PhaseContext) -> None:
             )
 
 
+def _explain_shortage(ctx: PhaseContext, agent_id: str, item: str) -> dict[str, Any]:
+    plan = ctx.state.agents[agent_id].plan
+    order = next((o for o in ctx.state.settled.get(agent_id, []) if o["item"] == item), None)
+    return {
+        "item": item,
+        "reason": order["reason"] or "order_too_small" if order else "no_order",
+        "order_event_id": order["event_id"] if order else None,
+        "trade_ids": order["trade_ids"] if order else [],
+        "plan_id": plan.plan_id,
+        "decision_id": plan.decision_id,
+        "plan_origin": plan.origin,
+    }
+
+
+def consumption(ctx: PhaseContext) -> None:
+    cap = ctx.scenario.storage_cap
+    for agent_id, agent in sorted(ctx.state.agents.items()):
+        eaten = {item: min(1, agent.stock[item]) for item in ITEMS}
+        shortages = [_explain_shortage(ctx, agent_id, item) for item in ITEMS if not eaten[item]]
+        cause = next((s["order_event_id"] for s in shortages if s["order_event_id"]), agent.plan_event_id)
+        ctx.emit(
+            "consumed",
+            {"agent_id": agent_id, "consumed": eaten, "met": not shortages, "shortages": shortages},
+            cause_id=cause if shortages else None,
+        )
+        for item in ITEMS:
+            if cap is not None and agent.stock[item] > cap:
+                ctx.emit("stock_discarded", {"agent_id": agent_id, "item": item, "qty": agent.stock[item] - cap})
+
+
 def report(ctx: PhaseContext) -> None:
-    ctx.emit("day_closed", {"score": 0})
+    met = sorted(agent_id for agent_id, ok in ctx.state.met_today.items() if ok)
+    ctx.emit("day_closed", {"score": len(met), "met": met})
 
 
 HANDLERS: dict[str, Callable[[PhaseContext], None]] = {
     "supply": supply,
+    "production": production,
     "observation": observation,
     "decision": decision,
+    "consumption": consumption,
     "report": report,
 }
+
+
+def check_invariants(state: WorldState, scenario: Scenario) -> None:
+    total = sum(agent.credits for agent in state.agents.values())
+    if total != scenario.initial_credits * len(state.agents):
+        raise InvariantError(f"hari {state.day}: total Credits menjadi {total}")
+    for agent in state.agents.values():
+        if agent.credits < 0 or min(agent.stock.values()) < 0:
+            raise InvariantError(f"hari {state.day}: saldo atau stok {agent.agent_id} negatif")
 
 
 def process(state: WorldState, scenario: Scenario, cortex: Cortex) -> PhaseContext:
@@ -81,4 +137,5 @@ def process(state: WorldState, scenario: Scenario, cortex: Cortex) -> PhaseConte
     if handler:
         handler(ctx)
     ctx.emit("item_done", {"item_id": item.item_id})
+    check_invariants(ctx.state, scenario)
     return ctx

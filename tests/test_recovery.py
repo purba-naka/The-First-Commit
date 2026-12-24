@@ -8,7 +8,7 @@ from first_commit.models import FixtureResponse
 from first_commit.providers.replay import MissingDecisionTrace
 from first_commit.reducer import EventGap
 from first_commit.replay import replay
-from first_commit.store import EventConflict, RunStore
+from first_commit.store import EventConflict
 from helpers import make_engine, reopen
 
 REFUSED = FixtureResponse(day=1, agent_id="h01", outcome="refused", decision={"rahasia": "potongan"})
@@ -164,4 +164,3 @@ def test_blocked_text_is_never_stored(tmp_path):
     rows = engine.store._db.execute("SELECT result FROM journal").fetchall()
     assert rows and all("rahasia" not in row[0] for row in rows)
     assert all("rahasia" not in e.model_dump_json() for e in engine.store.events())
-    assert isinstance(engine.store, RunStore)

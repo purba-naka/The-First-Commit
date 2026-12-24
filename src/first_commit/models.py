@@ -221,5 +221,6 @@ class WorldState(Strict):
     announcements: list[Announcement] = []
     observations: dict[str, Observation] = {}
     settled: dict[str, list[dict[str, Any]]] = {}
+    met_today: dict[str, bool] = {}
     closed: dict[str, Outcome] = {}
     score: int = 0
