@@ -1,0 +1,46 @@
+scenario,seed,group,source,score,max_score,worst_household,days_to_recover,cost_ae,held_ae,calls,refused,filtered,local_blocks,invalid,technical_failures,delayed,replaced_decisions,decisions_requested,fallback_plans,run_id
+pasar_fajar,42,A,aturan,300,300,30,tanpa kekurangan,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar-s42-A
+pasar_fajar,42,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar-s42-B
+pasar_fajar,42,C,fixture,300,300,30,tanpa kekurangan,23100,0,60,0,0,0,0,0,0,0,60,0,exp-20261224T154954-fixture-pasar_fajar-s42-C
+pasar_fajar,43,A,aturan,300,300,30,tanpa kekurangan,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar-s43-A
+pasar_fajar,43,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar-s43-B
+pasar_fajar,43,C,fixture,300,300,30,tanpa kekurangan,23100,0,60,0,0,0,0,0,0,0,60,0,exp-20261224T154954-fixture-pasar_fajar-s43-C
+pasar_fajar,44,A,aturan,300,300,30,tanpa kekurangan,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar-s44-A
+pasar_fajar,44,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar-s44-B
+pasar_fajar,44,C,fixture,300,300,30,tanpa kekurangan,23100,0,60,0,0,0,0,0,0,0,60,0,exp-20261224T154954-fixture-pasar_fajar-s44-C
+pasar_fajar,45,A,aturan,300,300,30,tanpa kekurangan,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar-s45-A
+pasar_fajar,45,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar-s45-B
+pasar_fajar,45,C,fixture,300,300,30,tanpa kekurangan,23100,0,60,0,0,0,0,0,0,0,60,0,exp-20261224T154954-fixture-pasar_fajar-s45-C
+pasar_fajar,46,A,aturan,300,300,30,tanpa kekurangan,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar-s46-A
+pasar_fajar,46,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar-s46-B
+pasar_fajar,46,C,fixture,300,300,30,tanpa kekurangan,23100,0,60,0,0,0,0,0,0,0,60,0,exp-20261224T154954-fixture-pasar_fajar-s46-C
+pasar_fajar_geser,42,A,aturan,284,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_geser-s42-A
+pasar_fajar_geser,42,B,fixture,294,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_geser-s42-B
+pasar_fajar_geser,42,C,fixture,285,300,27,3,30800,0,80,0,0,0,0,0,40,40,120,40,exp-20261224T154954-fixture-pasar_fajar_geser-s42-C
+pasar_fajar_geser,43,A,aturan,283,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_geser-s43-A
+pasar_fajar_geser,43,B,fixture,294,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_geser-s43-B
+pasar_fajar_geser,43,C,fixture,285,300,27,3,30800,0,80,0,0,0,0,0,40,40,120,40,exp-20261224T154954-fixture-pasar_fajar_geser-s43-C
+pasar_fajar_geser,44,A,aturan,283,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_geser-s44-A
+pasar_fajar_geser,44,B,fixture,294,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_geser-s44-B
+pasar_fajar_geser,44,C,fixture,285,300,27,3,30800,0,80,0,0,0,0,0,40,40,120,40,exp-20261224T154954-fixture-pasar_fajar_geser-s44-C
+pasar_fajar_geser,45,A,aturan,285,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_geser-s45-A
+pasar_fajar_geser,45,B,fixture,294,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_geser-s45-B
+pasar_fajar_geser,45,C,fixture,285,300,27,3,30800,0,80,0,0,0,0,0,40,40,120,40,exp-20261224T154954-fixture-pasar_fajar_geser-s45-C
+pasar_fajar_geser,46,A,aturan,285,300,27,3,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_geser-s46-A
+pasar_fajar_geser,46,B,fixture,294,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_geser-s46-B
+pasar_fajar_geser,46,C,fixture,285,300,27,3,30800,0,80,0,0,0,0,0,40,40,120,40,exp-20261224T154954-fixture-pasar_fajar_geser-s46-C
+pasar_fajar_ketat,42,A,aturan,285,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s42-A
+pasar_fajar_ketat,42,B,fixture,299,300,29,1,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_ketat-s42-B
+pasar_fajar_ketat,42,C,fixture,296,300,29,1,30415,0,79,0,0,0,0,0,0,0,79,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s42-C
+pasar_fajar_ketat,43,A,aturan,285,300,26,4,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s43-A
+pasar_fajar_ketat,43,B,fixture,299,300,29,1,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_ketat-s43-B
+pasar_fajar_ketat,43,C,fixture,296,300,29,1,30415,0,79,0,0,0,0,0,0,0,79,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s43-C
+pasar_fajar_ketat,44,A,aturan,285,300,27,3,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s44-A
+pasar_fajar_ketat,44,B,fixture,300,300,30,tanpa kekurangan,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_ketat-s44-B
+pasar_fajar_ketat,44,C,fixture,297,300,29,1,30030,0,78,0,0,0,0,0,0,0,78,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s44-C
+pasar_fajar_ketat,45,A,aturan,285,300,27,3,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s45-A
+pasar_fajar_ketat,45,B,fixture,297,300,28,2,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_ketat-s45-B
+pasar_fajar_ketat,45,C,fixture,296,300,28,2,30030,0,78,0,0,0,0,0,3,3,81,3,exp-20261224T154954-fixture-pasar_fajar_ketat-s45-C
+pasar_fajar_ketat,46,A,aturan,285,300,27,3,0,0,0,0,0,0,0,0,0,0,0,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s46-A
+pasar_fajar_ketat,46,B,fixture,297,300,29,1,38500,0,100,0,0,0,0,0,200,200,300,140,exp-20261224T154954-fixture-pasar_fajar_ketat-s46-B
+pasar_fajar_ketat,46,C,fixture,297,300,29,1,30030,0,78,0,0,0,0,0,0,0,78,0,exp-20261224T154954-fixture-pasar_fajar_ketat-s46-C

@@ -1,0 +1,239 @@
+{
+  "experiment_id": "exp-20261224T154954-fixture",
+  "created_at": "2026-12-24T15:49:54.625473+00:00",
+  "mode": "fixture",
+  "model_id": null,
+  "prompt_version": null,
+  "run_cap_ae": 41666,
+  "max_calls_per_run": null,
+  "total_cap_ae": 0,
+  "min_saving_percent": 25,
+  "max_score_drop": 6,
+  "order": [
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 43,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 42,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 44,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 44,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 43,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 43,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 42,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 46,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 42,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 46,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 46,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 45,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 42,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 43,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 44,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 45,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 44,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 43,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 45,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 46,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar",
+      "seed": 46,
+      "group": "C"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 44,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_geser",
+      "seed": 45,
+      "group": "A"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 42,
+      "group": "B"
+    },
+    {
+      "scenario": "pasar_fajar_ketat",
+      "seed": 45,
+      "group": "B"
+    }
+  ]
+}
