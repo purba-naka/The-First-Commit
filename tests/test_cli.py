@@ -73,10 +73,10 @@ def test_kill_switch_survives_between_commands(cli):
 
 def test_models_lists_catalog_without_printing_keys(cli, monkeypatch):
     monkeypatch.setenv("FIRST_COMMIT_MODEL", "gpt-6-luna")
-    monkeypatch.setenv("FIRST_COMMIT_OPENAI_API_KEY", "sk-rahasia")
+    monkeypatch.setenv("FIRST_COMMIT_COSMOSIN_API_KEY", "sk-cos-rahasia")
     text = cli("models")
-    assert "→ gpt-6-luna" in text and "claude-opus-5-6" in text and "deepseek-flash" in text
-    assert "sk-rahasia" not in text
+    assert "→ gpt-6-luna" in text and "kimi-k3:eco" in text and "deepseek-v4.1-flash-1214" in text
+    assert "sk-cos-rahasia" not in text
     assert "belum siap live: FIRST_COMMIT_CYCLE_CAP_USD, FIRST_COMMIT_LIVE=on" in text
 
 

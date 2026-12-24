@@ -34,10 +34,10 @@ Lampirkan tabel rekonsiliasi per attempt dan tes transaksi bersamaan. Tidak bole
 ## Catatan pelaksanaan
 
 - Semua pengiriman melewati `gateway.py`: reservasi, tanda terkirim, kirim, lalu selesaikan atau tahan. Mode fixture memakai jalur yang sama dengan ledger sintetis `billing-fixture.sqlite` di tiap run. Ledger nyata berada di `private/billing.sqlite` dan menolak dibuka sebagai ledger contoh.
-- Satu Æ sama dengan satu token pada tarif 1 USD per juta token. Reservasi memakai tarif masukan tertinggi, termasuk biaya tulis cache dan tarif jam sibuk.
+- Satu Æ sama dengan satu token pada tarif 1 USD per juta token. Reservasi memakai tarif masukan tertinggi, tanpa diskon cache. Rumus dan pembulatannya sama dengan dokumentasi CosmosIn, jadi biaya per attempt dapat dicocokkan langsung dengan `usage.cost`.
 - **Hasil baru `budget_denied`** — Penolakan karena saldo, batas panggilan atau stop-paid bukan penolakan keselamatan. Keputusan tidak ditutup dan dihitung sebagai keputusan tertunda. Agent yang paling lama menunggu dilayani lebih dahulu.
 - Anomali (tarif berubah, biaya melewati reservasi, usage hilang, tagihan bertentangan, tagihan setelah dana dilepas) menghentikan pengiriman baru. `first-commit allow-paid --note` membukanya setelah diperiksa.
 - Setiap perubahan status dicatat di log transisi. `first-commit billing` menampilkan rekonsiliasi per attempt dan mencocokkan saldo dengan log itu.
-- **Batas saat ini** — Belum ada panggilan nyata. Diskon DeepSeek di luar jam sibuk belum dihitung saat penyelesaian, jadi biayanya akan tercatat lebih tinggi daripada faktur sampai adapter PR 04 menanganinya.
+- **Batas saat ini** — Belum ada panggilan nyata.
 
 **Berikutnya** — [03 · CORTEX · Keputusan API pertama](03-api.md)

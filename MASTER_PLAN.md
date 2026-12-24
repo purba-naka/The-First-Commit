@@ -46,7 +46,7 @@ Urutan ini mengikuti PR 01–05 pada MVP. Penanda a dan b memecah satu versi men
 | Keamanan | Kunci hanya di gateway. Semua pesan, usulan skill, respons LLM dan isi arsip diperlakukan sebagai data. Tidak ada akses shell dari agent |
 | Reproduksibilitas | Seed membantu simulasi aturan. Untuk mengulang pilihan model, simpan rekaman tervalidasi. Versi provider yang sama belum menjamin keluaran identik |
 
-**Hal yang belum diputuskan** — Provider, ID model termasuk Astra, harga aktual, aturan reasoning, jumlah dana live dan dukungan hard cap provider. Kandidat, ID dan tarif per 24 Desember 2026 tercatat di `src/first_commit/pricing_catalog.json`. Astra adalah `gpt-6.3-astra` dari OpenAI. Isi pilihan di `.env` sebelum uji berbayar. Pengembangan dengan fixture bisa langsung dimulai.
+**Hal yang belum diputuskan** — Provider, ID model termasuk Astra, harga aktual, aturan reasoning, jumlah dana live dan dukungan hard cap provider. Kandidat, ID dan tarif per 24 Desember 2026 tercatat di `src/first_commit/pricing_catalog.json`. Semua model lewat satu gateway, CosmosIn. Astra adalah `gpt-6.3-astra`. Opus tidak tersedia di sana. Isi pilihan di `.env` sebelum uji berbayar. Pengembangan dengan fixture bisa langsung dimulai.
 
 ### Jika model menolak permintaan
 

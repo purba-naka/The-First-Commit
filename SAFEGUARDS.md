@@ -58,6 +58,14 @@ Pisahkan tiga hal dalam satu rekaman. `outcome` menjelaskan hasil permintaan, `b
 - Jangan jadikan penolakan sebagai bukti agent tidak kompeten, tidak jujur, atau layak mendapat akses premium. Jangan mengoptimalkan router untuk mencari model yang meloloskan permintaan ditolak. Catat kebutuhan warga yang tetap gagal terpenuhi.
 - Gateway perlu membedakan gangguan teknis dari kebijakan. Jika status ambigu, hentikan eskalasi sampai pemeriksaan selesai. Saat model atau versi adapter berubah, ulangi tes kontrak offline sebelum mengaktifkannya.
 
+### Model tanpa perilaku penolakan
+
+Enam model `abliterated` di katalog adalah modifikasi komunitas yang perilaku penolakannya dihapus. Model ini boleh dipilih sejak awal sebagai model utama sebuah run, dengan ketentuan berikut.
+
+- Jangan memakainya sebagai tujuan setelah model lain menolak. Aturan di bagian 3 tetap berlaku.
+- Jangan membandingkan proporsi penolakannya dengan model lain, dan jangan menganggap nol penolakan sebagai bukti kualitas.
+- Batas tindakan tidak berubah karena ditegakkan engine, bukan model.
+
 ## 5 · Uji minimum sebelum live
 
 Gunakan fixture sintetis, tanpa memancing pemblokiran nyata. Periksa jumlah panggilan gateway, state pasar, ledger dan log. Daftar ini adalah pekerjaan implementasi.

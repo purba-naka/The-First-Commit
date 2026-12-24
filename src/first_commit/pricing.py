@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
 from importlib import resources
+from typing import Literal
 
 from pydantic import Field, TypeAdapter
 
@@ -18,6 +19,7 @@ class PriceVersion(Strict):
     provider_id: str
     model_id: str
     label: str
+    lab: str | None = None
     input_per_mtok: Decimal | None = Field(ge=0)
     cached_input_per_mtok: Decimal = Field(ge=0)
     cache_write_per_mtok: Decimal = Field(ge=0)
@@ -26,7 +28,10 @@ class PriceVersion(Strict):
     tier_max_input_tokens: int | None = None
     max_output_tokens: int
     output_cap_covers_reasoning: bool
-    reasoning_can_be_off: bool
+    reasoning_can_be_off: bool | None
+    capacity: Literal["partner", "aggregated"] | None = None
+    zero_retention: bool = False
+    refusals_removed: bool = False
     verified_on: date
     source_url: str
     note: str | None = None

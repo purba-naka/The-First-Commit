@@ -19,10 +19,11 @@ from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
 from .runs import create_run, export, find_run, open_store
 from .scenario import load_fixtures, load_scenario
-from .settings import KEY_NAMES, load_settings
+from .settings import API_KEY_NAME, load_settings
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
+REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
 STATUS_TEXT = {"paused": "dijeda", "reached": "berhenti di target", "finished": "selesai"}
 
 
@@ -121,17 +122,23 @@ def _finish(path: Path, engine: Engine, status: str) -> None:
 
 def _models() -> None:
     settings = load_settings()
-    print("model               provider     masuk  keluar  reservasi/keputusan  reasoning")
+    print(f"  {'model':<37}{'masuk':>7}{'keluar':>8}{'reservasi':>12}  reasoning     catatan")
+    lab = None
     for price in load_catalog().values():
+        if price.lab != lab:
+            lab = price.lab
+            print(f"\n{lab}")
         chosen = "→" if price.model_id == settings.model else " "
-        reasoning = "bisa mati" if price.reasoning_can_be_off else "selalu aktif"
+        notes = ["ZDR" if price.zero_retention else "kapasitas gabungan"]
+        if price.refusals_removed:
+            notes.append("tanpa penolakan")
         print(
-            f"{chosen} {price.model_id:<18}{price.provider_id:<10}{price.input_per_mtok:>8}{price.output_per_mtok:>8}"
-            f"{max_cost_ae(price, SAMPLE_LIMITS):>17} Æ  {reasoning}"
+            f"{chosen} {price.model_id:<37}{price.input_per_mtok:>7}{price.output_per_mtok:>8}"
+            f"{max_cost_ae(price, SAMPLE_LIMITS):>10} Æ  {REASONING_TEXT[price.reasoning_can_be_off]:<14}{', '.join(notes)}"
         )
-    print("\nHarga USD per 1 juta token, diperiksa 2026-12-24. Reservasi dihitung untuk 1.000 token masuk + 250 keluar.")
-    for provider, name in KEY_NAMES.items():
-        print(f"{name:<34}{'terisi' if provider in settings.api_keys else 'kosong'}")
+    print("\nHarga CosmosIn dalam USD per 1 juta token, diperiksa 2026-12-24.")
+    print("Reservasi dihitung untuk 1.000 token masuk + 250 keluar.")
+    print(f"{API_KEY_NAME}  {'terisi' if settings.api_key else 'kosong'}")
     cap = "belum ditetapkan" if settings.cycle_cap_usd is None else f"${settings.cycle_cap_usd}"
     print(f"batas siklus {cap} · batas run ${settings.run_cap_usd} atau {settings.run_cap_calls} panggilan")
     missing = settings.missing_for_live()

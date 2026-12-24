@@ -9,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from .pricing import PriceVersion, load_catalog
 
 PREFIX = "FIRST_COMMIT_"
-KEY_NAMES = {provider: f"{PREFIX}{provider.upper()}_API_KEY" for provider in ("deepseek", "openai", "anthropic")}
+API_KEY_NAME = f"{PREFIX}COSMOSIN_API_KEY"
+API_KEY_PREFIX = "sk-cos-"
 
 
 class Settings(BaseModel):
@@ -20,13 +21,20 @@ class Settings(BaseModel):
     cycle_cap_usd: Decimal | None = Field(default=None, gt=0)
     run_cap_usd: Decimal = Field(default=Decimal("0.05"), gt=0)
     run_cap_calls: int = Field(default=5, ge=1)
-    api_keys: dict[str, SecretStr] = {}
+    api_key: SecretStr | None = None
 
     @field_validator("model")
     @classmethod
     def _known_model(cls, value: str | None) -> str | None:
         if value is not None and value not in load_catalog():
             raise ValueError("model tidak ada di katalog tarif, lihat first-commit models")
+        return value
+
+    @field_validator("api_key")
+    @classmethod
+    def _cosmosin_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and not value.get_secret_value().startswith(API_KEY_PREFIX):
+            raise ValueError(f"{API_KEY_NAME} harus diawali {API_KEY_PREFIX}")
         return value
 
     @property
@@ -37,8 +45,8 @@ class Settings(BaseModel):
         missing = []
         if self.price is None:
             missing.append(f"{PREFIX}MODEL")
-        elif self.price.provider_id not in self.api_keys:
-            missing.append(KEY_NAMES[self.price.provider_id])
+        if self.api_key is None:
+            missing.append(API_KEY_NAME)
         if self.cycle_cap_usd is None:
             missing.append(f"{PREFIX}CYCLE_CAP_USD")
         if not self.live:
@@ -66,5 +74,6 @@ def load_settings(path: Path = Path(".env")) -> Settings:
         for name in ("model", "live", "cycle_cap_usd", "run_cap_usd", "run_cap_calls")
         if PREFIX + name.upper() in values
     }
-    keys = {provider: SecretStr(values[name]) for provider, name in KEY_NAMES.items() if name in values}
-    return Settings(**fields, api_keys=keys)
+    if API_KEY_NAME in values:
+        fields["api_key"] = SecretStr(values[API_KEY_NAME])
+    return Settings(**fields)
