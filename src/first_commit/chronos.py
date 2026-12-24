@@ -11,7 +11,7 @@ from .models import QueueItem, RunManifest, WorldState
 from .netguard import offline
 from .phases import process
 from .providers import Provider
-from .providers.fixture import FixtureTransport, PolicyTransport
+from .providers.fixture import FIXTURE_PRICE, PREMIUM_FIXTURE_PRICE, FixtureTransport, PolicyTransport
 from .reducer import initial_state, reduce
 from .store import RunStore
 
@@ -31,6 +31,8 @@ class Engine:
         self.clock = clock or SystemClock()
         self.manifest = store.manifest()
         self.ledger = getattr(provider, "ledger", None)
+        config = self.manifest.config
+        advisors = dict.fromkeys(config.consultants, provider)
         if provider is None:
             if self.manifest.config.mode != "fixture":
                 raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")
@@ -39,8 +41,14 @@ class Engine:
             name = self.manifest.config.fixture_policy
             transport = PolicyTransport(POLICIES[name]) if name else FixtureTransport(self.manifest.fixtures)
             provider = Gateway(transport, self.ledger, self.manifest)
+            for consultant, spec in config.consultants.items():
+                price = PREMIUM_FIXTURE_PRICE if spec.premium else FIXTURE_PRICE
+                advice = PolicyTransport(POLICIES[spec.policy], price)
+                advisors[consultant] = Gateway(advice, self.ledger, self.manifest, owner=consultant)
         policy = self.manifest.config.policy
         self.cortex = Cortex(policy, POLICIES[policy], provider, store, self.manifest.config.strategy)
+        for consultant, source in advisors.items():
+            self.cortex.advisors[consultant] = Cortex(policy, POLICIES[policy], source, store)
         self.state = state or self._recover()
 
     @classmethod
@@ -68,7 +76,7 @@ class Engine:
             return None
         item = self.state.queue[0]
         with offline():
-            ctx = process(self.state, self.manifest.scenario, self.cortex)
+            ctx = process(self.state, self.manifest.scenario, self.cortex, self.manifest.config)
         closes_day = item.phase_name == "report"
         self.store.append(ctx.events, checkpoint=ctx.state if closes_day else None)
         self.state = ctx.state

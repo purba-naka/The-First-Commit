@@ -4,10 +4,11 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
+from . import contracts
 from .agents import observe
 from .cortex import Cortex
 from .market import build_orders, match
-from .models import ITEMS, Event, QueueItem, Scenario, WorldState
+from .models import ITEMS, Attempt, Event, Observation, QueueItem, RunConfig, Scenario, WorldState
 from .reducer import apply_in_place
 from .rng import SplitMix64
 
@@ -17,8 +18,9 @@ class InvariantError(Exception):
 
 
 class PhaseContext:
-    def __init__(self, state: WorldState, scenario: Scenario, item: QueueItem, cortex: Cortex):
+    def __init__(self, state: WorldState, scenario: Scenario, item: QueueItem, cortex: Cortex, config: RunConfig):
         self.state = state
+        self.config = config
         self.scenario = scenario
         self.cortex = cortex
         self.item = item
@@ -61,14 +63,24 @@ def observation(ctx: PhaseContext) -> None:
         ctx.emit("observation_frozen", obs.model_dump(mode="json"))
 
 
+def _bound(ctx: PhaseContext, agent_id: str) -> bool:
+    plan = ctx.state.agents[agent_id].plan
+    return plan is not None and plan.active(ctx.item.day) and contracts.held_by_contract(ctx.state, agent_id)
+
+
+def _resolve(ctx: PhaseContext, obs: Observation) -> tuple[dict[str, Any], Attempt | None]:
+    advised = contracts.engage(ctx, obs) if contracts.wants_help(ctx, obs) else None
+    return advised or ctx.cortex.resolve(obs, ctx.state.closed)
+
+
 def decision(ctx: PhaseContext) -> None:
     observations = ctx.state.observations
     agents = ctx.state.agents
     queue = sorted(
-        (agent_id for agent_id, obs in observations.items() if obs.triggers),
+        (agent_id for agent_id, obs in observations.items() if obs.triggers and not _bound(ctx, agent_id)),
         key=lambda agent_id: (agents[agent_id].waiting_since or ctx.item.day, agent_id),
     )
-    resolved = {agent_id: ctx.cortex.resolve(observations[agent_id], ctx.state.closed) for agent_id in queue}
+    resolved = {agent_id: _resolve(ctx, observations[agent_id]) for agent_id in queue}
     for agent_id in sorted(observations):
         if agent_id in resolved:
             payload, attempt = resolved[agent_id]
@@ -132,6 +144,7 @@ def consumption(ctx: PhaseContext) -> None:
 
 
 def report(ctx: PhaseContext) -> None:
+    contracts.settle_due(ctx)
     met = sorted(agent_id for agent_id, ok in ctx.state.met_today.items() if ok)
     ctx.emit("day_closed", {"score": len(met), "met": met})
 
@@ -149,6 +162,7 @@ HANDLERS: dict[str, Callable[[PhaseContext], None]] = {
 
 def check_invariants(state: WorldState, scenario: Scenario) -> None:
     total = sum(agent.credits for agent in state.agents.values())
+    total += sum(contract.escrow for contract in state.contracts.values())
     if total != scenario.initial_credits * len(state.agents):
         raise InvariantError(f"hari {state.day}: total Credits menjadi {total}")
     for agent in state.agents.values():
@@ -156,9 +170,9 @@ def check_invariants(state: WorldState, scenario: Scenario) -> None:
             raise InvariantError(f"hari {state.day}: saldo atau stok {agent.agent_id} negatif")
 
 
-def process(state: WorldState, scenario: Scenario, cortex: Cortex) -> PhaseContext:
+def process(state: WorldState, scenario: Scenario, cortex: Cortex, config: RunConfig) -> PhaseContext:
     item = state.queue[0]
-    ctx = PhaseContext(state.model_copy(deep=True), scenario, item, cortex)
+    ctx = PhaseContext(state.model_copy(deep=True), scenario, item, cortex, config)
     handler = HANDLERS.get(item.phase_name)
     if handler:
         handler(ctx)

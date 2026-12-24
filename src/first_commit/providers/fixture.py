@@ -23,6 +23,15 @@ FIXTURE_PRICE = PriceVersion(
     verified_on=date(2026, 12, 24),
     source_url="fixture",
 )
+PREMIUM_FIXTURE_PRICE = FIXTURE_PRICE.model_copy(
+    update={
+        "pricing_version": "contoh-premium-1",
+        "model_id": "contoh-premium",
+        "input_per_mtok": Decimal("1.00"),
+        "cache_write_per_mtok": Decimal("1.00"),
+        "output_per_mtok": Decimal("16.00"),
+    }
+)
 FIXTURE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 
 

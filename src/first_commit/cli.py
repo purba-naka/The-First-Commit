@@ -13,6 +13,7 @@ from .aether import Ledger, LedgerError
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .experiment import ExperimentStopped, create_design, run_experiment
+from .hiring import create_hiring_design, list_contracts, run_hiring
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .models import RunConfig, TokenLimits
 from .pricing import load_catalog, max_cost_ae
@@ -108,6 +109,13 @@ def build_parser() -> argparse.ArgumentParser:
     trial.add_argument("--root", type=Path, default=Path("experiments"))
     trial.add_argument("--resume", metavar="ID", help="lanjutkan eksperimen yang terhenti")
 
+    deals = command("contracts", "daftar kontrak atau riwayat satu tender")
+    deals.add_argument("--id", help="id kontrak, misalnya h01-c0011")
+    services = commands.add_parser("compare-hiring", help="bandingkan keputusan mandiri, jasa dan tawaran termurah")
+    services.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
+    services.add_argument("--seeds", default="42,43,44,45,46")
+    services.add_argument("--root", type=Path, default=Path("experiments"))
+
     duel = commands.add_parser("trial", help="uji dua cara mengambil keputusan pada situasi yang sama")
     duel.add_argument("--source", type=Path, required=True, help="folder eksperimen sumber situasi")
     duel.add_argument("--category", choices=["routine", "crisis"], required=True)
@@ -186,6 +194,14 @@ def _experiment(args: argparse.Namespace) -> None:
         )
     print(f"eksperimen {path.name}", flush=True)
     run_experiment(path, clock, access, lambda line: print(line, flush=True))
+    print(f"hasil: {path / 'decision.md'}")
+
+
+def _compare_hiring(args: argparse.Namespace) -> None:
+    clock = SystemClock()
+    seeds = [int(seed) for seed in args.seeds.split(",")]
+    path, _ = create_hiring_design(args.root, args.scenarios.split(","), seeds, clock)
+    run_hiring(path, clock, lambda line: print(line, flush=True))
     print(f"hasil: {path / 'decision.md'}")
 
 
@@ -394,6 +410,10 @@ def main(argv: list[str] | None = None) -> int:
             _models()
         elif args.command == "experiment":
             _experiment(args)
+        elif args.command == "compare-hiring":
+            _compare_hiring(args)
+        elif args.command == "contracts":
+            print(list_contracts(find_run(args.runs_dir, args.run), SystemClock(), args.id))
         elif args.command == "trial":
             _trial(args)
         elif args.command == "preflight":

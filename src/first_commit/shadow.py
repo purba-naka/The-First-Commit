@@ -82,7 +82,15 @@ def rollout(store: RunStore, sample: Sample, decision_id: str, result: ProviderR
     state = state_at_decision(store, sample.day)
     manifest = store.manifest()
     neutral = manifest.config.model_copy(
-        update={"mode": "fixture", "strategy": None, "fixture_policy": None, "policy": "baseline", "api_agents": []}
+        update={
+            "mode": "fixture",
+            "strategy": None,
+            "fixture_policy": None,
+            "policy": "baseline",
+            "api_agents": [],
+            "hiring": None,
+            "consultants": {},
+        }
     )
     scratch = RunStore(":memory:")
     try:

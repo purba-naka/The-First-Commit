@@ -16,7 +16,7 @@ from .models import Category, Observation, ProviderResult, RunManifest, Strict
 from .pricing import PriceVersion, load_catalog
 from .prompts import PROMPT_VERSION, PROMPT_VERSIONS
 from .providers.cosmosin import CosmosinTransport
-from .providers.fixture import FIXTURE_PRICE, PolicyTransport
+from .providers.fixture import FIXTURE_PRICE, PREMIUM_FIXTURE_PRICE, PolicyTransport
 from .routing import (
     MIN_GAIN_PERCENT,
     MIN_PAIRS,
@@ -33,15 +33,6 @@ from .store import RunStore
 
 PANEL = ("baseline", "planner", "bidder")
 FIXTURE_PREFIX = "contoh:"
-PREMIUM_FIXTURE_PRICE = FIXTURE_PRICE.model_copy(
-    update={
-        "pricing_version": "contoh-premium-1",
-        "model_id": "contoh-premium",
-        "input_per_mtok": Decimal("1.00"),
-        "cache_write_per_mtok": Decimal("1.00"),
-        "output_per_mtok": Decimal("16.00"),
-    }
-)
 FIXTURE_PRICES = {"idle": FIXTURE_PRICE, "baseline": FIXTURE_PRICE, "planner": FIXTURE_PRICE, "bidder": PREMIUM_FIXTURE_PRICE}
 WINDOWS = 2
 

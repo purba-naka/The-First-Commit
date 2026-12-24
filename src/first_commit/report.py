@@ -106,6 +106,11 @@ def build_report(manifest: RunManifest, events: list[Event]) -> dict[str, Any]:
         cost = e.payload["qty"] * e.payload["price"]
         credits[e.payload["seller"]] += cost
         credits[e.payload["buyer"]] -= cost
+    employers = {e.payload["contract_id"]: e.payload["employer"] for e in by_kind["tender_opened"]}
+    for e in by_kind["contract_accepted"]:
+        credits[employers[e.payload["contract_id"]]] -= e.payload["price"]
+    for e in by_kind["contract_settled"]:
+        credits[e.payload["paid_to"]] += e.payload["amount"]
 
     score, best = sum(scores.values()), len(names) * len(days)
     lowest = min((met[a] for a in names), default=0)

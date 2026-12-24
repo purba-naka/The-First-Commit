@@ -110,6 +110,8 @@ def open_live_gateway(access: LiveAccess, manifest: RunManifest, clock: Clock) -
         raise LiveNotReady(f"run ini memakai {config.model_id}, .env memilih {price.model_id}")
     if not config.api_agents:
         raise LiveNotReady("mode live butuh minimal satu rumah tangga yang memakai API")
+    if config.hiring:
+        raise LiveNotReady("jasa konsultan belum tersedia di mode live")
     if manifest.prompt_version not in PROMPT_VERSIONS:
         raise LiveNotReady(f"prompt {manifest.prompt_version} tidak dikenal")
     routes = {c: _candidate(name) for c, name in config.routes.items() if name != RULE}

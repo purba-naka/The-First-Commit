@@ -14,7 +14,7 @@ CLOSING_OUTCOMES = frozenset({"local_block", "refused", "filtered", "unknown"})
 
 Item = Literal["food", "water"]
 ReviewTrigger = Literal["supply_change", "trade_failed"]
-Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "daily"]
+Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "contract_failed", "daily"]
 Strategy = Literal["daily", "planned"]
 Category = Literal["routine", "crisis"]
 Source = Literal["rule", "fixture", "api"]
@@ -206,6 +206,15 @@ class Scenario(Strict):
         return self.production[item]
 
 
+class ConsultantSpec(Strict):
+    ask: int = Field(ge=1)
+    policy: str
+    premium: bool = False
+    delivers: bool = True
+    honest: bool = True
+    claim: str | None = None
+
+
 class RouteGrant(Strict):
     candidate: str
     uses: int = Field(ge=1)
@@ -225,6 +234,8 @@ class RunConfig(Strict):
     api_agents: list[str] = []
     routes: dict[Category, str] = {}
     grants: dict[Category, RouteGrant] = {}
+    hiring: Literal["trust", "cheapest"] | None = None
+    consultants: dict[str, ConsultantSpec] = {}
 
 
 class RunManifest(Strict):
@@ -251,9 +262,32 @@ class AgentState(Strict):
     generation: int = 0
     plan: Plan | None = None
     plan_event_id: str | None = None
-    triggers: list[ReviewTrigger] = []
+    triggers: list[Trigger] = []
     days_met: int = 0
     waiting_since: int | None = None
+
+
+class Contract(Strict):
+    contract_id: str
+    employer: str
+    consultant: str | None = None
+    category: Category
+    snapshot_hash: str
+    opened_day: int
+    deliver_by: int
+    deadline: int
+    min_days_met: int
+    days_met: int = 0
+    escrow: int = Field(default=0, ge=0)
+    status: Literal["open", "accepted", "delivered"] = "open"
+
+
+class Tally(Strict):
+    verified: int = 0
+    success: int = 0
+    due: int = 0
+    on_time: int = 0
+    breaches: int = 0
 
 
 class WorldState(Strict):
@@ -273,4 +307,6 @@ class WorldState(Strict):
     settled: dict[str, list[dict[str, Any]]] = {}
     met_today: dict[str, bool] = {}
     closed: dict[str, Outcome] = {}
+    contracts: dict[str, Contract] = {}
+    trust: dict[str, dict[Category, dict[str, Tally]]] = {}
     score: int = 0

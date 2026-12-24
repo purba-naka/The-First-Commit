@@ -19,7 +19,7 @@ from .models import (
 )
 
 Policy = Callable[[Observation], SetPlan]
-CRISIS_TRIGGERS = frozenset({"supply_change", "trade_failed"})
+CRISIS_TRIGGERS = frozenset({"supply_change", "trade_failed", "contract_failed"})
 
 
 def category_of(triggers: Iterable[str]) -> Category:
@@ -34,7 +34,9 @@ def pending_triggers(state: WorldState, agent_id: str, strategy: Strategy | None
     agent = state.agents[agent_id]
     if agent.plan is None:
         return ["no_plan"]
-    triggers: list[Trigger] = [t for t in agent.triggers if strategy or t in agent.plan.review_on]
+    triggers: list[Trigger] = [
+        t for t in agent.triggers if strategy or t == "contract_failed" or t in agent.plan.review_on
+    ]
     if not agent.plan.active(state.day):
         triggers.insert(0, "plan_expired")
     if strategy == "daily":

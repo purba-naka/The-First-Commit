@@ -36,6 +36,7 @@ class Cortex:
         self.provider = provider
         self.journal = journal
         self.strategy = strategy
+        self.advisors: dict[str, Cortex] = {}
 
     def ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
@@ -75,10 +76,8 @@ class Cortex:
             applied, plan = "set_plan", self._plan(decision_id, obs, action, source)
         elif isinstance(action, KeepPlan):
             applied, plan = "keep_plan", obs.plan
-        elif obs.plan and obs.plan.active(obs.day):
-            applied, plan = "continue_plan", obs.plan
         else:
-            applied, plan = "fallback", self._plan(decision_id, obs, fallback(obs), "fallback")
+            applied, plan = self._without_advice(decision_id, obs)
         payload = {
             "decision_id": decision_id,
             "observation_id": obs.observation_id,
@@ -95,6 +94,21 @@ class Cortex:
             "plan": plan.model_dump(mode="json"),
         }
         return payload, attempt
+
+    def _without_advice(self, decision_id: str, obs: Observation) -> tuple[str, Plan]:
+        if obs.plan and obs.plan.active(obs.day):
+            return "continue_plan", obs.plan
+        return "fallback", self._plan(decision_id, obs, fallback(obs), "fallback")
+
+    def reject(self, obs: Observation, payload: dict[str, Any], reason: str) -> dict[str, Any]:
+        applied, plan = self._without_advice(payload["decision_id"], obs)
+        return {
+            **payload,
+            "outcome": "invalid",
+            "reason": reason,
+            "applied_action": applied,
+            "plan": plan.model_dump(mode="json"),
+        }
 
     @staticmethod
     def _plan(decision_id: str, obs: Observation, action: SetPlan, origin: str) -> Plan:

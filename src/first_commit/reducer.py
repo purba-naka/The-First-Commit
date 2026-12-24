@@ -7,11 +7,13 @@ from .models import (
     PHASES,
     AgentState,
     Announcement,
+    Contract,
     Event,
     Observation,
     Plan,
     QueueItem,
     RunManifest,
+    Tally,
     WorldState,
 )
 from .rng import SplitMix64
@@ -126,12 +128,87 @@ def _prices_published(s: WorldState, e: Event) -> None:
     s.last_price = dict(e.payload["last_price"])
 
 
+def _contract(s: WorldState, e: Event, *statuses: str) -> Contract:
+    contract = s.contracts.get(e.payload["contract_id"])
+    if contract is None or contract.status not in statuses:
+        raise ReducerError(f"{e.event_id}: kontrak {e.payload['contract_id']} tidak berstatus {'/'.join(statuses)}")
+    return contract
+
+
+def _tender_opened(s: WorldState, e: Event) -> None:
+    p = e.payload
+    if p["contract_id"] in s.contracts:
+        raise ReducerError(f"{e.event_id}: kontrak {p['contract_id']} sudah ada")
+    s.contracts[p["contract_id"]] = Contract(
+        contract_id=p["contract_id"],
+        employer=p["employer"],
+        category=p["category"],
+        snapshot_hash=p["snapshot_hash"],
+        opened_day=e.day,
+        deliver_by=p["deliver_by"],
+        deadline=p["deadline"],
+        min_days_met=p["min_days_met"],
+    )
+
+
+def _bid_placed(s: WorldState, e: Event) -> None:
+    _contract(s, e, "open")
+
+
+def _contract_accepted(s: WorldState, e: Event) -> None:
+    contract = _contract(s, e, "open")
+    employer, price = s.agents[contract.employer], e.payload["price"]
+    if price < 1 or employer.credits < price or e.payload["consultant"] == contract.employer:
+        raise ReducerError(f"{e.event_id}: escrow {price} tidak sah")
+    employer.credits -= price
+    contract.escrow = price
+    contract.consultant = e.payload["consultant"]
+    contract.status = "accepted"
+
+
+def _contract_delivered(s: WorldState, e: Event) -> None:
+    _contract(s, e, "accepted").status = "delivered"
+
+
+_VERDICTS = {
+    "paid": {"verified": 1, "success": 1, "due": 1, "on_time": 1},
+    "refunded": {"verified": 1, "due": 1, "on_time": 1},
+    "expired": {"due": 1},
+    "breach": {"due": 1, "on_time": 1, "breaches": 1},
+    "void": {},
+    "no_bid": {},
+}
+
+
+def _contract_settled(s: WorldState, e: Event) -> None:
+    p = e.payload
+    contract = _contract(s, e, "open", "accepted", "delivered")
+    receiver = contract.consultant if p["result"] == "paid" else contract.employer
+    if p["amount"] != contract.escrow or p["paid_to"] != receiver:
+        raise ReducerError(f"{e.event_id}: pembayaran {p['contract_id']} tidak sesuai kontrak")
+    if p["result"] == "paid" and (contract.status != "delivered" or contract.days_met < contract.min_days_met):
+        raise ReducerError(f"{e.event_id}: {p['contract_id']} dibayar tanpa bukti")
+    s.agents[receiver].credits += contract.escrow
+    del s.contracts[p["contract_id"]]
+    if p["result"] == "refunded" and "contract_failed" not in s.agents[contract.employer].triggers:
+        s.agents[contract.employer].triggers.append("contract_failed")
+    gains = _VERDICTS[p["result"]]
+    if gains:
+        clients = s.trust.setdefault(contract.consultant, {}).setdefault(contract.category, {})
+        tally = clients.setdefault(contract.employer, Tally())
+        for name, amount in gains.items():
+            setattr(tally, name, getattr(tally, name) + amount)
+
+
 def _consumed(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["agent_id"]]
     for item, qty in e.payload["consumed"].items():
         agent.stock[item] -= qty
     agent.days_met += e.payload["met"]
     s.met_today[agent.agent_id] = e.payload["met"]
+    for contract in s.contracts.values():
+        if contract.employer == agent.agent_id and contract.status == "delivered":
+            contract.days_met += e.payload["met"]
 
 
 def _stock_discarded(s: WorldState, e: Event) -> None:
@@ -165,6 +242,11 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "trade_executed": _trade_executed,
     "order_settled": _order_settled,
     "prices_published": _prices_published,
+    "tender_opened": _tender_opened,
+    "bid_placed": _bid_placed,
+    "contract_accepted": _contract_accepted,
+    "contract_delivered": _contract_delivered,
+    "contract_settled": _contract_settled,
     "consumed": _consumed,
     "stock_discarded": _stock_discarded,
     "item_done": _item_done,
