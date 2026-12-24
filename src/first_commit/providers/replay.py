@@ -18,7 +18,7 @@ class ReplayProvider:
         self._sources = {
             e.payload["decision_id"]: e.payload["source"]
             for e in recording.events()
-            if e.kind in ("decision_made", "portrait_written")
+            if e.kind in ("decision_made", "portrait_written", "civic_answer")
         }
 
     def handles(self, decision_id: str, obs: Observation) -> bool:

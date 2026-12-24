@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from . import akasha, contracts, genesis
+from . import akasha, contracts, genesis, senate
 from .agents import category_of, observe
 from .cortex import Cortex
 from .market import build_orders, match
@@ -18,8 +18,17 @@ class InvariantError(Exception):
 
 
 class PhaseContext:
-    def __init__(self, state: WorldState, scenario: Scenario, item: QueueItem, cortex: Cortex, config: RunConfig):
+    def __init__(
+        self,
+        state: WorldState,
+        scenario: Scenario,
+        item: QueueItem,
+        cortex: Cortex,
+        config: RunConfig,
+        mirror: Callable[[list[Event]], None] | None = None,
+    ):
         self.state = state
+        self.mirror = mirror
         self.config = config
         self.scenario = scenario
         self.cortex = cortex
@@ -39,6 +48,8 @@ class PhaseContext:
         )
         apply_in_place(self.state, event)
         self.events.append(event)
+        if self.mirror:
+            self.mirror([event])
         return event.event_id
 
 
@@ -53,6 +64,7 @@ def supply(ctx: PhaseContext) -> None:
     akasha.note_facts(ctx)
     akasha.offer_licenses(ctx)
     genesis.daily(ctx)
+    senate.enact_due(ctx)
 
 
 def production(ctx: PhaseContext) -> None:
@@ -93,6 +105,7 @@ def _asleep(ctx: PhaseContext, agent_id: str) -> bool:
 
 def decision(ctx: PhaseContext) -> None:
     genesis.write_portraits(ctx)
+    senate.civic_round(ctx)
     observations = ctx.state.observations
     agents = ctx.state.agents
     queue = sorted(
@@ -197,9 +210,15 @@ def check_invariants(state: WorldState, scenario: Scenario) -> None:
             raise InvariantError(f"hari {state.day}: saldo atau stok {agent.agent_id} negatif")
 
 
-def process(state: WorldState, scenario: Scenario, cortex: Cortex, config: RunConfig) -> PhaseContext:
+def process(
+    state: WorldState,
+    scenario: Scenario,
+    cortex: Cortex,
+    config: RunConfig,
+    mirror: Callable[[list[Event]], None] | None = None,
+) -> PhaseContext:
     item = state.queue[0]
-    ctx = PhaseContext(state.model_copy(deep=True), scenario, item, cortex, config)
+    ctx = PhaseContext(state.model_copy(deep=True), scenario, item, cortex, config, mirror)
     handler = HANDLERS.get(item.phase_name)
     if handler:
         handler(ctx)

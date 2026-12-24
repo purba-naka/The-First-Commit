@@ -14,6 +14,7 @@ from .providers import Provider
 from .providers.fixture import (
     FIXTURE_PRICE,
     PREMIUM_FIXTURE_PRICE,
+    CivicTransport,
     FixtureTransport,
     PolicyTransport,
     PortraitTransport,
@@ -33,6 +34,7 @@ class Engine:
         state: WorldState | None = None,
         provider: Provider | None = None,
         portraits: Provider | None = None,
+        civics: Provider | None = None,
     ):
         self.store = store
         self.clock = clock or SystemClock()
@@ -51,6 +53,8 @@ class Engine:
             if config.portraits:
                 writer = PortraitTransport(config.seed)
                 portraits = Gateway(writer, self.ledger, self.manifest, label="jati")
+            if config.senate:
+                civics = Gateway(CivicTransport(), self.ledger, self.manifest, label="suara")
             for consultant, spec in config.consultants.items():
                 price = PREMIUM_FIXTURE_PRICE if spec.premium else FIXTURE_PRICE
                 advice = PolicyTransport(POLICIES[spec.policy], price)
@@ -61,8 +65,10 @@ class Engine:
             self.cortex.advisors[consultant] = Cortex(policy, POLICIES[policy], source, store)
         if portraits:
             self.cortex.portraits = Cortex(policy, POLICIES[policy], portraits, store)
+        if civics:
+            self.cortex.civics = Cortex(policy, POLICIES[policy], civics, store)
         self.state = state or self._recover()
-        self._sync_energy(store.events() if config.genesis and self.ledger else [])
+        self._sync_energy(store.events() if (config.genesis or config.senate) and self.ledger else [])
 
     @classmethod
     def create(
@@ -87,6 +93,13 @@ class Engine:
                 moves = [(gift["giver"], p["agent_id"], gift["energy_ae"]) for gift in p["gifts"]]
             elif event.kind == "agent_archived":
                 moves = [(p["agent_id"], share["receiver"], share["energy_ae"]) for share in p["shares"]]
+            elif event.kind == "group_founded":
+                self.ledger.adopt(world, f"{world}/{p['group_id']}")
+                continue
+            elif event.kind == "dues_paid":
+                moves = [(member, p["group_id"], amount) for member, amount in p["payments"].items()]
+            elif event.kind == "law_enacted":
+                moves = [(p["group_id"], member, amount) for member, amount in p["payments"].items()]
             else:
                 continue
             for giver, receiver, amount in moves:
@@ -111,12 +124,13 @@ class Engine:
         if self.finished:
             return None
         item = self.state.queue[0]
+        config = self.manifest.config
+        mirror = self._sync_energy if self.ledger and (config.genesis or config.senate) else None
         with offline():
-            ctx = process(self.state, self.manifest.scenario, self.cortex, self.manifest.config)
+            ctx = process(self.state, self.manifest.scenario, self.cortex, config, mirror)
         closes_day = item.phase_name == "report"
         self.store.append(ctx.events, checkpoint=ctx.state if closes_day else None)
         self.state = ctx.state
-        self._sync_energy(ctx.events)
         return item
 
     def step_day(self) -> int:

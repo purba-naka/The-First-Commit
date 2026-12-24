@@ -517,6 +517,8 @@ FIXTURE_CAP_AE = 10_000_000
 
 
 def fixture_ledger(path: Path | str, manifest: RunManifest, clock: Clock) -> Ledger:
+    from .senate import energy_shares
+
     ledger = Ledger(path, "fixture", clock)
     energy = manifest.config.energy_ae
     ledger.open_cycle(FIXTURE_CYCLE, clock.utcnow(), 36_500, FIXTURE_CAP_AE)
@@ -524,13 +526,13 @@ def fixture_ledger(path: Path | str, manifest: RunManifest, clock: Clock) -> Led
         ledger.allocate(FIXTURE_CYCLE, "pool", pool, FIXTURE_CAP_AE * percent // 100)
     ledger.allocate(FIXTURE_CYCLE, "world", manifest.world_id, energy)
     ledger.allocate(FIXTURE_CYCLE, "run", manifest.run_id, energy, parent=manifest.world_id)
-    households = manifest.scenario.households
-    for h in households:
+    shares = energy_shares(manifest.config, [h.agent_id for h in manifest.scenario.households])
+    for agent_id, share in shares.items():
         ledger.allocate(
             FIXTURE_CYCLE,
             "agent",
-            f"{manifest.world_id}/{h.agent_id}",
-            energy // len(households),
+            f"{manifest.world_id}/{agent_id}",
+            share,
             parent=manifest.world_id,
         )
     return ledger

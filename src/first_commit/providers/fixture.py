@@ -102,6 +102,48 @@ class PortraitTransport:
         )
 
 
+CIVIC_LIMITS = TokenLimits(max_input_tokens=300, max_output_tokens=30)
+
+
+class CivicTransport:
+    source = "fixture"
+    price = FIXTURE_PRICE
+
+    def limits(self, obs: Observation) -> TokenLimits:
+        return CIVIC_LIMITS
+
+    def handles(self, obs: Observation) -> bool:
+        return True
+
+    def blocks(self, obs: Observation) -> bool:
+        return False
+
+    def send(self, attempt_id: str, obs: Observation) -> Reply:
+        c, sharing, curiosity = obs.civic, obs.traits["kerja_sama"], obs.traits["ingin_tahu"]
+        poor = c["energy"] < c["average_energy"]
+        if c["stage"] == "membership":
+            burden = c["paid_dues"] - c["received"]
+            answer = {"join": sharing >= 400 or poor if burden <= 0 else sharing >= 600 or poor}
+        elif c["stage"] == "proposal":
+            best = max(("equal", "merit", "need"), key=lambda rule: (c[f"share_if_{rule}"], rule))
+            wish = {"rule": "need" if sharing >= 700 else best, "percent": 100}
+            answer = {"propose": wish if curiosity >= 500 else None}
+        else:
+            fair = c["treasury"] // max(1, c["members"])
+            answer = {
+                "votes": {
+                    p["id"]: "yes" if 10 * p["your_share"] >= 9 * fair or (sharing >= 700 and p["rule"] != "merit") else "no"
+                    for p in c["proposals"]
+                }
+            }
+        return Reply(
+            outcome="ok",
+            decision=json.dumps(answer),
+            usage=Usage(input_tokens=200, output_tokens=20),
+            bill_id=f"contoh-{attempt_id}",
+        )
+
+
 class PolicyTransport:
     source = "fixture"
 

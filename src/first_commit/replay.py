@@ -35,7 +35,11 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     try:
         scratch.initialize(manifest, start)
         engine = Engine(
-            scratch, state=start, provider=ReplayProvider(source), portraits=ReplayPortraits(source)
+            scratch,
+            state=start,
+            provider=ReplayProvider(source),
+            portraits=ReplayPortraits(source),
+            civics=ReplayPortraits(source),
         )
         position = start.log_seq
         last = recorded[-1].seq if recorded else position

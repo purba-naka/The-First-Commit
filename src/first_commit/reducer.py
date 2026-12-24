@@ -18,6 +18,7 @@ from .models import (
 )
 from .akasha import grant_license, store_memory
 from .genesis import apply_archive, apply_birth, apply_portrait, founder_age, founder_traits
+from .senate import CIVIC_EVENTS, apply_civic, energy_shares
 from .rng import SplitMix64
 
 
@@ -53,11 +54,13 @@ def initial_state(manifest: RunManifest) -> WorldState:
         capacity=dict(scenario.production),
         last_price={item: None for item in ITEMS},
     )
-    if config.genesis:
+    if config.genesis or config.senate:
+        shares = energy_shares(config, list(state.agents))
         for agent_id, agent in state.agents.items():
             agent.traits = founder_traits(config.seed, agent_id)
-            agent.born_day = 1 - founder_age(config.seed, agent_id, config.genesis.lifespan_days)
-            agent.energy_ae = config.energy_ae // len(state.agents)
+            agent.energy_ae = shares[agent_id]
+            if config.genesis:
+                agent.born_day = 1 - founder_age(config.seed, agent_id, config.genesis.lifespan_days)
     return state
 
 
@@ -106,6 +109,7 @@ def _attempt_recorded(s: WorldState, e: Event) -> None:
     agent = s.agents[e.payload["owner_id"]]
     spent = e.payload["reserved_ae"] if e.payload["cost_ae"] is None else e.payload["cost_ae"]
     agent.energy_ae = max(0, agent.energy_ae - spent)
+    agent.paid_decisions += not e.payload.get("civic", False)
 
 
 def _plan_reused(s: WorldState, e: Event) -> None:
@@ -238,6 +242,13 @@ def _guarded(change: Callable[..., None]) -> Callable[[WorldState, Event], None]
     return handler
 
 
+def _civic(s: WorldState, e: Event) -> None:
+    try:
+        apply_civic(s, e.kind, e.payload, e.day)
+    except (KeyError, ValueError) as error:
+        raise ReducerError(f"{e.event_id}: {error}") from None
+
+
 def _portrait_written(s: WorldState, e: Event) -> None:
     apply_portrait(s, e.payload, e.day)
 
@@ -304,6 +315,7 @@ _HANDLERS: dict[str, Callable[[WorldState, Event], None]] = {
     "memory_written": _memory_written,
     "skill_licensed": _skill_licensed,
     "skill_disabled": _skill_disabled,
+    **dict.fromkeys(CIVIC_EVENTS, _civic),
     "agent_born": _guarded(apply_birth),
     "agent_archived": _guarded(apply_archive),
     "agent_slept": _agent_slept,

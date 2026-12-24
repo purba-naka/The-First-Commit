@@ -95,6 +95,7 @@ def rollout(store: RunStore, sample: Sample, decision_id: str, result: ProviderR
             "skills": [],
             "genesis": None,
             "portraits": False,
+            "senate": None,
         }
     )
     scratch = RunStore(":memory:")

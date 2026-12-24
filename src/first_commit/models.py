@@ -142,10 +142,11 @@ class Observation(Strict):
     memories: list[Recall] = []
     traits: dict[str, int] = {}
     portrait: str | None = None
+    civic: dict[str, Any] = {}
 
     @property
     def unused(self) -> set[str]:
-        return {name for name in ("memories", "traits", "portrait") if not getattr(self, name)}
+        return {name for name in ("memories", "traits", "portrait", "civic") if not getattr(self, name)}
 
     def recorded(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude=self.unused)
@@ -321,6 +322,65 @@ class GenesisSpec(Strict):
     revivals: dict[str, int] = {}
 
 
+class SenateSpec(Strict):
+    mode: Literal["none", "free", "equal", "merit"] = "free"
+    period_days: int = Field(default=10, ge=4)
+    dues_percent: int = Field(default=30, ge=0, le=100)
+    quorum_percent: int = Field(default=60, ge=1, le=100)
+    unequal_start: bool = True
+
+
+class Constitution(Strict):
+    version: int
+    quorum_percent: int
+    dues_percent: int
+
+
+class Measure(Strict):
+    rule: Literal["equal", "merit", "need"]
+    total_ae: int = Field(ge=1)
+
+
+class Wish(Strict):
+    rule: Literal["equal", "merit", "need"]
+    percent: int = Field(ge=1, le=100)
+
+
+class CivicReply(Strict):
+    join: bool | None = None
+    propose: Wish | None = None
+    votes: dict[str, Literal["yes", "no", "abstain"]] | None = None
+
+
+class Proposal(Strict):
+    proposal_id: str
+    author: str
+    measure: Measure
+    roll: list[str]
+    opened_day: int
+    votes: dict[str, Literal["yes", "no", "abstain"]] = {}
+    status: Literal["open", "passed", "failed", "returned", "enacted"] = "open"
+    effective_day: int | None = None
+
+
+class Law(Strict):
+    version: int
+    day: int
+    rule: str
+    proposal_id: str | None
+
+
+class Group(Strict):
+    group_id: str
+    name: str
+    members: list[str]
+    constitution: Constitution
+    founded_day: int
+    treasury_ae: int = Field(default=0, ge=0)
+    proposals: dict[str, Proposal] = {}
+    laws: list[Law] = []
+
+
 class Portrait(Strict):
     text: str = Field(min_length=1, max_length=200)
     version: int
@@ -377,6 +437,7 @@ class RunConfig(Strict):
     author_leaves_on: int | None = None
     genesis: GenesisSpec | None = None
     portraits: bool = False
+    senate: SenateSpec | None = None
 
 
 class RunManifest(Strict):
@@ -417,6 +478,9 @@ class AgentState(Strict):
     last_birth_day: int | None = None
     portrait: Portrait | None = None
     portrait_day: int | None = None
+    paid_decisions: int = 0
+    dues_paid: int = 0
+    energy_received: int = 0
 
 
 class Contract(Strict):
@@ -467,4 +531,5 @@ class WorldState(Strict):
     licenses: dict[str, dict[str, License]] = {}
     disabled_skills: list[str] = []
     archive: dict[str, AgentState] = {}
+    groups: dict[str, Group] = {}
     score: int = 0

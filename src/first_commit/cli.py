@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from . import __version__
 from .aether import Ledger, LedgerError
+from .assembly import create_assembly_design, laws_of, run_assembly
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .experiment import ExperimentStopped, create_design, run_experiment
@@ -145,6 +146,11 @@ def build_parser() -> argparse.ArgumentParser:
     selfhood.add_argument("--total-cap-ae", type=int, default=0, help="batas Æ seluruh eksperimen, wajib untuk live")
     selfhood.add_argument("--root", type=Path, default=Path("experiments"))
     selfhood.add_argument("--resume", metavar="ID")
+    command("laws", "kronologi kelompok, usulan, suara dan hukum")
+    council = commands.add_parser("senate", help="bandingkan tanpa kelompok, merata, beasiswa dan pilihan warga")
+    council.add_argument("--scenarios", default="pasar_fajar_ketat,pasar_fajar_geser")
+    council.add_argument("--seeds", default="42,43,44,45,46")
+    council.add_argument("--root", type=Path, default=Path("experiments"))
     command("stories", "rantai cerita dan kesetiaannya pada rekaman asli")
     skill = commands.add_parser("skill", help="verifikasi, nilai atau nonaktifkan aturan bersama")
     skill.add_argument("action", choices=["list", "verify", "value", "disable"])
@@ -507,6 +513,14 @@ def main(argv: list[str] | None = None) -> int:
             _compare_hiring(args)
         elif args.command == "skill":
             _skill(args)
+        elif args.command == "senate":
+            clock = SystemClock()
+            seeds = [int(seed) for seed in args.seeds.split(",")]
+            path, _ = create_assembly_design(args.root, args.scenarios.split(","), seeds, clock)
+            run_assembly(path, clock, lambda line: print(line, flush=True))
+            print(f"hasil: {path / 'decision.md'}")
+        elif args.command == "laws":
+            print(laws_of(find_run(args.runs_dir, args.run), SystemClock()))
         elif args.command == "selfhood":
             _selfhood(args)
         elif args.command == "lineage":

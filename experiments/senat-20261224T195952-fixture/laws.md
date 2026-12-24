@@ -1,0 +1,34 @@
+# Kronologi hukum · senat-20261224T195952-fixture-pasar_fajar_ketat-s42-pilihan
+
+- Hari 1 · `d0001-decision-00-020` · Balai Pasar Fajar berdiri dengan 8 anggota. Konstitusi versi 1: kuorum 60%, mayoritas sederhana, seri gagal, iuran 30%
+- Hari 1 · `d0001-decision-00-021` · iuran 3099 Æ dari 8 anggota
+- Hari 2 · `d0002-decision-00-002` · Danu mengusulkan 3099 Æ untuk yang kekurangan (g01-u0002-1), 8 pemilih terdaftar
+- Hari 2 · `d0002-decision-00-007` · Tirta mengusulkan 3099 Æ untuk yang kekurangan (g01-u0002-2), 8 pemilih terdaftar
+- Hari 2 · `d0002-decision-00-010` · Bima mengusulkan 3099 Æ dibagi rata (g01-u0002-3), 8 pemilih terdaftar
+- Hari 2 · `d0002-decision-00-015` · usulan Intan ditolak sebelum voting: terlalu banyak usulan terbuka
+- Hari 2 · `d0002-decision-00-018` · usulan Nova ditolak sebelum voting: terlalu banyak usulan terbuka
+- Hari 3 · `d0003-decision-00-040` · g01-u0002-1 lolos: setuju 5, tolak 3, abstain 0, hadir 100%
+- Hari 3 · `d0003-decision-00-041` · g01-u0002-2 lolos: setuju 5, tolak 3, abstain 0, hadir 100%
+- Hari 3 · `d0003-decision-00-042` · g01-u0002-3 lolos: setuju 8, tolak 0, abstain 0, hadir 100%
+- Hari 4 · `d0004-supply-00-001` · hukum versi 1 berlaku (g01-u0002-3), dibagi rata: Nova 387, Bima 387, Raka 387, Laras 387, Tirta 387, Danu 387, Wulan 387, Intan 387
+- Hari 4 · `d0004-supply-00-002` · g01-u0002-1 dikembalikan untuk revisi: butuh 3099 Æ, kas hanya 3 Æ
+- Hari 4 · `d0004-supply-00-003` · g01-u0002-2 dikembalikan untuk revisi: butuh 3099 Æ, kas hanya 3 Æ
+- Hari 11 · `d0011-decision-00-020` · iuran 1107 Æ dari 8 anggota
+- Hari 12 · `d0012-decision-00-002` · Bima mengusulkan 1110 Æ dibagi rata (g01-u0012-4), 8 pemilih terdaftar
+- Hari 12 · `d0012-decision-00-006` · Danu mengusulkan 1110 Æ untuk yang kekurangan (g01-u0012-5), 8 pemilih terdaftar
+- Hari 12 · `d0012-decision-00-010` · Intan mengusulkan 1110 Æ untuk yang paling hemat (g01-u0012-6), 8 pemilih terdaftar
+- Hari 12 · `d0012-decision-00-013` · usulan Tirta ditolak sebelum voting: terlalu banyak usulan terbuka
+- Hari 13 · `d0013-decision-00-028` · g01-u0012-4 lolos: setuju 5, tolak 0, abstain 0, hadir 62%
+- Hari 13 · `d0013-decision-00-029` · g01-u0012-5 kalah: setuju 2, tolak 3, abstain 0, hadir 62%
+- Hari 13 · `d0013-decision-00-030` · g01-u0012-6 lolos: setuju 3, tolak 2, abstain 0, hadir 62%
+- Hari 14 · `d0014-supply-00-001` · hukum versi 2 berlaku (g01-u0012-4), dibagi rata: Nova 138, Bima 138, Raka 138, Laras 138, Tirta 138, Danu 138, Wulan 138, Intan 138
+- Hari 14 · `d0014-supply-00-002` · g01-u0012-6 dikembalikan untuk revisi: butuh 1110 Æ, kas hanya 6 Æ
+- Hari 21 · `d0021-decision-00-020` · iuran 476 Æ dari 8 anggota
+- Hari 22 · `d0022-decision-00-002` · Tirta mengusulkan 482 Æ untuk yang kekurangan (g01-u0022-7), 8 pemilih terdaftar
+- Hari 22 · `d0022-decision-00-007` · Bima mengusulkan 482 Æ dibagi rata (g01-u0022-8), 8 pemilih terdaftar
+- Hari 22 · `d0022-decision-00-012` · Intan mengusulkan 482 Æ untuk yang paling hemat (g01-u0022-9), 8 pemilih terdaftar
+- Hari 22 · `d0022-decision-00-015` · usulan Danu ditolak sebelum voting: terlalu banyak usulan terbuka
+- Hari 22 · `d0022-decision-00-018` · usulan Nova ditolak sebelum voting: terlalu banyak usulan terbuka
+- Hari 23 · `d0023-decision-00-020` · g01-u0022-7 kalah: kuorum 60% tidak tercapai, setuju 2, tolak 1, abstain 0, hadir 38%
+- Hari 23 · `d0023-decision-00-021` · g01-u0022-8 kalah: kuorum 60% tidak tercapai, setuju 3, tolak 0, abstain 0, hadir 38%
+- Hari 23 · `d0023-decision-00-022` · g01-u0022-9 kalah: kuorum 60% tidak tercapai, setuju 1, tolak 2, abstain 0, hadir 38%

@@ -299,6 +299,8 @@ def apply_archive(state: WorldState, payload: dict[str, Any], day: int, event_id
                 expires_day=day + 3650,
             )
             state.memories[heir.agent_id] = [*state.memories.get(heir.agent_id, []), note]
+    for group in state.groups.values():
+        group.members = [m for m in group.members if m != agent.agent_id]
     del state.agents[agent.agent_id]
     state.licenses.pop(agent.agent_id, None)
     state.memories.pop(agent.agent_id, None)

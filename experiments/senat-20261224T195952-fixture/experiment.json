@@ -1,0 +1,23 @@
+{
+  "experiment_id": "senat-20261224T195952-fixture",
+  "created_at": "2026-12-24T19:59:52.413161+00:00",
+  "scenarios": [
+    "pasar_fajar_ketat",
+    "pasar_fajar_geser"
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "energy_ae": 15000,
+  "senate": {
+    "mode": "free",
+    "period_days": 10,
+    "dues_percent": 30,
+    "quorum_percent": 60,
+    "unequal_start": true
+  }
+}
