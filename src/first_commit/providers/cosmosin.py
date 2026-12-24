@@ -150,9 +150,26 @@ def parse_usage(body: Any) -> tuple[Usage | None, Decimal | None]:
     usage = Usage(
         input_tokens=prompt - cached, cached_input_tokens=cached, output_tokens=output, reasoning_tokens=reasoning
     )
-    cost = raw.get("cost")
+    return usage, _reported_cost(raw)
+
+
+def _reported_cost(raw: Any) -> Decimal | None:
+    cost = raw.get("cost") if isinstance(raw, dict) else None
     known = isinstance(cost, (int, Decimal)) and not isinstance(cost, bool) and cost >= 0
-    return usage, Decimal(cost) if known else None
+    return Decimal(cost) if known else None
+
+
+def _billing(body: dict[str, Any], documented_free: bool) -> tuple[Usage | None, Decimal | None, str]:
+    raw = body.get("usage")
+    usage, cost = parse_usage(body)
+    if usage is not None:
+        return usage, cost, "metering"
+    if raw is None and documented_free:
+        return Usage(), None, "kontrak_error_gratis"
+    if raw is None:
+        return None, None, "tanpa_metering"
+    reported = _reported_cost(raw)
+    return None, None, f"metering_tidak_lengkap, biaya dilaporkan {'tidak ada' if reported is None else f'${reported}'}"
 
 
 def _from_error(code: Any, usage: Usage | None) -> Reply | None:
@@ -172,9 +189,13 @@ def interpret(http_reply: HttpReply) -> Reply:
     known = body if isinstance(body, dict) else {}
     error = known.get("error")
     code = error.get("code") if isinstance(error, dict) else None
-    usage, cost = parse_usage(known)
+    failed = http_reply.status != 200 or error is not None
+    documented_free = http_reply.status != 200 and code in FILTER_CODES | RATE_CODES | DOWN_CODES | HALT_CODES
+    usage, cost, basis = _billing(known, documented_free)
     if http_reply.status != 200:
-        reply = _from_error(code, Usage()) or Reply(outcome="unknown", reason=f"http_{http_reply.status}")
+        reply = _from_error(code, usage) or Reply(
+            outcome="unknown", reason=f"http_{http_reply.status}", usage=usage
+        )
     elif error is not None:
         reply = _from_error(code, usage) or Reply(outcome="unknown", reason="error_tidak_dikenal", usage=usage)
     else:
@@ -182,7 +203,9 @@ def interpret(http_reply: HttpReply) -> Reply:
     version = known.get("model")
     return reply.model_copy(
         update={
-            "reported_usd": cost if usage is not None and reply.usage == usage else None,
+            "reported_usd": cost,
+            "failed": failed,
+            "billing_basis": basis,
             "model_version": version if isinstance(version, str) else None,
             "bill_id": http_reply.request_id,
             "provider_request_id": http_reply.request_id,

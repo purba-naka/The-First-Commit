@@ -216,7 +216,11 @@ class Ledger:
                 (cycle_id, scope, parent),
             ).fetchone()["total"]
             if taken + limit_ae > row["cap"]:
-                raise LedgerError(f"alokasi {scope} {owner} melebihi sisa induk {row['cap'] - taken} Æ")
+                cash = self.available() if parent_scope == "cycle" and self.current_cycle() else None
+                note = "" if cash is None else f", sedangkan kas siklus masih {cash} Æ. Janji ke dunia lain tidak ditarik otomatis"
+                raise LedgerError(
+                    f"alokasi {scope} {owner} sebesar {limit_ae} Æ melebihi sisa induk {row['cap'] - taken} Æ{note}"
+                )
             self._db.execute("INSERT INTO allocations VALUES (?, ?, ?, ?, ?, ?, ?)", values)
 
     def _allocation(self, cycle_id: str, scope: str, owner: str) -> sqlite3.Row | None:
@@ -299,6 +303,40 @@ class Ledger:
             return 0
         return self._released_limit(cycle, allocation) - self._spent(cycle["cycle_id"], scope, owner)[0]
 
+    def capacity(self) -> dict[str, Any] | None:
+        cycle = self.current_cycle()
+        if cycle is None:
+            return None
+        cycle_id, spent = cycle["cycle_id"], self._spent(cycle["cycle_id"])[0]
+        promised = self._db.execute(
+            "SELECT COALESCE(SUM(limit_ae), 0) AS total FROM allocations WHERE cycle_id = ? AND scope = 'world'", (cycle_id,)
+        ).fetchone()["total"]
+        pools = [
+            {
+                "pool": row["owner"],
+                "limit_ae": row["limit_ae"],
+                "released_ae": self._released_limit(cycle, row),
+                "usable_ae": max(0, min(self.available("pool", row["owner"]), cycle["cap_ae"] - spent)),
+            }
+            for row in self._db.execute(
+                "SELECT * FROM allocations WHERE cycle_id = ? AND scope = 'pool' ORDER BY rowid", (cycle_id,)
+            ).fetchall()
+        ]
+        return {
+            "cycle_id": cycle_id,
+            "cap_ae": cycle["cap_ae"],
+            "cash_ae": cycle["cap_ae"] - spent,
+            "promised_ae": promised,
+            "unpromised_ae": cycle["cap_ae"] - promised,
+            "pools": pools,
+        }
+
+    def tightest(self, pool: str, world: str, run: str, agent: str) -> tuple[str, int]:
+        owners: dict[Scope, str] = {"pool": pool, "world": world, "run": run, "agent": agent}
+        rooms = {"siklus": self.available(), **{scope: self.available(scope, owner) for scope, owner in owners.items()}}
+        name = min(rooms, key=lambda key: rooms[key])
+        return name, max(0, rooms[name])
+
     def reserve(self, key: AttemptKey, price: PriceVersion, limits: TokenLimits) -> int:
         self.register_price(price)
         with self._transaction():
@@ -364,11 +402,16 @@ class Ledger:
             row = self._row(attempt_id)
             if row["status"] != "reserved":
                 raise LedgerError(f"attempt {attempt_id} berstatus {row['status']}, tidak bisa dikirim")
-            if not self._control("stop_paid"):
+            cycle = self.current_cycle()
+            if self._control("stop_paid"):
+                reason = "stop_paid"
+            elif cycle is None or cycle["cycle_id"] != row["cycle_id"]:
+                reason = "siklus_berganti"
+            else:
                 self._move(row, "sent", row["reserved_ae"], 0)
                 return
-            self._move(row, "released", 0, 0, "stop_paid sebelum kirim")
-        raise Denied("stop_paid")
+            self._move(row, "released", 0, 0, f"{reason} sebelum kirim")
+        raise Denied(reason)
 
     def hold(self, attempt_id: str, reason: str, anomaly: bool = False) -> None:
         with self._transaction():
@@ -386,6 +429,7 @@ class Ledger:
         usage: Usage,
         provider_bill_id: str | None = None,
         reported_usd: Decimal | None = None,
+        basis: str | None = None,
     ) -> int:
         with self._transaction():
             row = self._row(attempt_id)
@@ -414,7 +458,7 @@ class Ledger:
                 "INSERT INTO settlements VALUES (?, ?, ?, ?, ?)",
                 (attempt_id, actual, provider_bill_id, usage.model_dump_json(), self._now()),
             )
-            self._move(row, "settled", 0, actual)
+            self._move(row, "settled", 0, actual, basis)
             if actual != computed:
                 self._anomaly(attempt_id, "cost_mismatch", f"provider {actual} Æ, hitungan tarif {computed} Æ")
             if actual > row["reserved_ae"]:
@@ -505,9 +549,40 @@ class Ledger:
         return {
             "kind": self.kind,
             "stop_reason": self.stop_reason,
+            "capacity": self.capacity(),
             "cycles": cycles,
             "attempts": [dict(a) for a in attempts],
             "anomalies": [dict(a) for a in anomalies],
+        }
+
+    @classmethod
+    def read_only(cls, path: Path, clock: Clock | None = None) -> Ledger:
+        if not path.is_file():
+            raise LedgerError(f"ledger {path} tidak tersedia")
+        ledger = cls.__new__(cls)
+        ledger.clock = clock or SystemClock()
+        ledger._db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+        ledger._db.row_factory = sqlite3.Row
+        ledger.kind = ledger._control("kind")
+        return ledger
+
+    def standing(self, run_id: str) -> dict[str, dict[str, Any]]:
+        latest = "SELECT {} FROM transitions t WHERE t.attempt_id = r.attempt_id ORDER BY t.seq DESC LIMIT 1"
+        rows = self._db.execute(
+            f"SELECT r.attempt_id, r.status, r.reserved_ae, s.actual_ae, ({latest.format('t.at')}) AS updated_at, "
+            f"({latest.format('t.detail')}) AS basis "
+            "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? ORDER BY r.rowid",
+            (run_id,),
+        )
+        return {
+            row["attempt_id"]: {
+                "status": row["status"],
+                "final_ae": row["actual_ae"] or 0,
+                "held_ae": row["reserved_ae"] if row["status"] in ("reserved", "sent", "unknown") else 0,
+                "updated_at": row["updated_at"],
+                "basis": row["basis"],
+            }
+            for row in rows
         }
 
     def audit(self) -> list[str]:

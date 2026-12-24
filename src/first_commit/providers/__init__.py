@@ -27,6 +27,8 @@ class Reply(Strict):
     halt: str | None = None
     reported_usd: Decimal | None = None
     model_version: str | None = None
+    failed: bool = False
+    billing_basis: str | None = None
 
 
 class Transport(Protocol):

@@ -89,14 +89,14 @@ def fork_opening(store: RunStore) -> WorldState | None:
     return store.opening() if store.manifest().fork else None
 
 
-def export(path: Path, store: RunStore) -> dict[str, Any]:
+def export(path: Path, store: RunStore, standing: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     events = store.events()
     lines = "".join(event.model_dump_json() + "\n" for event in events)
     (path / "events.jsonl").write_text(lines, encoding="utf-8", newline="\n")
     (path / "checkpoint.json").write_text(
         store.checkpoint().model_dump_json(indent=2), encoding="utf-8", newline="\n"
     )
-    report = build_report(store.manifest(), events, fork_opening(store))
+    report = build_report(store.manifest(), events, fork_opening(store), standing)
     (path / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )

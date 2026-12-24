@@ -77,6 +77,10 @@ def max_cost_ae(price: PriceVersion, limits: TokenLimits) -> int:
     return _to_ae(limits.max_input_tokens * ceiling + limits.max_output_tokens * output, price.fixed_per_call_usd)
 
 
+def consistent_cost(price: PriceVersion, usage: Usage, reported_usd: Decimal | None) -> bool:
+    return reported_usd is None or usd_to_ae(reported_usd) == actual_cost_ae(price, usage)
+
+
 def actual_cost_ae(price: PriceVersion, usage: Usage) -> int:
     base, output = _rates(price)
     cost = (

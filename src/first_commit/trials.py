@@ -419,7 +419,16 @@ def render_card(
             f"| {e.window} | {e.complete} | {e.comparator_percent:.0f}% | {e.candidate_percent:.0f}% | "
             f"{e.gain:+.0f} poin | {dropped} |"
         )
-    lines.append("")
+    spent = {
+        origin: sum(r[f"{p}_cost_ae"] for r in rows for p in ("comparator", "candidate") if r[f"{p}_origin"] == origin)
+        for origin in ("baru", "rekaman")
+    }
+    lines += [
+        "",
+        f"**Pengeluaran** — {spent['baru']} Æ untuk panggilan baru. {spent['rekaman']} Æ adalah biaya rekaman lama yang "
+        "dipakai sebagai pembanding dan tidak dibukukan lagi.",
+        "",
+    ]
     for prefix, side in (("comparator", design.comparator), ("candidate", design.candidate)):
         causes = Counter(r[f"{prefix}_cause"] for r in rows if r[f"{prefix}_cause"])
         if side.kind != "rule":

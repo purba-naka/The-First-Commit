@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from .aether import cost_alarms
+from .costs import at_decision, billing_view, current
 from .models import CLOSED_IN_PARENT, ITEMS, Event, Household, RunManifest, WorldState
 
 ASIDE_ANSWERS = ("portrait_written", "civic_answer", "words_spoken", "words_heard", "letter_sent", "letter_read")
@@ -92,7 +93,12 @@ def _ledger(manifest: RunManifest, events: list[Event], opening: WorldState | No
     return rows
 
 
-def build_report(manifest: RunManifest, events: list[Event], opening: WorldState | None = None) -> dict[str, Any]:
+def build_report(
+    manifest: RunManifest,
+    events: list[Event],
+    opening: WorldState | None = None,
+    standing: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     by_kind: dict[str, list[Event]] = defaultdict(list)
     for e in events:
         by_kind[e.kind].append(e)
@@ -123,7 +129,7 @@ def build_report(manifest: RunManifest, events: list[Event], opening: WorldState
     decisions = [e.payload for e in by_kind["decision_made"]]
     external = [d for d in decisions if d["source"] != "rule" and d["reason"] != CLOSED_IN_PARENT]
     sent = [d for d in external if d["outcome"] not in ("local_block", "budget_denied")]
-    attempts = [e.payload for e in by_kind["attempt_recorded"]]
+    known = at_decision(by_kind["attempt_recorded"])
     blocked = sum(d["outcome"] in ("refused", "filtered") for d in sent)
     asked = {(d["actor_id"], int(d["decision_id"][-4:])) for d in external}
     first, reached = opening.day if opening else 0, max((e.day for e in events), default=0)
@@ -194,9 +200,9 @@ def build_report(manifest: RunManifest, events: list[Event], opening: WorldState
                 for f in manifest.fixtures
                 if first < f.day <= reached and (f.agent_id, f.day) not in asked
             ],
-            "cost_ae": sum(d["cost_ae"] for d in decisions)
-            + sum(e.payload["cost_ae"] for kind in ASIDE_ANSWERS for e in by_kind[kind]),
-            "held_ae": sum(a["reserved_ae"] for a in attempts if a["billing_status"] == "unknown"),
+            "cost_ae": known["final_ae"],
+            "held_ae": known["held_ae"],
+            "cost_now": current(standing),
             "cost_kind": "uang nyata" if manifest.config.mode == "live" else "sintetis, tanpa uang nyata",
         },
         "daily": [
@@ -256,6 +262,13 @@ def render_summary(report: dict[str, Any]) -> str:
         f"ditolak atau terfilter    {share}; blokir lokal {s['local_blocks']}; ditunda {s['delayed_decisions']}",
         f"biaya                     {s['cost_ae']} Æ final, {s['held_ae']} Æ tertahan ({s['cost_kind']})",
     ]
+    now = s["cost_now"]
+    if now["final_ae"] is None:
+        lines.append(f"biaya terkini             {now['status']}, ledger tidak dibuka")
+    elif (now["final_ae"], now["held_ae"]) != (s["cost_ae"], s["held_ae"]):
+        lines.append(
+            f"biaya terkini             {now['final_ae']} Æ final, {now['held_ae']} Æ tertahan, diperbarui {now['updated_at']}"
+        )
     if s["unused_fixtures"]:
         lines.append(f"fixture tidak terpakai    {', '.join(s['unused_fixtures'])}")
     lines += ["", "hari  skor  air: produksi/stok akhir  harga pangan/air  kekurangan"]
@@ -275,6 +288,17 @@ def render_statement(statement: dict[str, Any], problems: list[str], invoice_usd
             f"siklus {c['cycle_id']}  batas {c['cap_ae']} Æ · final {c['final_ae']} · "
             f"tertahan {c['held_ae']} · tersedia {c['available_ae']}"
         )
+    if room := statement.get("capacity"):
+        lines.append(
+            f"kapasitas   kas {room['cash_ae']} Æ · dijanjikan ke dunia {room['promised_ae']} Æ · "
+            f"kuota alokasi baru {room['unpromised_ae']} Æ"
+        )
+        lines += [
+            f"pool        {p['pool']:<8} plafon {p['limit_ae']} · sudah dilepas {p['released_ae']} · bisa dipakai sekarang {p['usable_ae']}"
+            for p in room["pools"]
+        ]
+        if room["cash_ae"] > 0 >= room["unpromised_ae"]:
+            lines.append("            kas masih ada, tetapi semuanya sudah dijanjikan. Dunia baru ditolak sampai siklus berganti")
     lines += ["", "keputusan    status     reservasi  aktual  selisih  tarif"]
     for a in statement["attempts"]:
         settled = a["actual_ae"] is not None
@@ -307,7 +331,12 @@ def find_agent(manifest: RunManifest, text: str) -> str:
 
 
 def render_case(
-    manifest: RunManifest, events: list[Event], agent_id: str, day: int, opening: WorldState | None = None
+    manifest: RunManifest,
+    events: list[Event],
+    agent_id: str,
+    day: int,
+    opening: WorldState | None = None,
+    standing: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     names = {h.agent_id: h.name for h in people(manifest, events, opening)}
     today = [e for e in events if e.day == day]
@@ -352,6 +381,14 @@ def render_case(
                 f"energi      {attempt['attempt_id']} · reservasi {attempt['reserved_ae']} Æ · "
                 f"biaya {cost} · status {attempt['billing_status']}"
             )
+            if standing is not None:
+                ledger_id = f"{manifest.run_id}/{attempt['attempt_id']}"
+                now = next(r["now"] for r in billing_view(manifest.run_id, today, standing) if r["ledger_id"] == ledger_id)
+                if now["status"] != attempt["billing_status"]:
+                    lines.append(
+                        f"terkini     {now['final_ae']} Æ final, {now['held_ae']} Æ tertahan · status {now['status']} · "
+                        f"diperbarui {now['updated_at']}"
+                    )
         plan = made["plan"]
     else:
         plan = obs["plan"]

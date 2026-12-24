@@ -18,6 +18,7 @@ from .chronicle import check_link, read_archive, worlds, write_chronicle
 from .chronos import LEDGER_NAME, Engine
 from .clock import SystemClock
 from .contact import create_contact_design, run_contact
+from .costs import read_standing
 from .endurance import create_endurance_design, run_endurance
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
@@ -45,6 +46,7 @@ from .skills import (
     value_skill,
     verify_skill,
 )
+from .store import RunStore
 from .timelines import compare_worlds, create_timeline_design, render_comparison, run_timelines
 from .trials import WINDOWS, TrialPostponed, create_trial, load_state, run_trial, save_state
 
@@ -545,8 +547,14 @@ def _advance(path: Path, engine: Engine, day: int | None) -> None:
     _finish(path, engine, status)
 
 
+def _standing(path: Path, store: RunStore) -> dict[str, dict[str, Any]] | None:
+    manifest = store.manifest()
+    book = LIVE_LEDGER if manifest.config.mode == "live" else path / LEDGER_NAME
+    return read_standing(book, manifest.run_id)
+
+
 def _finish(path: Path, engine: Engine, status: str) -> None:
-    summary = export(path, engine.store)["summary"]
+    summary = export(path, engine.store, _standing(path, engine.store))["summary"]
     print(
         f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · "
         f"mode {engine.manifest.config.mode}"
@@ -674,9 +682,10 @@ def _existing(args: argparse.Namespace) -> None:
             raise ValueError("--agent dan --day dipakai bersama")
         if args.agent:
             manifest = store.manifest()
-            print(render_case(manifest, store.events(), find_agent(manifest, args.agent), args.day, fork_opening(store)))
+            agent_id, standing = find_agent(manifest, args.agent), _standing(path, store)
+            print(render_case(manifest, store.events(), agent_id, args.day, fork_opening(store), standing))
         else:
-            print(render_summary(export(path, store)))
+            print(render_summary(export(path, store, _standing(path, store))))
         store.close()
         return
     if args.command == "replay":

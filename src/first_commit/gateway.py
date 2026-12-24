@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
 from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source
-from .providers import DeliveryTimeout, NotSent, Transport
+from .pricing import consistent_cost, usd_to_ae
+from .providers import DeliveryTimeout, NotSent, Reply, Transport
 
 METERED_OUTCOMES = frozenset({"ok", "invalid", "refused", "filtered"})
 
@@ -64,7 +65,19 @@ class Gateway:
     def lost(self, decision_id: str) -> ProviderResult:
         return self._result(decision_id, "unknown")
 
+    def _billing_doubt(self, ledger_id: str, reply: Reply) -> str | None:
+        if reply.usage is None:
+            return f"respons tanpa usage, {reply.billing_basis}" if reply.billing_basis else "respons tanpa usage"
+        if not reply.failed or consistent_cost(self.transport.price, reply.usage, reply.reported_usd):
+            return None
+        reserved = self.ledger.attempt(ledger_id)["reserved_ae"]
+        if usd_to_ae(reply.reported_usd) > reserved:
+            return None
+        return f"biaya ${reply.reported_usd} pada error {reply.reason} bertentangan dengan tarif"
+
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
+        if not self.handles(decision_id, obs):
+            return ProviderResult(source=self.source, outcome="local_block", reason="pemilik_tanpa_izin_api")
         if self.transport.blocks(obs):
             return ProviderResult(source=self.source, outcome="local_block")
 
@@ -104,10 +117,10 @@ class Gateway:
                 **trace("tidak_pasti"),
             )
 
-        if reply.usage is None:
-            self.ledger.hold(ledger_id, "respons tanpa usage", anomaly=reply.outcome in METERED_OUTCOMES)
+        if doubt := self._billing_doubt(ledger_id, reply):
+            self.ledger.hold(ledger_id, doubt, anomaly=reply.usage is None and reply.outcome in METERED_OUTCOMES)
         else:
-            self.ledger.settle(ledger_id, reply.usage, reply.bill_id, reply.reported_usd)
+            self.ledger.settle(ledger_id, reply.usage, reply.bill_id, reply.reported_usd, reply.billing_basis)
         if reply.halt:
             self.ledger.stop_paid(f"provider {reply.halt}")
         return self._result(

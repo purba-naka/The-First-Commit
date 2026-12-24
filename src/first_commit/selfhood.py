@@ -9,7 +9,9 @@ from pathlib import Path
 from statistics import mean, median
 from typing import Any, Literal
 
+from .chronos import LEDGER_NAME
 from .clock import Clock
+from .costs import at_decision, current, read_standing
 from .experiment import MAX_TECHNICAL_PERCENT, TECHNICAL, ExperimentStopped, is_complete, is_started, settle_held
 from .live import LiveAccess
 from .models import Event, RunConfig, RunManifest, Strict
@@ -117,7 +119,10 @@ def variety(shapes: list[tuple]) -> float:
     return round(100 * (1 - sum((n / total) ** 2 for n in counts.values())), 1)
 
 
-def measure_selfhood(manifest: RunManifest, events: list[Event], group: str) -> dict[str, Any]:
+def measure_selfhood(
+    manifest: RunManifest, events: list[Event], group: str, standing: dict[str, dict[str, Any]] | None = None
+) -> dict[str, Any]:
+    cost = current(standing) if standing is not None else at_decision(events)
     report = build_report(manifest, events)["summary"]
     window = manifest.scenario.supply_windows[0]
     asked = [e.payload for e in events if e.kind == "decision_made" and e.payload["source"] != "rule"]
@@ -144,7 +149,8 @@ def measure_selfhood(manifest: RunManifest, events: list[Event], group: str) -> 
         "invalid": outcomes.count("invalid"),
         "technical_failures": sum(o in TECHNICAL for o in outcomes),
         "delayed": outcomes.count("budget_denied"),
-        "cost_ae": sum(a["cost_ae"] if a["cost_ae"] is not None else a["reserved_ae"] for a in attempts),
+        "cost_ae": cost["final_ae"],
+        "held_ae": cost["held_ae"],
         "run_id": manifest.run_id,
     }
 
@@ -168,7 +174,7 @@ def run_selfhood(
         run = path / "runs" / run_id
         fresh, stopped = not is_complete(run, clock), None
         if fresh:
-            spent = sum(r["cost_ae"] for r in rows)
+            spent = sum(r["cost_ae"] + r["held_ae"] for r in rows)
             if live and spent + design.run_cap_ae > design.total_cap_ae:
                 raise ExperimentStopped(f"batas eksperimen {design.total_cap_ae} Æ hampir tercapai, terpakai {spent} Æ")
             if is_started(run, clock):
@@ -190,7 +196,8 @@ def run_selfhood(
             manifest, events = store.manifest(), store.events()
         finally:
             store.close()
-        row = measure_selfhood(manifest, events, group)
+        book = access.ledger_path if live else run / LEDGER_NAME
+        row = measure_selfhood(manifest, events, group, read_standing(book, run_id, clock))
         rows.append(row)
         names = {h.agent_id: h.name for h in manifest.scenario.households}
         voices += [
@@ -310,7 +317,7 @@ def render_selfhood(design: SelfhoodDesign, rows: list[dict[str, Any]], voices: 
         "",
         f"**Kualitas jawaban** — {calls} panggilan, ditolak atau terfilter {sum(r['blocked'] for r in rows)}, tidak sah "
         f"{sum(r['invalid'] for r in rows)}, gangguan teknis {sum(r['technical_failures'] for r in rows)}, tertunda "
-        f"{sum(r['delayed'] for r in rows)}. Total {sum(r['cost_ae'] for r in rows)} Æ.",
+        f"{sum(r['delayed'] for r in rows)}. Total {sum(r['cost_ae'] for r in rows)} Æ final dan {sum(r['held_ae'] for r in rows)} Æ tertahan.",
         "",
     ]
     told = [v for v in voices if v["text"]]
