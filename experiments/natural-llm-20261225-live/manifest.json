@@ -1,0 +1,46 @@
+{
+  "world_kind": "natural",
+  "run_id": "20261225T063109284116Z-natural-s42",
+  "world_id": "natural-s42-98a36f64",
+  "created_at": "2026-12-25T06:31:09.284116+00:00",
+  "schema_version": 1,
+  "rules_version": "natural-1",
+  "prompt_version": "alam-id-1",
+  "adapter_version": "cosmosin-1",
+  "provider_id": "cosmosin",
+  "pricing_version": "cosmosin/deepseek-v4.1-flash-1214@2026-12-24",
+  "sampling": {
+    "max_tokens": 700,
+    "response_format": "json_object",
+    "stream": false,
+    "temperature": "bawaan provider",
+    "reasoning_effort": "none"
+  },
+  "config": {
+    "guidance": "observe",
+    "mode": "live",
+    "seed": 42,
+    "population": 10,
+    "days": 3,
+    "seconds_per_day": 0.0,
+    "max_decisions_per_agent_day": 1,
+    "max_plan_days": 7,
+    "initial_goals": [],
+    "assigned_roles": [],
+    "scripted_events": [],
+    "social_currency": null,
+    "universal_reward": null,
+    "observer_feedback": false,
+    "allow_paid_calls": true,
+    "energy_ae": 50000,
+    "model_id": "deepseek-v4.1-flash-1214",
+    "placement": "baku",
+    "option_order": "baku"
+  },
+  "fixture": null,
+  "audit": {
+    "agent_id": "a01",
+    "day": 3
+  },
+  "content_sha256": "98a36f64ff4cca6c7bea3adc47a4854442d671c889eb1b140a9dc88b028cf30d"
+}
