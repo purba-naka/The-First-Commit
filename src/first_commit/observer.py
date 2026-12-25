@@ -11,6 +11,7 @@ from .store import RunStore
 from .worlds.natural_types import ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
+WINDOW_DAYS = 30
 REPORT = "report.json"
 PROCESSED_TEXT = {
     "ya": "diproses",
@@ -229,6 +230,7 @@ def summarize(manifest: NaturalManifest, rows: list[dict[str, Any]]) -> dict[str
         "source": origin_label(manifest),
         "days_done": max((r["day"] for r in rows), default=0),
         "days_planned": manifest.config.days,
+        "window": WINDOW_DAYS if manifest.config.refill else None,
         "audit": manifest.audit,
         "everyone": _count(rows),
         "agents": {name: _count([r for r in rows if r["agent_id"] == name]) for name in names},
@@ -241,8 +243,9 @@ def _ratio(found: dict[str, Any]) -> str:
 
 def render_summary(summary: dict[str, Any]) -> str:
     whole = summary["everyone"]
+    span = f"/{summary['days_planned']}" if not summary["window"] else f", angka dari {summary['window']} hari terakhir"
     lines = [
-        f"{summary['world_id']} · hari {summary['days_done']}/{summary['days_planned']} · sumber {summary['source']}",
+        f"{summary['world_id']} · hari {summary['days_done']}{span} · sumber {summary['source']}",
         f"catatan status {whole['days']} · kesempatan {whole['opportunities']} · keputusan sah {whole['valid_decisions']} · "
         f"langkah rencana {whole['plan_steps']} · hari tidur {whole['sleeping_days']}",
         f"memilih diam {_ratio(whole['no_op_choices'])} dari keputusan sah · tertunda jatah {_ratio(whole['budget_denied'])} "
@@ -396,7 +399,7 @@ def render_day(
 
 def natural_report(store: RunStore, standing: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     manifest = store.manifest()
-    rows = history(manifest, store.events(), standing)
+    rows = history(manifest, store.recent(WINDOW_DAYS) if manifest.config.refill else store.events(), standing)
     return {"summary": {**summarize(manifest, rows), "tried": _tried(store, rows)}, "rows": rows}
 
 

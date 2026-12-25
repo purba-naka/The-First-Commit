@@ -68,11 +68,15 @@ class Gateway:
     def _result(self, decision_id: str, outcome: str, **extra) -> ProviderResult:
         return ProviderResult(source=self.source, outcome=outcome, attempt=self._attempt(decision_id), **extra)
 
+    def cycle(self) -> str | None:
+        now = self.ledger.current_cycle()
+        return now["cycle_id"] if now else None
+
     def charges(self) -> dict[str, int]:
         prefix = f"{self.run_id}/"
         return {
             attempt_id.removeprefix(prefix): now["final_ae"] + now["held_ae"]
-            for attempt_id, now in self.ledger.standing(self.run_id).items()
+            for attempt_id, now in self.ledger.standing(self.run_id, self.cycle()).items()
         }
 
     def lost(self, decision_id: str) -> ProviderResult:

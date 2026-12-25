@@ -266,7 +266,7 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         if problems := ledger.audit():
             raise LiveNotReady(f"ledger tidak konsisten: {'; '.join(problems[:3])}")
         cycle_id, world = ensure_live_cycle(access, ledger, clock), manifest.world_id
-        if ledger.funded_elsewhere(world, cycle_id):
+        if not config.refill and ledger.funded_elsewhere(world, cycle_id):
             raise LiveNotReady("batas eksperimen: siklus biaya berganti sejak dunia dibuat")
         ledger.allocate(cycle_id, "world", world, run_cap)
         ledger.allocate(cycle_id, "run", manifest.run_id, run_cap, parent=world, max_calls=settings.run_cap_calls)

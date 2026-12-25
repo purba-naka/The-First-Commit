@@ -126,7 +126,9 @@ def build_natural_manifest(
     content = {
         "world_kind": "natural",
         "rules": rules,
-        "config": config.model_dump(mode="json", exclude={"seconds_per_day", "allow_paid_calls"}),
+        "config": config.model_dump(
+            mode="json", exclude={"seconds_per_day", "allow_paid_calls"} | (set() if config.refill else {"refill"})
+        ),
         "fixture": fixture and fixture.model_dump(mode="json"),
         **provider,
     }
@@ -141,7 +143,7 @@ def build_natural_manifest(
         rules_version=rules,
         config=config,
         fixture=fixture,
-        audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % config.days},
+        audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % (min(config.days, 30) if config.refill else config.days)},
         content_sha256=seal,
         **provider,
     )
@@ -268,6 +270,11 @@ def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
 
 
 def _observe(ctx: DayContext) -> None:
+    config = ctx.manifest.config
+    if config.refill:
+        shares = dict.fromkeys(ctx.state.beings, quota(config))
+        if cycle := ctx.mind.new_cycle(ctx.day, ctx.state.cycle_id, shares):
+            ctx.emit("energy_refilled", cycle)
     for bill in ctx.mind.late_bills(ctx.day):
         ctx.emit("energy_corrected", bill)
     frozen = [observe(ctx.state, a, ctx.day) for a, b in ctx.state.beings.items() if b.resting_until is None]
@@ -664,6 +671,14 @@ def _attempt_recorded(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     being.energy_ae = max(0, being.energy_ae - (p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"]))
 
 
+def _energy_refilled(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    if p["cycle_id"] == s.cycle_id or set(p["energy"]) != set(s.beings):
+        raise ValueError(f"isi ulang siklus {p['cycle_id']} tidak sah")
+    s.cycle_id, s.corrected = p["cycle_id"], {}
+    for agent_id, energy in p["energy"].items():
+        s.beings[agent_id].energy_ae = energy
+
+
 def _energy_corrected(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     being, before, after = s.beings[p["agent_id"]], p["before_ae"], p["after_ae"]
     if before == after or s.corrected.get(p["attempt_id"], before) != before:
@@ -767,6 +782,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "decision_made": _decision_made,
     "attempt_recorded": _attempt_recorded,
     "energy_corrected": _energy_corrected,
+    "energy_refilled": _energy_refilled,
     "plan_closed": _plan_closed,
     "goal_changed": _goal_changed,
     "note_changed": _note_changed,

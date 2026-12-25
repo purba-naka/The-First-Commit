@@ -58,7 +58,7 @@ Sebelum observasi berbayar:
 2. Tetapkan model, batas run dan batas panggilan di `.env`. Setiap individu mendapat bagian yang sama dari batas run.
 3. Jalankan `preflight`, lalu `run --world natural --mode live`.
 
-Model, versi prompt, adapter dan tarif dikunci di manifest. Bila salah satunya berubah, atau siklus biaya 30 hari berganti, dunia itu tidak bisa dilanjutkan secara live. Rekamannya tetap bisa dibaca dan diputar ulang.
+Model, versi prompt, adapter dan tarif dikunci di manifest. Bila salah satunya berubah, dunia itu tidak bisa dilanjutkan secara live. Dunia dari `run` juga berhenti saat siklus biaya 30 hari berganti. Dunia dari `keep` melewati pergantian siklus dan mendapat jatah energi baru. Rekamannya tetap bisa dibaca dan diputar ulang.
 
 ### Key di luar folder proyek
 
@@ -73,7 +73,7 @@ terminal 1: FIRST_COMMIT_LIVE=on uv run first-commit gateway
 terminal 2: uv run first-commit run --mode live --via-gateway
 ```
 
-Jalankan gateway dan engine dari versi program yang sama. Protokolnya sekarang versi 3, dan engine menolak gateway versi lain.
+Jalankan gateway dan engine dari versi program yang sama. Protokolnya sekarang versi 4, dan engine menolak gateway versi lain.
 
 Bila gateway mati, permintaan yang sedang berjalan ditandai `unknown` dan dunia lanjut dengan aturan. Log ada di `private/logs/gateway.log`, paling banyak enam berkas berukuran 1 MB. Isinya ID, hasil dan biaya, tanpa prompt atau jawaban model.
 

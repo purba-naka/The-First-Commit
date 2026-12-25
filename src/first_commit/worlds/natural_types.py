@@ -358,6 +358,7 @@ class NaturalState(Strict):
     flow: dict[Thing, Flow] = {}
     closed: dict[str, Outcome] = {}
     corrected: dict[str, int] = {}
+    cycle_id: str | None = None
 
 
 class NaturalItem(QueueItem):
@@ -400,6 +401,7 @@ class NaturalConfig(Strict):
     model_id: str | None = None
     placement: Literal["baku", "kontrol"] = "baku"
     option_order: Literal["baku", "terbalik", "undi"] | None = None
+    refill: Literal["siklus"] | None = None
 
 
 class NaturalManifest(Strict):

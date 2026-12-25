@@ -36,6 +36,7 @@ Pasar Fajar tetap ada sebagai dunia `laboratory`. Dunia `natural` berbagi mesin 
 | Ditutup | `refused`, `filtered`, `local_block` dan `unknown` tidak pernah dikirim ulang | Sama dengan aturan Lab |
 | Sumber tujuan dan catatan | Hanya ID yang pernah masuk permintaan pemilik, termasuk hari ini | Individu tidak bisa merujuk hal yang tidak pernah dilihatnya |
 | Batas konteks | 8 tujuan, 10 catatan, 8 kejadian, 5 pesan, 8 tanda. Sisanya tercatat di `left_out` | Biaya terburuk bisa dihitung sebelum mengirim |
+| Isi ulang energi | Hanya di dunia `keep`. Setiap siklus biaya 30 hari, semua individu mendapat jatah yang sama dan sisa lama hangus. Dicatat sebagai `energy_refilled` | Ditetapkan pemilik. Dunia bisa hidup terus tanpa hak belanja menumpuk |
 | Tagihan terlambat | Selisihnya masuk ke sisa energi tepat sebelum pengamatan berikutnya, sebagai event `energy_corrected` | Prompt dan ledger harus menunjukkan angka yang sama. Replay membaca rekaman, bukan ledger |
 | Pesan dianggap terbaca | Hanya setelah ada jawaban, sah atau tidak | Permintaan yang ditolak batas laju, gangguan atau jatah tidak membuat isinya diketahui |
 | Teks baru dalam permintaan yang diblokir | Pesan, tanda, tujuan atau catatan yang pertama kali muncul di sana tidak dikirim lagi, dan tercatat di `left_out`. Tujuan dan catatan tetap tersimpan milik individu | Konten yang diblokir tidak boleh diteruskan ke permintaan lain |

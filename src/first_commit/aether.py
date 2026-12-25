@@ -603,13 +603,14 @@ class Ledger:
         ledger.kind = ledger._control("kind")
         return ledger
 
-    def standing(self, run_id: str) -> dict[str, dict[str, Any]]:
+    def standing(self, run_id: str, cycle_id: str | None = None) -> dict[str, dict[str, Any]]:
         latest = "SELECT {} FROM transitions t WHERE t.attempt_id = r.attempt_id ORDER BY t.seq DESC LIMIT 1"
         rows = self._db.execute(
             f"SELECT r.attempt_id, r.status, r.reserved_ae, s.actual_ae, ({latest.format('t.at')}) AS updated_at, "
             f"({latest.format('t.detail')}) AS basis "
-            "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? ORDER BY r.rowid",
-            (run_id,),
+            "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? "
+            "AND (? IS NULL OR r.cycle_id = ?) ORDER BY r.rowid",
+            (run_id, cycle_id, cycle_id),
         )
         return {
             row["attempt_id"]: {

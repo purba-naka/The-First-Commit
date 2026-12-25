@@ -22,6 +22,8 @@ class Settings(BaseModel):
     cycle_cap_usd: Decimal | None = Field(default=None, gt=0)
     run_cap_usd: Decimal = Field(default=Decimal("0.05"), gt=0)
     run_cap_calls: int = Field(default=5, ge=1)
+    seed: int = 42
+    minutes_per_day: Decimal = Field(default=Decimal(60), gt=0)
     api_key: SecretStr | None = None
 
     @field_validator("model")
@@ -72,8 +74,8 @@ def load_settings(path: Path | None = None) -> Settings:
         values.update({name: value for name, value in source.items() if name.startswith(PREFIX) and value})
     fields = {
         name: values[PREFIX + name.upper()]
-        for name in ("model", "live", "cycle_cap_usd", "run_cap_usd", "run_cap_calls")
-        if PREFIX + name.upper() in values
+        for name in Settings.model_fields
+        if name != "api_key" and PREFIX + name.upper() in values
     }
     if API_KEY_NAME in values:
         fields["api_key"] = SecretStr(values[API_KEY_NAME])

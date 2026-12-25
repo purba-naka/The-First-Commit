@@ -1,0 +1,34 @@
+[Unit]
+Description=The First Commit, penjaga dunia natural
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=firstcommit
+Group=firstcommit
+WorkingDirectory=/var/lib/first-commit
+Environment=FIRST_COMMIT_ENV_FILE=/etc/first-commit/env
+Environment=PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/first-commit/.venv/bin/first-commit keep --mode live --name dunia
+Restart=always
+RestartSec=60
+TimeoutStopSec=300
+UMask=0077
+MemoryMax=4G
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/first-commit
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
