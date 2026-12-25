@@ -30,6 +30,11 @@ class Mind:
         self._charged: dict[str, tuple[str, str, int]] = {}
         self._read_to = 0
 
+    def savings(self, day: int) -> dict[str, Any] | None:
+        if recorded := getattr(self.provider, "recorded_savings", None):
+            return recorded(day)
+        return self.provider.savings()
+
     def new_cycle(self, day: int, known: str | None, shares: dict[str, int]) -> dict[str, Any] | None:
         if recorded := getattr(self.provider, "new_cycle", None):
             return recorded(day)

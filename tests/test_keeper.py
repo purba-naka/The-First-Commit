@@ -10,11 +10,13 @@ from first_commit.aether import Ledger
 from first_commit.cli import main
 from first_commit.keeper import STATUS, AlreadyKept, Keeper, only_keeper, read_status
 from first_commit.live import LiveAccess
+from first_commit.observer import natural_report, render_day
 from first_commit.providers.cosmosin import request_key
 from first_commit.replay import replay
-from first_commit.runs import open_store
+from first_commit.runs import create_natural_run, open_store, reopen
 from first_commit.scenario import load_natural_fixture
 from first_commit.settings import Settings
+from first_commit.worlds.natural_types import NaturalConfig
 from helpers import FakeClock
 from natural_helpers import happened, make_natural, natural_manifest
 
@@ -79,7 +81,14 @@ def test_one_day_per_interval_without_catching_up_after_a_pause(server):
     assert status["day"] == 3 and "hari 3" in status["note"]
 
 
+def old_world(server, energy=500_000):
+    config = NaturalConfig(mode="live", days=100, energy_ae=energy, refill="siklus")
+    _, engine = create_natural_run(server.runs, config, server.clock, access=server.access(), run_id="dunia")
+    engine.close()
+
+
 def test_energy_starts_over_every_cycle_and_nothing_piles_up(server):
+    old_world(server)
     keeper = server.keeper(minutes=1)
     keeper.run(turns=1)
     server.clock.elapsed += 3600
@@ -103,11 +112,92 @@ def test_energy_starts_over_every_cycle_and_nothing_piles_up(server):
     assert any("jatah siklus baru" in line for line in server.said)
 
 
+def test_new_world_releases_only_on_real_days_and_replays_without_ledger(server):
+    for delta in (0, 3600, DAY - 3600, 30 * DAY):
+        server.clock.elapsed += delta
+        server.keeper(minutes=1).run(turns=1)
+    assert [s["energy_left"] for s in shown(server)] == [1666, 1565, 3333 - 202, 49_697 + 303 // 30]
+    system = server.fake.posts[0][1]["messages"][0]["content"]
+    assert all(word in system for word in ("24 jam", "30 hari", "tidur", "otomatis", "tabungan"))
+    store = server.store()
+    assert store.manifest().prompt_version == "alam-id-5"
+    releases = [e.payload for e in store.events() if e.kind == "energy_released"]
+    assert [p["period"] for p in releases] == [1, 2, 1]
+    assert releases[-1]["saved"]["a01"] == 49_697
+    row = next(r for r in natural_report(store)["rows"] if r["day"] == 4 and r["agent_id"] == "a01")
+    assert (row["energy_seen_ae"], row["energy_end_ae"]) == (49_707, 49_606)
+    assert "akhir hari 49606 Æ" in render_day(store.manifest(), store.events(), "a01", 4)
+    ledger = server.ledger()
+    assert ledger.audit() == []
+    assert ledger.available("agent", f"{natural_world(server)}/a01") == 49_697 + 10 - 101
+    ledger.close()
+    server.book.rename(server.book.with_suffix(".offline"))
+    for start in range(4):
+        replay(store, from_day=start)
+    store.close()
+    assert len(server.fake.posts) == 40
+
+
+def test_old_observations_cannot_spend_a_new_cycle(server):
+    server.keeper(minutes=1).run(turns=1)
+    server.clock.elapsed += 61
+    engine = reopen(server.runs / "dunia", server.clock, server.access())
+    while engine.state.queue[0].phase_name != "decide":
+        engine.next_event()
+    engine.close()
+    server.clock.elapsed += 31 * DAY
+    server.keeper(minutes=1).run(turns=1)
+    assert server.days() == 2 and len(server.fake.posts) == 10
+    server.clock.elapsed += 61
+    server.keeper(minutes=1).run(turns=1)
+    assert shown(server)[-1]["energy_left"] == 49_899 + 101 // 30
+    store = server.store()
+    replay(store)
+    store.close()
+
+
+def test_crash_before_journal_commit_then_rollover_charges_only_old_requests(server, monkeypatch):
+    keeper = server.keeper(minutes=1)
+    engine = keeper._open()
+    resolve = engine.store.journal_resolve
+
+    def crash(decision_id, result):
+        if len(server.fake.posts) == 4:
+            raise KeyboardInterrupt
+        resolve(decision_id, result)
+
+    monkeypatch.setattr(engine.store, "journal_resolve", crash)
+    with pytest.raises(KeyboardInterrupt):
+        engine.step_day()
+    engine.close()
+    server.clock.elapsed += 31 * DAY
+    keeper.run(turns=1)
+    assert server.days() == 1 and len(server.fake.posts) == 4
+    server.clock.elapsed += 61
+    keeper.run(turns=1)
+    assert len(server.fake.posts) == 14
+    ledger = server.ledger()
+    snapshot = ledger.savings(natural_world(server))
+    assert snapshot["share_ae"] == 40
+    assert sorted(snapshot["saved"].values()) == [49_899] * 4 + [50_000] * 6
+    assert [r["final_ae"] for r in ledger.statement()["cycles"]] == [404, 1010]
+    assert ledger.audit() == []
+    store = server.store()
+    for agent, amount in snapshot["energy"].items():
+        assert store.checkpoint().beings[agent].energy_ae == amount
+    replay(store)
+    ledger.close()
+    store.close()
+
+
 def natural_world(server):
     return json.loads((server.runs / "dunia" / "manifest.json").read_text(encoding="utf-8"))["world_id"]
 
 
-def test_a_late_bill_from_the_old_cycle_does_not_touch_the_new_share(server):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_a_late_bill_is_counted_before_opening_the_next_cycle(server, legacy):
+    if legacy:
+        old_world(server)
     lost = {"a01": True}
 
     def answer(body):
@@ -125,7 +215,7 @@ def test_a_late_bill_from_the_old_cycle_does_not_touch_the_new_share(server):
         "tokens_completion": 120, "total_cost": 0.000101,
     }
     server.keeper(minutes=1).run(turns=1)
-    assert shown(server)[-1]["energy_left"] == 50_000
+    assert shown(server)[-1]["energy_left"] == (50_000 if legacy else 49_899 + 101 // 30)
     ledger = server.ledger()
     assert ledger.pending() == [] and ledger.statement()["cycles"][0]["final_ae"] == 10 * 101
     ledger.close()
@@ -153,7 +243,7 @@ def test_a_late_bill_is_settled_by_itself_before_the_next_day(server):
     }
     server.clock.elapsed += 3601
     server.keeper().run(turns=1)
-    assert shown(server)[-1]["energy_left"] == 50_000 - 101
+    assert shown(server)[-1]["energy_left"] == 50_000 // 30 - 101
 
 
 @pytest.mark.parametrize(
@@ -198,6 +288,7 @@ def test_the_kill_switch_a_pause_and_a_thin_day_hold_the_world(server):
 
 def test_the_daily_allowance_is_never_seen_as_a_choice(server):
     keeper = server.keeper(minutes=1, cycle_cap_usd=Decimal("0.3"), run_cap_usd=Decimal("0.15"))
+    old_world(server, energy=150_000)
     for _ in range(12):
         server.clock.elapsed += 61
         keeper.run(turns=1)
@@ -296,7 +387,7 @@ def test_cli_keeps_shows_and_guards_a_world(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(Keeper, "run", lambda self, turns=None: original(self, 1))
     assert main(["keep", "--minutes-per-day", "1"]) == 0
-    assert "hari 1 · permintaan 10" in capsys.readouterr().out
+    assert "hari 1 · permintaan 10 · sah 10" in capsys.readouterr().out
     assert main(["keep", "--status"]) == 0
     assert "dunia · hari 1" in capsys.readouterr().out
     assert main(["step-day", "--run", "dunia"]) == 1

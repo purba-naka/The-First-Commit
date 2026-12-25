@@ -7,13 +7,15 @@ from ..rng import SplitMix64
 from .natural_types import ACTION_KINDS, CARRY_LIMIT, NaturalObservation
 
 NATURAL_PROMPT = "alam-id-4"
+SAVINGS_PROMPT = "alam-id-5"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
     "alam-id-3": "natural-2",
     "alam-id-4": "natural-3",
+    SAVINGS_PROMPT: "natural-4",
 }
-NATURAL_PROMPTS = tuple(RULES_OF_PROMPT)
+NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v != SAVINGS_PROMPT)
 NATURAL_MAX_OUTPUT = 700
 
 _BASE = """\
@@ -23,7 +25,7 @@ Keadaan dunia:
 - Ada lima lokasi yang tersambung melingkar. Tiap lokasi menyimpan water dan fiber, dan pulih sebagian setiap pagi.
 - Satu keputusan per hari. Semua tindakan hari ini dijalankan dengan urutan undian, jadi tindakan bisa gagal bila keadaan berubah.
 - Kamu dapat membawa paling banyak {carry} unit gabungan.
-- Keputusan baru mengakhiri rencanamu yang masih berjalan.
+- Keputusan baru mengakhiri rencanamu yang masih berjalan.{energy}
 
 Tindakan:
 {actions}
@@ -83,6 +85,15 @@ _FULL = {
 }
 _TEXTS = {"alam-id-1": _ACTIONS, "alam-id-2": _ACTIONS | _CLEARER, "alam-id-3": _ACTIONS | _CLEARER | _FULL}
 _TEXTS["alam-id-4"] = _TEXTS["alam-id-3"]
+_TEXTS[SAVINGS_PROMPT] = _TEXTS["alam-id-4"]
+_LIMITS["natural-4"] = _LIMITS["natural-3"]
+_ENERGY = (
+    "- energy_left adalah energi saat pengamatan. Setiap keputusan baru memakai energi, termasuk keputusan untuk tidur. "
+    "Selama tidur dan saat langkah rencana berjalan otomatis tidak ada biaya keputusan baru.\n"
+    "- Satu siklus berlangsung 30 hari nyata. Saat berganti siklus, sisa energi menjadi tabungan masing-masing, "
+    "maksimal sepersepuluh batas energi dunia per individu. Setelah tabungan disisihkan, sisa anggaran dibagi rata "
+    "dan diberikan bertahap setiap 24 jam nyata sejak awal siklus. Batas bersama tetap berlaku."
+)
 
 
 def option_list(order: str, seed: int, obs: NaturalObservation) -> list[str]:
@@ -131,11 +142,15 @@ def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
 def build_natural_messages(
     obs: NaturalObservation, option_order: str = "baku", version: str = NATURAL_PROMPT, seed: int = 0
 ) -> list[dict[str, str]]:
-    if version not in NATURAL_PROMPTS:
+    if version not in RULES_OF_PROMPT:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs))
+    system = _BASE.format(
+        carry=CARRY_LIMIT, actions=actions, limits=_LIMITS[RULES_OF_PROMPT[version]],
+        energy=f"\n{_ENERGY}" if version == SAVINGS_PROMPT else "",
+    )
     return [
-        {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, limits=_LIMITS[RULES_OF_PROMPT[version]])},
+        {"role": "system", "content": system},
         {"role": "user", "content": json.dumps(_visible(obs, version), ensure_ascii=False, separators=(",", ":"))},
     ]
 

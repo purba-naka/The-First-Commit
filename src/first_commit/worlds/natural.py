@@ -22,7 +22,7 @@ from ..psyche import (
 )
 from ..reducer import EventGap, ReducerError
 from ..rng import SplitMix64
-from .natural_prompt import RULES_OF_PROMPT
+from .natural_prompt import RULES_OF_PROMPT, SAVINGS_PROMPT
 from .natural_types import (
     ACTION,
     BEINGS,
@@ -98,13 +98,15 @@ def initial_state(manifest: NaturalManifest) -> NaturalState:
         world_id=manifest.world_id,
         horizon=config.days,
         queue=day_schedule(1),
+        savings_cap_ae=config.energy_ae if config.refill == "tabungan" else None,
         places={
             place_id: Place(place_id=place_id, capacity=room, stock=dict(room))
             for place_id, room in zip(PLACES, capacity)
         },
         beings={
             agent_id: Being(
-                agent_id=agent_id, place_id=homes[agent_id], carrying={"water": 1, "fiber": 1}, energy_ae=quota(config)
+                agent_id=agent_id, place_id=homes[agent_id], carrying={"water": 1, "fiber": 1},
+                energy_ae=0 if config.refill == "tabungan" else quota(config),
             )
             for agent_id in BEINGS
         },
@@ -120,6 +122,8 @@ def build_natural_manifest(
 ) -> NaturalManifest:
     if (config.mode == "fixture") != (fixture is not None):
         raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
+    if (config.refill == "tabungan") != (provider["prompt_version"] == SAVINGS_PROMPT):
+        raise ValueError("aturan tabungan dan prompt tidak sesuai")
     rules = RULES_OF_PROMPT[provider["prompt_version"]]
     order = config.option_order or ("baku" if rules == "natural-1" else "undi")
     config = config.model_copy(update={"option_order": order})
@@ -252,6 +256,7 @@ def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
         messages=messages,
         carrying=dict(being.carrying),
         energy_ae=being.energy_ae,
+        billing_cycle=state.cycle_id if state.energy_period else None,
         goals=goals,
         notes=notes,
         facts=facts,
@@ -271,15 +276,24 @@ def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
 
 def _observe(ctx: DayContext) -> None:
     config = ctx.manifest.config
-    if config.refill:
-        shares = dict.fromkeys(ctx.state.beings, quota(config))
-        if cycle := ctx.mind.new_cycle(ctx.day, ctx.state.cycle_id, shares):
-            ctx.emit("energy_refilled", cycle)
-    for bill in ctx.mind.late_bills(ctx.day):
-        ctx.emit("energy_corrected", bill)
+    if config.refill == "tabungan":
+        release = ctx.mind.savings(ctx.day)
+        if release and (
+            release["cycle_id"] != ctx.state.cycle_id or release["period"] != ctx.state.energy_period
+            or release["energy"] != {a: b.energy_ae for a, b in ctx.state.beings.items()}
+        ):
+            ctx.emit("energy_released", release)
+    else:
+        if config.refill:
+            shares = dict.fromkeys(ctx.state.beings, quota(config))
+            if cycle := ctx.mind.new_cycle(ctx.day, ctx.state.cycle_id, shares):
+                ctx.emit("energy_refilled", cycle)
+        for bill in ctx.mind.late_bills(ctx.day):
+            ctx.emit("energy_corrected", bill)
     frozen = [observe(ctx.state, a, ctx.day) for a, b in ctx.state.beings.items() if b.resting_until is None]
     for obs in frozen:
-        ctx.emit("observation_frozen", obs.model_dump(mode="json"))
+        excluded = {"billing_cycle"} if obs.billing_cycle is None else set()
+        ctx.emit("observation_frozen", obs.model_dump(mode="json", exclude=excluded))
 
 
 def _view(obs: NaturalObservation) -> LocalView:
@@ -558,6 +572,8 @@ def _close(ctx: DayContext) -> None:
                 "action_source": source,
                 "day_status": status,
                 "wake_day": being.resting_until,
+                **({"energy_end_ae": being.energy_ae, "cycle_id": state.cycle_id, "period": state.energy_period}
+                   if ctx.manifest.config.refill == "tabungan" else {}),
             },
             cause_id=act.event_id if act else chosen.event_id if chosen else None,
         )
@@ -669,6 +685,24 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 def _attempt_recorded(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     being = s.beings[p["owner_id"]]
     being.energy_ae = max(0, being.energy_ae - (p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"]))
+
+
+def _energy_released(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    period, share = p["period"], p["share_ae"]
+    if not 1 <= period <= 30 or share < 0 or (s.cycle_id == p["cycle_id"] and period < s.energy_period):
+        raise ValueError("periode energi tidak sah")
+    if set(p["energy"]) != set(s.beings) or set(p["saved"]) != set(s.beings):
+        raise ValueError("pemilik tabungan tidak lengkap")
+    cap = s.savings_cap_ae
+    if cap is None or max(p["saved"].values()) > cap // len(s.beings):
+        raise ValueError("tabungan di luar batas individu")
+    if share != (cap - sum(p["saved"].values())) // len(s.beings):
+        raise ValueError("jatah tidak sesuai batas dunia")
+    for agent, balance in p["energy"].items():
+        if p["saved"][agent] < 0 or not 0 <= balance <= p["saved"][agent] + share * period // 30:
+            raise ValueError(f"saldo {agent} di luar jatah")
+        s.beings[agent].energy_ae = balance
+    s.cycle_id, s.energy_period = p["cycle_id"], period
 
 
 def _energy_refilled(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -783,6 +817,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "attempt_recorded": _attempt_recorded,
     "energy_corrected": _energy_corrected,
     "energy_refilled": _energy_refilled,
+    "energy_released": _energy_released,
     "plan_closed": _plan_closed,
     "goal_changed": _goal_changed,
     "note_changed": _note_changed,
@@ -824,14 +859,23 @@ def reduce(state: NaturalState, events: list[Event]) -> NaturalState:
 
 def natural_ledger(path: Any, manifest: NaturalManifest, clock: Any) -> Ledger:
     ledger, energy = Ledger(path, "fixture", clock), manifest.config.energy_ae
-    ledger.open_cycle(FIXTURE_CYCLE, clock.utcnow(), 36_500, FIXTURE_CAP_AE)
+    saving = manifest.config.refill == "tabungan"
+    active = ledger.current_cycle()
+    cycle = FIXTURE_CYCLE
+    if saving:
+        cycle = active["cycle_id"] if active else f"{clock.utcnow():%Y-%m-%d}"
+    ledger.open_cycle(cycle, clock.utcnow(), 30 if saving else 36_500, FIXTURE_CAP_AE)
     for pool, percent in (("life", 60), ("research", 25), ("reserve", 15)):
-        ledger.allocate(FIXTURE_CYCLE, "pool", pool, FIXTURE_CAP_AE * percent // 100)
-    ledger.allocate(FIXTURE_CYCLE, "world", manifest.world_id, energy)
-    ledger.allocate(FIXTURE_CYCLE, "run", manifest.run_id, energy, parent=manifest.world_id)
-    for agent_id in BEINGS:
-        owner = f"{manifest.world_id}/{agent_id}"
-        ledger.allocate(FIXTURE_CYCLE, "agent", owner, quota(manifest.config), parent=manifest.world_id)
+        ledger.allocate(cycle, "pool", pool, FIXTURE_CAP_AE * percent // 100)
+    ledger.allocate(cycle, "world", manifest.world_id, energy)
+    ledger.allocate(cycle, "run", manifest.run_id, energy, parent=manifest.world_id)
+    if saving:
+        ledger.recover(manifest.run_id)
+        ledger.allocate_savings(cycle, manifest.world_id, BEINGS, energy)
+    else:
+        for agent_id in BEINGS:
+            owner = f"{manifest.world_id}/{agent_id}"
+            ledger.allocate(cycle, "agent", owner, quota(manifest.config), parent=manifest.world_id)
     return ledger
 
 

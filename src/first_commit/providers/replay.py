@@ -31,12 +31,15 @@ class JournalProvider:
 
     def _recorded(self, kind: str, day: int) -> list[dict[str, Any]]:
         if self._facts is None:
-            kinds = ("energy_corrected", "energy_refilled")
+            kinds = ("energy_corrected", "energy_refilled", "energy_released")
             self._facts = [e for e in self._recording.events() if e.kind in kinds]
         return [e.payload for e in self._facts if (e.kind, e.day) == (kind, day)]
 
     def late_bills(self, day: int) -> list[dict[str, Any]]:
         return self._recorded("energy_corrected", day)
+
+    def recorded_savings(self, day: int) -> dict[str, Any] | None:
+        return next(iter(self._recorded("energy_released", day)), None)
 
     def new_cycle(self, day: int) -> dict[str, Any] | None:
         return next(iter(self._recorded("energy_refilled", day)), None)

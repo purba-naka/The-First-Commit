@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
 from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source, Usage
@@ -68,6 +69,9 @@ class Gateway:
     def _result(self, decision_id: str, outcome: str, **extra) -> ProviderResult:
         return ProviderResult(source=self.source, outcome=outcome, attempt=self._attempt(decision_id), **extra)
 
+    def savings(self) -> dict[str, Any]:
+        return self.ledger.savings(self.world_id)
+
     def cycle(self) -> str | None:
         now = self.ledger.current_cycle()
         return now["cycle_id"] if now else None
@@ -114,6 +118,7 @@ class Gateway:
             world_id=self.world_id,
             run_id=self.run_id,
             owner_id=f"{self.world_id}/{self.owner or obs.agent_id}",
+            billing_cycle=getattr(obs, "billing_cycle", None),
         )
         try:
             self.ledger.reserve(key, self.transport.price, self.transport.limits(obs))

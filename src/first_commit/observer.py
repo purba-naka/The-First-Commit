@@ -126,6 +126,7 @@ def _row(
         "cause_id": e.cause_id,
         **p,
         "day": e.day,
+        **({"energy_seen_ae": obs and obs["energy_ae"]} if "energy_end_ae" in p else {}),
         "agent_triggers": turn["agent_triggers"],
         "protocol_triggers": turn["protocol_triggers"],
         "waiting_since": turn["waiting_since"],
@@ -353,6 +354,12 @@ def render_day(
         lines.append(f"            ID {', '.join(seen['available']) or 'tidak ada'}")
     else:
         lines.append(f"tersedia    tidak mengamati, bangun hari {row['wake_day']}")
+    if "energy_end_ae" in row:
+        seen_energy = f"{row['energy_seen_ae']} Æ" if obs else "tidak mengamati"
+        lines.append(
+            f"energi      siklus {row['cycle_id']} · periode {row['period']}/30 · "
+            f"saat pengamatan {seen_energy} · akhir hari {row['energy_end_ae']} Æ"
+        )
     if row["eligible"]:
         why = [f"pilihan sendiri {', '.join(row['agent_triggers'])}"] if row["agent_triggers"] else []
         why += [f"kalender {', '.join(row['protocol_triggers'])}"] if row["protocol_triggers"] else []

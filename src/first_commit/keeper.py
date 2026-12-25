@@ -83,7 +83,7 @@ class Keeper:
         clock: Clock,
         open_access: Callable[[], LiveAccess] | None = None,
         fixture: NaturalFixture | None = None,
-        energy_ae: int = 100_000,
+        energy_ae: int = 6_000_000,
         log: Callable[[str], None] = print,
     ):
         self.runs_dir, self.path, self.name = runs_dir, runs_dir / name, name
@@ -172,7 +172,7 @@ class Keeper:
             return reopen(self.path, self.clock, access, observer)
         energy = int(access.settings.run_cap_usd * 1_000_000) if access else self.energy_ae
         config = NaturalConfig(
-            seed=self.seed, days=FOREVER_DAYS, mode="live" if access else "fixture", energy_ae=energy, refill="siklus"
+            seed=self.seed, days=FOREVER_DAYS, mode="live" if access else "fixture", energy_ae=energy, refill="tabungan"
         )
         _, engine = create_natural_run(self.runs_dir, config, self.clock, self.fixture, access, self.name, observer)
         self.log(f"dunia baru {engine.manifest.world_id}, seed {self.seed}")
@@ -193,6 +193,8 @@ class Keeper:
             engine.close()
         made = [e.payload for e in events if e.kind == "decision_made"]
         refilled = " · jatah siklus baru" if any(e.kind == "energy_refilled" for e in events) else ""
+        if release := next((e.payload for e in events if e.kind == "energy_released"), None):
+            refilled = f" · jatah periode {release['period']}/30"
         denied = sum(p["outcome"] == "budget_denied" for p in made)
         self._write({"day": day, "last_at": now.isoformat(), "next_at": (now + self.interval).isoformat()})
         return Turn(

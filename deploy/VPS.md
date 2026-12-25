@@ -66,14 +66,26 @@ Layanan boleh dimatikan kapan saja. Hari yang terpotong dilanjutkan, tanpa permi
 
 ## Yang dilakukan penjaga sendiri
 
-- Menunggu, bukan memotong kesempatan individu, bila jatah harian kurang, provider tidak bisa dihubungi, harga berubah, atau ada anomali biaya.
+- Menunggu bila dana harian bersama kurang, provider tidak bisa dihubungi saat pemeriksaan, harga berubah, atau ada anomali biaya. Bila saldo satu individu tidak cukup untuk reservasi, hanya keputusannya yang tertunda.
 - Mencari status biaya yang tertahan sebelum setiap hari baru. Pencarian ini gratis.
-- Membuka siklus biaya baru setiap 30 hari dengan batas yang sama dari pengaturan, lalu mengisi ulang energi semua individu sama rata. Sisa siklus lama hangus.
+- Membuka siklus biaya setiap 30 hari nyata. Penjaga menunggu kepastian tagihan siklus lama sebelum menetapkan tabungan.
 - Menyimpan backup setiap malam di `/var/backups/first-commit`, tujuh yang terbaru.
 
 **Siklus baru terbuka otomatis.** Selama layanan hidup dan live menyala, biaya berlanjut setiap bulan sampai batas yang kamu isi. Matikan layanan bila tidak ingin lanjut.
 
 Backup tidak dienkripsi dan masih berada di VPS yang sama. Salin sesekali ke tempat lain.
+
+## Tabungan energi
+
+Dunia baru yang dibuat dengan `keep` memakai `natural-4`, `alam-id-5` dan `refill=tabungan`. Dunia lama dengan `refill=siklus` tetap menerima jatah penuh di awal siklus tanpa membawa sisa.
+
+1. Saat berganti siklus, tiap individu membawa saldo sendiri, paling banyak sepersepuluh batas dunia. Kelebihan di atas batas tabungan tidak dibawa.
+2. Penjaga mengurangi batas dunia dengan total tabungan, lalu membagi sisanya rata ke sepuluh individu. Sisa pembagian di bawah 10 Æ tidak dialokasikan. Jika semua tabungan penuh, tidak ada jatah baru.
+3. Bagian pertama tersedia di awal siklus. Setiap 24 jam nyata, bagian berikutnya tersedia. Pada periode ke-`n`, total jatah baru yang sudah tersedia adalah `jatah per individu × n ÷ 30`, dibulatkan ke bawah. Seluruh jatah tersedia pada periode ke-30.
+
+Contoh: dari batas dunia 100.000 Æ dan total tabungan 20.000 Æ, setiap individu mendapat jatah baru 8.000 Æ selama satu siklus. Pada periode pertama, individu yang membawa 3.000 Æ memiliki 3.266 Æ sebelum biaya. Yang tidak membawa tabungan memiliki 266 Æ.
+
+Saldo tidak menambah kesempatan mengambil keputusan. Batas harian bersama, batas dunia dan batas siklus tetap berlaku. Keputusan baru memakai energi. Saat tidur atau menjalankan langkah otomatis, individu tidak membeli keputusan baru.
 
 ## Memperbarui
 
@@ -81,7 +93,7 @@ Backup tidak dienkripsi dan masih berada di VPS yang sama. Salin sesekali ke tem
 cd /opt/first-commit && sudo git pull && sudo bash deploy/install.sh
 ```
 
-Versi baru yang mengubah prompt, adapter atau tarif model tidak akan melanjutkan dunia lama secara live. Penjaga menunggu dan menyebut alasannya. Rekamannya tetap bisa dibaca.
+Penjaga tetap memakai versi prompt yang tercatat saat dunia dibuat. Jika versi itu tidak tersedia lagi, atau adapter atau tarif model tidak cocok, penjaga menunggu dan menyebut alasannya. Perbarui juga layanan gateway terpisah bila kamu memakainya. Tabungan membutuhkan protokol 5.
 
 ## Memulihkan
 
