@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from .aether import cost_alarms
+from .agents import split_triggers
 from .costs import at_decision, billing_view, current
 from .models import CLOSED_IN_PARENT, ITEMS, Event, Household, RunManifest, WorldState
 
@@ -91,6 +92,14 @@ def _ledger(manifest: RunManifest, events: list[Event], opening: WorldState | No
                 }
             )
     return rows
+
+
+def _trigger_sources(observed: list[Event]) -> dict[str, dict[str, int]]:
+    counts: dict[str, Counter] = {"agent_triggers": Counter(), "protocol_triggers": Counter()}
+    for e in observed:
+        for source, names in split_triggers(e.payload["plan"], e.payload["triggers"]).items():
+            counts[source].update(names)
+    return {source: dict(sorted(found.items())) for source, found in counts.items()}
 
 
 def build_report(
@@ -190,6 +199,7 @@ def build_report(
             "fallback_decisions": sum(d["applied_action"] == "fallback" for d in decisions),
             "continued_after_failure": sum(d["applied_action"] == "continue_plan" for d in decisions),
             "plans_reused": len(by_kind["plan_reused"]),
+            "triggers": _trigger_sources(by_kind["observation_frozen"]),
             "delayed_decisions": sum(d["outcome"] == "budget_denied" for d in decisions),
             "attempts_sent": len(sent),
             "attempts_blocked": blocked,
@@ -365,6 +375,9 @@ def render_case(
             f"keputusan   {made['decision_id']} · sumber {made['source']} · hasil {made['outcome']}{detail} · "
             f"tindakan {made['applied_action']} · pemicu {', '.join(made['triggers'])} · {made['cost_ae']} Æ"
         )
+        woken = split_triggers(obs["plan"], obs["triggers"])
+        named = [f"{who} {', '.join(woken[key])}" for who, key in (("pilihan warga", "agent_triggers"), ("aturan kota", "protocol_triggers")) if woken[key]]
+        lines.append(f"dibangunkan {' · '.join(named)}")
         if made["model_version"]:
             lines.append(f"model       {made['model_version']}")
         if context := made.get("context"):

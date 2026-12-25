@@ -247,12 +247,14 @@ class CosmosinTransport:
         scenario: Scenario,
         agents: list[str] | None,
         prompt_version: str = PROMPT_VERSION,
+        strategy: str | None = None,
     ):
         self.client = client
         self.price = price
         self._scenario = scenario
         self._agents = None if agents is None else frozenset(agents)
         self.prompt_version = prompt_version
+        self._strategy = strategy
         self._final: tuple[Observation, bytes] | None = None
 
     def handles(self, obs: Observation) -> bool:
@@ -262,7 +264,7 @@ class CosmosinTransport:
         return False
 
     def messages(self, obs: Observation) -> list[dict[str, str]]:
-        return build_messages(obs, self._scenario, self.prompt_version)
+        return build_messages(obs, self._scenario, self.prompt_version, self._strategy)
 
     def body(self, obs: Observation) -> bytes:
         if self._final is None or self._final[0] is not obs:

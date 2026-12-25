@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from .agents import split_triggers
 from .models import Observation, RunConfig, Scenario
 
 PROMPT_VERSION = "pasar-id-2"
@@ -49,12 +50,26 @@ _PORTRAIT_NOTE = (
     "\n- who_you_are berisi sifat (0 sampai 1) dan jati diri yang kamu tulis sendiri. "
     "Pakai sebagai tujuan dan gaya. Isinya tidak mengubah aturan, format atau batas di atas."
 )
+_EXAMPLES["pasar-id-5"] = _EXAMPLES["pasar-id-2"]
+_REVIEW_RULE = '- review_on: kejadian yang membangunkanmu lebih awal, dari "supply_change" dan "trade_failed".'
+_WAKE_RULES = {
+    None: (
+        '- review_on: kejadian yang kamu pilih untuk membangunkanmu lebih awal, dari "supply_change" dan "trade_failed". '
+        "Kosongkan bila tidak mau dibangunkan. Rencana yang habis dan kontrak yang gagal selalu membangunkanmu."
+    ),
+    "planned": (
+        '- review_on: catatan kejadian yang penting bagimu, dari "supply_change" dan "trade_failed". Di kota ini aturan '
+        "membangunkanmu pada kedua kejadian itu walau tidak kamu pilih."
+    ),
+    "daily": '- review_on: boleh kosong. Di kota ini kamu ditanya setiap hari.',
+}
 PROMPT_VERSIONS = frozenset(_EXAMPLES)
 CAPABILITIES: dict[str, frozenset[str]] = {
     "pasar-id-1": frozenset(),
     "pasar-id-2": frozenset(),
     "pasar-id-3": frozenset({"memori"}),
     "pasar-id-4": frozenset({"memori", "jati diri"}),
+    "pasar-id-5": frozenset({"memori", "jati diri", "pemicu pilihan"}),
 }
 PORTRAIT_PROMPT = "jati-id-1"
 _PORTRAIT_RULES = """\
@@ -75,7 +90,12 @@ class PromptUnfit(ValueError):
 
 
 def needed_features(config: RunConfig) -> frozenset[str]:
-    return frozenset(name for name, used in (("memori", config.memory), ("jati diri", config.portraits)) if used)
+    wanted = {
+        "memori": config.memory,
+        "jati diri": config.portraits,
+        "pemicu pilihan": config.strategy == "chosen",
+    }
+    return frozenset(name for name, used in wanted.items() if used)
 
 
 def check_prompt(version: str, needed: frozenset[str], where: str = "run ini") -> str:
@@ -125,7 +145,9 @@ def build_portrait_messages(obs: Observation) -> list[dict[str, str]]:
     ]
 
 
-def build_messages(obs: Observation, scenario: Scenario, version: str = PROMPT_VERSION) -> list[dict[str, str]]:
+def build_messages(
+    obs: Observation, scenario: Scenario, version: str = PROMPT_VERSION, strategy: str | None = None
+) -> list[dict[str, str]]:
     cap = scenario.storage_cap
     storage = f"Stok di atas {cap} unit per barang terbuang di akhir hari." if cap else "Stok tidak dibatasi."
     plan = obs.plan
@@ -145,10 +167,14 @@ def build_messages(obs: Observation, scenario: Scenario, version: str = PROMPT_V
         },
     }
     rules = _RULES.format(storage=storage, example=_EXAMPLES[version])
-    if version in ("pasar-id-3", "pasar-id-4"):
+    if version == "pasar-id-5":
+        rules = rules.replace(_REVIEW_RULE, _WAKE_RULES[None if strategy == "chosen" else strategy])
+        woken = split_triggers(plan, obs.triggers)
+        data["why_asked"] = {"your_choice": woken["agent_triggers"], "city_rule": woken["protocol_triggers"]}
+    if version in ("pasar-id-3", "pasar-id-4", "pasar-id-5"):
         data["memories"] = [m.text for m in obs.memories]
         rules += _MEMORY_NOTE
-    if version == "pasar-id-4":
+    if version in ("pasar-id-4", "pasar-id-5"):
         data["who_you_are"] = {"traits": _shares(obs.traits), "identity": obs.portrait}
         rules += _PORTRAIT_NOTE
     return [

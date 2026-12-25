@@ -15,6 +15,10 @@ from .store import RunStore
 DB_NAME = "world.sqlite"
 
 
+def new_run_id(clock: Clock, scenario: Scenario, seed: int) -> str:
+    return f"{clock.utcnow():%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{seed}"
+
+
 def create_run(
     runs_dir: Path,
     scenario: Scenario,
@@ -26,7 +30,7 @@ def create_run(
 ) -> tuple[Path, Engine]:
     now = clock.utcnow()
     resumable = run_id is not None
-    run_id = run_id or f"{now:%Y%m%dT%H%M%S%f}Z-{scenario.scenario_id}-s{config.seed}"
+    run_id = run_id or new_run_id(clock, scenario, config.seed)
     path = runs_dir / run_id
     manifest = build_manifest(scenario, config, now.isoformat(), run_id, fixtures)
     live = config.mode == "live"

@@ -536,6 +536,12 @@ class Ledger:
                 raise LedgerError("masih ada anomali yang belum diselesaikan")
             self._db.execute("DELETE FROM control WHERE key = 'stop_paid'")
 
+    def revoke(self, right: str, reason: str) -> None:
+        self._db.execute("INSERT OR IGNORE INTO control VALUES (?, ?)", (f"dicabut:{right}", reason))
+
+    def revoked(self, right: str) -> str | None:
+        return self._control(f"dicabut:{right}")
+
     def pending(self) -> list[str]:
         rows = self._db.execute("SELECT attempt_id FROM reservations WHERE status IN ('reserved', 'sent', 'unknown')")
         return [row["attempt_id"] for row in rows]

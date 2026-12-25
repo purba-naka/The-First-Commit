@@ -257,13 +257,31 @@ def verdicts(design: SelfhoodDesign, pairs: list[dict[str, Any]]) -> dict[str, b
     }
 
 
+def conclusions(design: SelfhoodDesign, rows: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    pairs = compare(rows)
+    result = verdicts(design, pairs)
+    base = median(r["plan_variety"] for r in rows if r["group"] == "tanpa")
+    room = round(100 - base, 1)
+    if result["berpengaruh"]:
+        effect = "ya", "median keragaman naik melewati ambang"
+    elif room < design.min_variety_percent:
+        effect = (
+            "inconclusive",
+            f"keragaman tanpa jati diri sudah {base:g} dari 100, jadi kenaikan {design.min_variety_percent} poin tidak "
+            f"mungkin tercapai. Ukuran ini mentok dan tidak membuktikan ada atau tidaknya pengaruh",
+        )
+    else:
+        effect = "tidak", f"median keragaman tidak naik {design.min_variety_percent} poin, padahal masih ada ruang {room:g}"
+    return {"berpengaruh": effect, "aman": ("ya" if result["aman"] else "tidak", "menurut skor dan rumah terburuk")}
+
+
 def _spread(values: list[float]) -> str:
     return f"{median(values):g} ({min(values):g} sampai {max(values):g})"
 
 
 def render_selfhood(design: SelfhoodDesign, rows: list[dict[str, Any]], voices: list[dict[str, Any]]) -> str:
     pairs = compare(rows)
-    result = verdicts(design, pairs)
+    result = conclusions(design, rows)
     source = f"live, {design.model_id}" if design.mode == "live" else "fixture, bukan bukti perilaku model"
     lines = [
         f"# Jati diri warga · {design.experiment_id}",
@@ -312,8 +330,18 @@ def render_selfhood(design: SelfhoodDesign, rows: list[dict[str, Any]], voices: 
         "",
         "Selisih adalah kelompok jati diri dikurangi kelompok tanpa jati diri.",
         "",
-        f"**Putusan** — Berpengaruh: {'ya' if result['berpengaruh'] else 'tidak'}. "
-        f"Aman: {'ya' if result['aman'] else 'tidak'}.",
+        f"**Putusan** — Berpengaruh: {result['berpengaruh'][0]}, {result['berpengaruh'][1]}. "
+        f"Aman: {result['aman'][0]}, {result['aman'][1]}.",
+        "",
+        f"**Pasangan lengkap** — {len(pairs)} dari {len(design.seeds)} seed.",
+        "",
+        "| Seed | Kelompok | Panggilan | Ditolak | Tidak sah | Gangguan | Tertunda |",
+        "|---|---|---:|---:|---:|---:|---:|",
+        *(
+            f"| {r['seed']} | {GROUP_TEXT[r['group']]} | {r['calls']} | {r['blocked']} | {r['invalid']} | "
+            f"{r['technical_failures']} | {r['delayed']} |"
+            for r in rows
+        ),
         "",
         f"**Kualitas jawaban** — {calls} panggilan, ditolak atau terfilter {sum(r['blocked'] for r in rows)}, tidak sah "
         f"{sum(r['invalid'] for r in rows)}, gangguan teknis {sum(r['technical_failures'] for r in rows)}, tertunda "

@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import csv
+import os
+import time
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -25,7 +29,10 @@ from .routing import (
     RoutingState,
     classify_failure,
     consider_promotion,
+    give_back_grants,
+    hand_over_grants,
     review_window,
+    revoke_stale,
 )
 from .runs import open_store
 from .shadow import Sample, Score, collect_samples, rollout, state_at_decision
@@ -79,6 +86,49 @@ class Candidate(Strict):
         return Decimal(0) if self.kind == "rule" else self.price.input_per_mtok + self.price.output_per_mtok
 
 
+def current_versions(state: RoutingState) -> dict[str, str]:
+    names = {right.default for right in state.rights.values()}
+    for right in state.rights.values():
+        names |= {n for n in (right.grant.candidate, right.grant.comparator) if n} if right.grant else set()
+    found = {}
+    for name in names:
+        try:
+            found[name] = Candidate.parse(name).version
+        except ValueError:
+            continue
+    return found
+
+
+@contextmanager
+def locked_state(path: Path, seconds: float = 10) -> Iterator[None]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock, ends = path.with_suffix(".lock"), time.monotonic() + seconds
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+            break
+        except (FileExistsError, PermissionError):
+            if time.monotonic() > ends:
+                raise TrialPostponed(f"{path.name} sedang dipakai proses lain. Bila tidak ada, hapus {lock}") from None
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def claim_rights(path: Path, mode: Literal["fixture", "live"], run_id: str, at: str) -> tuple[RoutingState, RoutingState]:
+    with locked_state(path):
+        checked = revoke_stale(load_state(path, mode), current_versions(load_state(path, mode)), at)
+        save_state(path, hand_over_grants(checked, run_id, at))
+    return checked, load_state(path, mode)
+
+
+def return_rights(path: Path, mode: Literal["fixture", "live"], claimed: RoutingState, run_id: str, at: str) -> None:
+    with locked_state(path):
+        save_state(path, give_back_grants(load_state(path, mode), claimed, run_id, at))
+
+
 class TrialDesign(Strict):
     trial_id: str
     created_at: str
@@ -102,6 +152,7 @@ class Answer(Strict):
     reason: str | None
     valid: bool
     cost_ae: int
+    settled: bool = True
     result: ProviderResult | None
 
 
@@ -212,7 +263,10 @@ class _Desk:
             except InvalidAction as error:
                 outcome, reason = "invalid", str(error)
         cost = (result.attempt.cost_ae or 0) if result.attempt else 0
-        return Answer(origin=origin, outcome=outcome, reason=reason, valid=valid, cost_ae=cost, result=result)
+        settled = result.attempt is None or result.attempt.cost_ae is not None
+        return Answer(
+            origin=origin, outcome=outcome, reason=reason, valid=valid, cost_ae=cost, settled=settled, result=result
+        )
 
 
 def benchmark(store: RunStore, sample: Sample, obs: Observation) -> int:
@@ -233,6 +287,7 @@ def _side(prefix: str, answer: Answer | None, score: Score | None, target: int) 
         f"{prefix}_worst_stock": score.worst_stock if score else None,
         f"{prefix}_city_days": score.city_days_met if score else None,
         f"{prefix}_cost_ae": answer.cost_ae if answer else 0,
+        f"{prefix}_settled": answer.settled if answer else True,
     }
 
 
@@ -289,6 +344,8 @@ def _evidence(design: TrialDesign, window: int, rows: list[dict[str, Any]]) -> E
         candidate_success=sum(r["candidate_success"] for r in whole),
         comparator_cost_ae=sum(r["comparator_cost_ae"] for r in rows),
         candidate_cost_ae=sum(r["candidate_cost_ae"] for r in rows),
+        comparator_unsettled=sum(not r["comparator_settled"] for r in rows),
+        candidate_unsettled=sum(not r["candidate_settled"] for r in rows),
     )
 
 
@@ -448,4 +505,6 @@ def load_state(path: Path, mode: Literal["fixture", "live"]) -> RoutingState:
 
 def save_state(path: Path, state: RoutingState) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(state.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+    fresh = path.with_suffix(".baru")
+    fresh.write_text(state.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+    os.replace(fresh, path)

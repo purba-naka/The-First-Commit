@@ -11,6 +11,7 @@ from .models import (
     Category,
     KeepPlan,
     Observation,
+    Plan,
     SellOrder,
     SetPlan,
     Strategy,
@@ -30,12 +31,18 @@ class InvalidAction(ValueError):
     pass
 
 
+def split_triggers(plan: Plan | dict | None, triggers: Iterable[str]) -> dict[str, list[str]]:
+    chosen = set() if plan is None else set(plan["review_on"] if isinstance(plan, dict) else plan.review_on)
+    mine = [t for t in triggers if t in chosen or t == "plan_expired"]
+    return {"agent_triggers": mine, "protocol_triggers": [t for t in triggers if t not in mine]}
+
+
 def pending_triggers(state: WorldState, agent_id: str, strategy: Strategy | None = None) -> list[Trigger]:
     agent = state.agents[agent_id]
     if agent.plan is None:
         return ["no_plan"]
     triggers: list[Trigger] = [
-        t for t in agent.triggers if strategy or t == "contract_failed" or t in agent.plan.review_on
+        t for t in agent.triggers if strategy in ("planned", "daily") or t == "contract_failed" or t in agent.plan.review_on
     ]
     if not agent.plan.active(state.day):
         triggers.insert(0, "plan_expired")

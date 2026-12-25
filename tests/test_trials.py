@@ -16,11 +16,12 @@ from first_commit.routing import RoutingState, effective
 from first_commit.runs import create_run, open_store, reopen
 from first_commit.scenario import load_scenario
 from first_commit.settings import Settings
-from first_commit.trials import TrialPostponed, create_trial, load_state, run_trial, save_state
+from first_commit.trials import Candidate, TrialPostponed, create_trial, load_state, run_trial, save_state
 from helpers import FakeClock
 
 PRO = "deepseek-v4-pro"
 CHEAP = f"{MODEL}@pasar-id-1"
+PRO_VERSION = Candidate.parse(f"{PRO}@pasar-id-2").version
 
 
 @pytest.fixture(scope="module")
@@ -145,7 +146,7 @@ def routed(tmp_path, server, uses=2):
         api_agents=[f"h{i:02d}" for i in range(1, 11)],
         strategy="planned",
         routes={"routine": "aturan", "crisis": CHEAP},
-        grants={"crisis": RouteGrant(candidate=f"{PRO}@pasar-id-2", uses=uses)},
+        grants={"crisis": RouteGrant(candidate=f"{PRO}@pasar-id-2", uses=uses, version=PRO_VERSION)},
         days=14,
     )
     server.by_model = {PRO: completion(cost=0.001608)}

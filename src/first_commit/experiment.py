@@ -153,6 +153,7 @@ def measure(design: Design, arm: Arm, run: Path, access: LiveAccess | None, cloc
         "score": summary["score"],
         "max_score": summary["max_score"],
         "worst_household": summary["worst_households"]["days_met"],
+        "household_days": " ".join(str(a["days_met"]) for a in sorted(report["agents"], key=lambda a: a["agent_id"])),
         "days_to_recover": recovery,
         "cost_ae": sum(a["actual_ae"] or 0 for a in attempts),
         "held_ae": held,
@@ -325,6 +326,22 @@ def _next_step(groups: dict[str, list[dict[str, Any]]]) -> str:
     return "Perbaiki C sebelum dipakai. B memperoleh median skor tertinggi."
 
 
+def _households(groups: dict[str, list[dict[str, Any]]]) -> list[str]:
+    if not all("household_days" in r for rows in groups.values() for r in rows):
+        return []
+    spread = {g: [sorted(map(int, r["household_days"].split())) for r in rows] for g, rows in groups.items()}
+    lines = [
+        "",
+        "| Kelompok | Hari terpenuhi per warga (median, terendah sampai tertinggi) | Rumah di bawah terburuk A pada seed sama |",
+        "|---|---|---:|",
+    ]
+    worst = {r["seed"]: r["worst_household"] for r in groups["A"]}
+    for g, homes in spread.items():
+        below = sum(day < worst[r["seed"]] for r, days in zip(groups[g], homes) for day in days)
+        lines.append(f"| {g} | {_spread([day for days in homes for day in days])} | {below} dari {sum(map(len, homes))} |")
+    return lines
+
+
 def render_decision(design: Design, rows: list[dict[str, Any]]) -> str:
     label = f"live, {design.model_id}, prompt {design.prompt_version}" if design.mode == "live" else "fixture"
     lines = [
@@ -356,6 +373,7 @@ def render_decision(design: Design, rows: list[dict[str, Any]]) -> str:
             replaced = f"{sum(r['replaced_decisions'] for r in members)}/{asked}" if asked else "N/A"
             cells = [_spread([r[k] for r in members]) for k in ("score", "worst_household", "cost_ae", "calls")]
             lines.append(f"| {g} · {GROUP_TEXT[g]} | {' | '.join(cells)} | {replaced} |")
+        lines += _households(groups)
         lines += [
             "",
             "| Seed | Penghematan C | Selisih skor C − B | Selisih rumah terburuk | Memenuhi hipotesis |",

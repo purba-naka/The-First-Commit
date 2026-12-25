@@ -14,6 +14,7 @@ MIN_GAIN_PERCENT = 10
 MAX_LAG_PERCENT = 2
 WINDOWS_TO_DEMOTE = 2
 GRANT_USES = 5
+EVALUATION_VERSION = "uji-2"
 
 FailureCause = Literal["kebijakan", "anggaran", "provider", "instruksi", "data", "kapabilitas"]
 
@@ -33,6 +34,21 @@ class Evidence(Strict):
     candidate_success: int
     comparator_cost_ae: int
     candidate_cost_ae: int
+    comparator_unsettled: int = 0
+    candidate_unsettled: int = 0
+    evaluation_version: str = EVALUATION_VERSION
+
+    @property
+    def candidate_is_cheaper(self) -> bool:
+        if self.comparator_unsettled or self.candidate_unsettled or not self.candidate_success:
+            return False
+        if self.candidate == RULE:
+            return True
+        if not self.comparator_success:
+            return False
+        per_opportunity = self.candidate_cost_ae < self.comparator_cost_ae
+        per_success = self.candidate_cost_ae * self.comparator_success < self.comparator_cost_ae * self.candidate_success
+        return per_opportunity and per_success
 
     @property
     def comparator_percent(self) -> float:
@@ -51,6 +67,12 @@ class Grant(Strict):
     candidate: str
     version: str
     remaining: int = GRANT_USES
+    mode: Literal["fixture", "live"] | None = None
+    category: Category | None = None
+    comparator: str | None = None
+    comparator_version: str | None = None
+    evaluation_version: str | None = None
+    trial_id: str | None = None
 
 
 class Right(Strict):
@@ -66,7 +88,7 @@ class Change(Strict):
     at: str
     trial_id: str | None
     category: Category
-    action: Literal["promosi", "promosi_ditolak", "demosi", "jendela_dicatat", "jeda", "dicabut", "dialihkan"]
+    action: Literal["promosi", "promosi_ditolak", "demosi", "jendela_dicatat", "jeda", "dicabut", "dialihkan", "dikembalikan"]
     detail: str
 
 
@@ -130,7 +152,16 @@ def consider_promotion(state: RoutingState, pilot: Evidence, confirm: Evidence, 
     if doubt:
         _log(state, at, confirm, "promosi_ditolak", doubt)
         return state
-    right.grant = Grant(candidate=pilot.candidate, version=pilot.versions[pilot.candidate])
+    right.grant = Grant(
+        candidate=pilot.candidate,
+        version=pilot.versions[pilot.candidate],
+        mode=pilot.mode,
+        category=pilot.category,
+        comparator=pilot.comparator,
+        comparator_version=pilot.versions[pilot.comparator],
+        evaluation_version=confirm.evaluation_version,
+        trial_id=confirm.trial_id,
+    )
     detail = f"{pilot.candidate} boleh dipakai {GRANT_USES} keputusan, unggul {pilot.gain:.0f} dan {confirm.gain:.0f} poin"
     _log(state, at, confirm, "promosi", detail)
     return state
@@ -150,9 +181,14 @@ def review_window(state: RoutingState, evidence: Evidence, at: str) -> RoutingSt
         and evidence.gain >= -MAX_LAG_PERCENT
     )
     detail = f"{evidence.candidate} {evidence.candidate_percent:.0f}%, {evidence.comparator} {evidence.comparator_percent:.0f}%"
-    if not good or not fresh:
+    doubt = None if fresh else "sampel berulang"
+    if not good:
+        doubt = "belum memenuhi syarat"
+    elif fresh and not evidence.candidate_is_cheaper:
+        doubt = "bukti biaya belum cukup untuk menyebut kandidat lebih murah"
+    if doubt:
         right.streak, right.streak_for, right.streak_samples = 0, None, []
-        _log(state, at, evidence, "jendela_dicatat", f"{detail}, {'belum memenuhi syarat' if fresh else 'sampel berulang'}")
+        _log(state, at, evidence, "jendela_dicatat", f"{detail}, {doubt}")
         return state
     if right.streak_for != evidence.candidate:
         right.streak, right.streak_samples = 0, []
@@ -167,11 +203,24 @@ def review_window(state: RoutingState, evidence: Evidence, at: str) -> RoutingSt
     return state
 
 
+def grant_doubt(state: RoutingState, category: Category, grant: Grant, versions: dict[str, str]) -> str | None:
+    if versions.get(grant.candidate) != grant.version:
+        return f"versi atau tarif {grant.candidate} berubah, perlu bukti baru"
+    if None in (grant.mode, grant.category, grant.comparator, grant.comparator_version, grant.evaluation_version):
+        return f"bukti untuk {grant.candidate} tidak lengkap, perlu bukti baru"
+    if (grant.mode, grant.category) != (state.mode, category):
+        return f"bukti {grant.mode} untuk tugas {grant.category} tidak berlaku di sini"
+    if versions.get(grant.comparator) != grant.comparator_version:
+        return f"versi atau tarif pembanding {grant.comparator} berubah, perlu bukti baru"
+    if grant.evaluation_version != EVALUATION_VERSION:
+        return f"aturan evaluasi berubah dari {grant.evaluation_version} menjadi {EVALUATION_VERSION}"
+    return None
+
+
 def revoke_stale(state: RoutingState, versions: dict[str, str], at: str) -> RoutingState:
     state = state.model_copy(deep=True)
     for category, right in state.rights.items():
-        if right.grant and versions.get(right.grant.candidate) != right.grant.version:
-            detail = f"versi atau tarif {right.grant.candidate} berubah, perlu bukti baru"
+        if right.grant and (detail := grant_doubt(state, category, right.grant, versions)):
             state.history.append(Change(at=at, trial_id=None, category=category, action="dicabut", detail=detail))
             right.grant = None
     return state
@@ -191,7 +240,9 @@ def snapshot(state: RoutingState) -> tuple[dict[Category, str], dict[Category, R
         right = state.rights.get(category)
         routes[category] = RULE if right is None or state.restricted else right.default
         if right and right.grant and not state.restricted:
-            grants[category] = RouteGrant(candidate=right.grant.candidate, uses=right.grant.remaining)
+            grants[category] = RouteGrant(
+                candidate=right.grant.candidate, uses=right.grant.remaining, version=right.grant.version
+            )
     return routes, grants
 
 
@@ -207,11 +258,22 @@ def hand_over_grants(state: RoutingState, run_id: str, at: str) -> RoutingState:
     return state
 
 
+def give_back_grants(state: RoutingState, before: RoutingState, run_id: str, at: str) -> RoutingState:
+    state = state.model_copy(deep=True)
+    for category, right in before.rights.items():
+        if right.grant and state.rights[category].grant is None:
+            detail = f"{run_id} batal dibuat, {right.grant.remaining} keputusan {right.grant.candidate} dikembalikan"
+            state.history.append(Change(at=at, trial_id=None, category=category, action="dikembalikan", detail=detail))
+            state.rights[category].grant = right.grant
+    return state
+
+
 class RoutedProvider:
     def __init__(self, defaults: dict[Category, Gateway], premium: dict[Category, Gateway], ledger: Ledger):
         self.defaults = defaults
         self.premium = premium
         self.ledger = ledger
+        self.revoked: dict[Category, str] = {}
 
     @property
     def source(self) -> Source:

@@ -16,7 +16,7 @@ CLOSED_IN_PARENT = "tertutup_di_dunia_induk"
 Item = Literal["food", "water"]
 ReviewTrigger = Literal["supply_change", "trade_failed"]
 Trigger = Literal["no_plan", "plan_expired", "supply_change", "trade_failed", "contract_failed", "daily"]
-Strategy = Literal["daily", "planned"]
+Strategy = Literal["daily", "planned", "chosen"]
 Category = Literal["routine", "crisis"]
 TRAITS = ("hemat", "sabar", "berani", "kerja_sama", "ingin_tahu")
 Source = Literal["rule", "fixture", "api"]
@@ -495,7 +495,8 @@ class Birth(Strict):
 
 class RouteGrant(Strict):
     candidate: str
-    uses: int = Field(ge=1)
+    uses: int = Field(ge=1, le=5)
+    version: str | None = None
 
 
 class RunConfig(Strict):

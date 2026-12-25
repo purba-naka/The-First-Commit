@@ -31,8 +31,8 @@ from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
-from .routing import hand_over_grants, snapshot
-from .runs import create_run, export, find_run, fork_opening, open_store, reopen
+from .routing import snapshot
+from .runs import create_run, export, find_run, fork_opening, new_run_id, open_store, reopen
 from .scenario import load_fixtures, load_scenario
 from .selfhood import create_selfhood_design, run_selfhood
 from .service import LOG, GatewayHost, RemoteAccess, close_log, open_log, serve
@@ -48,7 +48,17 @@ from .skills import (
 )
 from .store import RunStore
 from .timelines import compare_worlds, create_timeline_design, render_comparison, run_timelines
-from .trials import WINDOWS, TrialPostponed, create_trial, load_state, run_trial, save_state
+from .trials import (
+    WINDOWS,
+    TrialPostponed,
+    claim_rights,
+    create_trial,
+    load_state,
+    locked_state,
+    return_rights,
+    run_trial,
+    save_state,
+)
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
@@ -101,6 +111,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
     run.add_argument("--api-agents", default="h01", help="mode live: rumah tangga yang memakai API, pisahkan koma")
+    run.add_argument(
+        "--strategy", choices=["planned", "daily", "chosen"],
+        help="planned: aturan selalu membangunkan saat krisis, daily: tiap hari, chosen: hanya pemicu pilihan warga",
+    )
     run.add_argument("--use-routing", action="store_true", help="mode live: pilih model per jenis tugas dari bukti")
     run.add_argument("--routing-dir", type=Path, default=Path("routing"))
     run.add_argument("--skill", action="append", default=[], help="skill dari katalog yang dipakai semua warga")
@@ -257,8 +271,13 @@ def _run(args: argparse.Namespace) -> None:
         raise ValueError("--use-routing hanya untuk mode live")
     if args.use_routing and not routing_path.is_file():
         raise FileNotFoundError(f"belum ada bukti di {routing_path}")
-    rights = load_state(routing_path, "live") if args.use_routing else None
+    clock = SystemClock()
+    run_id, claimed_at = new_run_id(clock, scenario, args.seed), clock.utcnow().isoformat()
+    rights = claim_rights(routing_path, "live", run_id, claimed_at)[0] if args.use_routing else None
     routes, grants = snapshot(rights) if rights else ({}, {})
+    for change in rights.history if rights else []:
+        if change.at == claimed_at and change.action == "dicabut":
+            print(f"hak {change.category} dicabut: {change.detail}")
     config = RunConfig(
         seed=args.seed,
         policy=args.policy,
@@ -268,7 +287,7 @@ def _run(args: argparse.Namespace) -> None:
         mode=args.mode,
         model_id=access.settings.model if access else None,
         api_agents=sorted({names[name] for name in chosen}),
-        strategy="planned" if rights else None,
+        strategy=args.strategy or ("planned" if rights else None),
         memory=args.memory,
         genesis=GenesisSpec() if args.genesis else None,
         portraits=args.portraits,
@@ -281,9 +300,13 @@ def _run(args: argparse.Namespace) -> None:
         grants=grants,
     )
     fixtures = load_fixtures(args.fixtures) if args.fixtures else []
-    path, engine = create_run(args.runs_dir, scenario, config, fixtures, SystemClock(), access)
+    try:
+        path, engine = create_run(args.runs_dir, scenario, config, fixtures, clock, access, run_id)
+    except BaseException:
+        if grants:
+            return_rights(routing_path, "live", rights, run_id, clock.utcnow().isoformat())
+        raise
     if rights:
-        save_state(routing_path, hand_over_grants(rights, path.name, engine.manifest.created_at))
         print("rute  " + ", ".join(f"{c}: {grants[c].candidate if c in grants else name}" for c, name in routes.items()))
     print(f"run {path.name}")
     if access:
@@ -399,8 +422,9 @@ def _trial(args: argparse.Namespace) -> None:
         args.allow_paid,
     )
     state_path = args.routing_dir / f"{design.mode}.json"
-    evidence, state, _ = run_trial(path, clock, load_state(state_path, design.mode), access)
-    save_state(state_path, state)
+    with locked_state(state_path):
+        evidence, state, _ = run_trial(path, clock, load_state(state_path, design.mode), access)
+        save_state(state_path, state)
     for e in evidence:
         print(
             f"jendela {e.window}/{WINDOWS}  {e.comparator} {e.comparator_percent:.0f}%  "

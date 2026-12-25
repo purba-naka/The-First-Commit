@@ -164,7 +164,14 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
     except PromptUnfit as error:
         raise LiveNotReady(str(error)) from None
     routes = {c: _candidate(name) for c, name in config.routes.items() if name != RULE}
-    premium = {c: _candidate(grant.candidate) for c, grant in config.grants.items()}
+    premium, revoked = {}, {}
+    for c, grant in config.grants.items():
+        known, prompt = _candidate(grant.candidate)
+        now = f"{known.pricing_version}+{prompt}"
+        if grant.version == now:
+            premium[c] = known, prompt
+        else:
+            revoked[c] = f"{grant.candidate} dibuktikan pada {grant.version or 'versi tak tercatat'}, sekarang {now}"
     used = {p.model_id: p for p, _ in [*routes.values(), *premium.values()]} if config.routes else {price.model_id: price}
     for each in used.values():
         verify_price(access.client, each)
@@ -184,11 +191,16 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
             ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", share, parent=world)
 
         def gateway(priced: PriceVersion, prompt: str, owner: str | None = None, label: str = "a1") -> Gateway:
-            transport = CosmosinTransport(access.client, priced, manifest.scenario, config.api_agents, prompt)
+            transport = CosmosinTransport(
+                access.client, priced, manifest.scenario, config.api_agents, prompt, config.strategy
+            )
             return Gateway(transport, ledger, manifest, access.pool, owner, label)
 
         if not config.routes:
             return gateway(price, manifest.prompt_version)
+        for category, reason in revoked.items():
+            ledger.revoke(f"{world}/hak-{category}", reason)
+        premium = {c: candidate for c, candidate in premium.items() if not ledger.revoked(f"{world}/hak-{c}")}
         for category, grant in config.grants.items():
             owner = f"{world}/hak-{category}"
             ledger.allocate(cycle_id, "agent", owner, split.premium_ae, parent=world, max_calls=grant.uses)
@@ -196,7 +208,9 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         granted = {c: gateway(*candidate, f"hak-{c}", "hak") for c, candidate in premium.items()}
         if not defaults and not granted:
             raise LiveNotReady("semua jenis tugas memakai aturan tetap, tidak perlu mode live")
-        return RoutedProvider(defaults, granted, ledger)
+        provider = RoutedProvider(defaults, granted, ledger)
+        provider.revoked = {c: reason for c in config.grants if (reason := ledger.revoked(f"{world}/hak-{c}"))}
+        return provider
     except BaseException:
         ledger.close()
         raise
