@@ -16,7 +16,7 @@ from .migrate import current_manifest, rebuild_state
 from .models import PROMPT_VERSION as NO_PROMPT
 from .models import RULES_VERSION, Event, ForkOrigin, RunConfig, RunManifest, WorldState
 from .reducer import day_schedule
-from .runs import DB_NAME, inherited, open_store
+from .runs import DB_NAME, inherited, open_laboratory
 from .sanitize import PRIVATE_MEMORIES, sanitize_manifest, state_digest
 from .senate import energy_shares
 from .shocks import SUN
@@ -111,7 +111,7 @@ def origin_of(
 
 
 def origin_from_run(path: Path, day: int, clock: Clock) -> Origin:
-    store = open_store(path, clock)
+    store = open_laboratory(path, clock, "fork")
     try:
         manifest = current_manifest(store.manifest())
         state = rebuild_state(store, day)

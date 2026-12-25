@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from .chronos import Engine
 from .clock import Clock
-from .live import LiveAccess, open_live_gateway, open_live_portraits
+from .live import LiveAccess, describe_provider, open_live_gateway, open_live_portraits
 from .models import CLOSED_IN_PARENT, FixtureResponse, ProviderResult, RunConfig, RunManifest, Scenario, WorldState
 from .report import build_report
 from .scenario import build_manifest
 from .store import RunStore
+from .worlds import NATURAL, require_laboratory
+from .worlds.natural import build_natural_manifest
+from .worlds.natural_types import NaturalConfig, NaturalFixture
 
 DB_NAME = "world.sqlite"
 
@@ -41,6 +45,31 @@ def create_run(
     return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, portraits)
 
 
+def create_natural_run(
+    runs_dir: Path,
+    config: NaturalConfig,
+    clock: Clock,
+    fixture: NaturalFixture | None = None,
+    access: LiveAccess | None = None,
+    run_id: str | None = None,
+    observer: Callable[[RunStore], None] | None = None,
+) -> tuple[Path, Engine]:
+    now, live = clock.utcnow(), config.mode == "live"
+    if live != (access is not None):
+        raise ValueError("natural live butuh akses live, dan mode fixture tidak boleh membawanya")
+    model_id = access.settings.model if live else None
+    config = config.model_copy(update={"allow_paid_calls": live, "model_id": model_id})
+    run_id = run_id or f"{now:%Y%m%dT%H%M%S%f}Z-natural-s{config.seed}"
+    path = runs_dir / run_id
+    if (path / DB_NAME).exists():
+        raise FileExistsError(f"run {run_id} sudah ada")
+    manifest = build_natural_manifest(config, now.isoformat(), run_id, fixture, describe_provider(model_id))
+    gateway = open_live_gateway(access, manifest, clock) if live else None
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")
+    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, observer=observer)
+
+
 def inherited(closed: dict[str, str], live: bool) -> dict[str, ProviderResult]:
     source = "api" if live else "fixture"
     return {
@@ -62,9 +91,17 @@ def _follow_parent(path: Path, store: RunStore, manifest: RunManifest, clock: Cl
         source.close()
 
 
-def reopen(path: Path, clock: Clock, access: LiveAccess | None = None) -> Engine:
+def reopen(
+    path: Path,
+    clock: Clock,
+    access: LiveAccess | None = None,
+    observer: Callable[[RunStore], None] | None = None,
+) -> Engine:
     store = open_store(path, clock)
     manifest = store.manifest()
+    if manifest.world_kind == NATURAL:
+        gateway = open_live_gateway(access, manifest, clock) if manifest.config.mode == "live" else None
+        return Engine(store, clock, provider=gateway, observer=observer)
     if manifest.fork:
         _follow_parent(path, store, manifest, clock)
     live = manifest.config.mode == "live"
@@ -89,8 +126,19 @@ def open_store(path: Path, clock: Clock) -> RunStore:
     return RunStore(path / DB_NAME, clock)
 
 
+def open_laboratory(path: Path, clock: Clock, action: str) -> RunStore:
+    store = open_store(path, clock)
+    try:
+        require_laboratory(store.manifest(), action)
+    except BaseException:
+        store.close()
+        raise
+    return store
+
+
 def fork_opening(store: RunStore) -> WorldState | None:
-    return store.opening() if store.manifest().fork else None
+    manifest = require_laboratory(store.manifest(), "laporan pasar")
+    return store.opening() if manifest.fork else None
 
 
 def export(path: Path, store: RunStore, standing: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:

@@ -1,0 +1,789 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
+from ..cortex import Mind
+from ..gateway import Gateway
+from ..models import CLOSING_OUTCOMES, Attempt, Event
+from ..providers import Provider
+from ..psyche import (
+    DecisionRefused,
+    apply_goal,
+    apply_note,
+    goal_events,
+    live_notes,
+    note_event,
+    open_goals,
+    parse_decision,
+)
+from ..reducer import EventGap, ReducerError
+from ..rng import SplitMix64
+from .natural_types import (
+    ACTION,
+    BEINGS,
+    CAPACITY,
+    CARRY_LIMIT,
+    MARK_DAYS,
+    PLACES,
+    STEP,
+    THINGS,
+    Acted,
+    Being,
+    CancelPlan,
+    Chosen,
+    Decision,
+    Drop,
+    Fact,
+    Flow,
+    LeaveMark,
+    LocalView,
+    Mark,
+    Message,
+    Move,
+    NaturalConfig,
+    NaturalFixture,
+    NaturalItem,
+    NaturalManifest,
+    NaturalObservation,
+    NaturalState,
+    Place,
+    Rest,
+    Say,
+    Seen,
+    SetPlan,
+    StandingPlan,
+    Take,
+    Turn,
+)
+
+if TYPE_CHECKING:
+    from ..chronos import Engine
+
+SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8}
+FACTS_KEPT = 30
+WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
+
+
+class InvariantError(Exception):
+    pass
+
+
+def day_schedule(day: int) -> list[NaturalItem]:
+    return [NaturalItem(day=day, phase=index) for index in range(len(NaturalItem.phases))]
+
+
+def quota(config: NaturalConfig) -> int:
+    return config.energy_ae // len(BEINGS)
+
+
+def place_beings(config: NaturalConfig) -> dict[str, str]:
+    stream = "penempatan" if config.placement == "baku" else "penempatan-kontrol"
+    order = SplitMix64.from_seed(config.seed, stream).shuffled(BEINGS)
+    return {agent_id: PLACES[index // 2] for index, agent_id in enumerate(order)}
+
+
+def initial_state(manifest: NaturalManifest) -> NaturalState:
+    config, homes = manifest.config, place_beings(manifest.config)
+    capacity = [{thing: CAPACITY[thing][index] for thing in THINGS} for index in range(len(PLACES))]
+    return NaturalState(
+        world_id=manifest.world_id,
+        horizon=config.days,
+        queue=day_schedule(1),
+        places={
+            place_id: Place(place_id=place_id, capacity=room, stock=dict(room))
+            for place_id, room in zip(PLACES, capacity)
+        },
+        beings={
+            agent_id: Being(
+                agent_id=agent_id, place_id=homes[agent_id], carrying={"water": 1, "fiber": 1}, energy_ae=quota(config)
+            )
+            for agent_id in BEINGS
+        },
+    )
+
+
+def build_natural_manifest(
+    config: NaturalConfig,
+    created_at: str,
+    run_id: str,
+    fixture: NaturalFixture | None,
+    provider: dict[str, Any],
+) -> NaturalManifest:
+    if (config.mode == "fixture") != (fixture is not None):
+        raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
+    content = {
+        "world_kind": "natural",
+        "rules": NaturalManifest.model_fields["rules_version"].default,
+        "config": config.model_dump(mode="json", exclude={"seconds_per_day", "allow_paid_calls"}),
+        "fixture": fixture and fixture.model_dump(mode="json"),
+        **provider,
+    }
+    if config.mode == "live":
+        content["run_id"] = run_id
+    seal = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
+    rng = SplitMix64.from_seed(config.seed, "audit")
+    return NaturalManifest(
+        run_id=run_id,
+        world_id=f"natural-s{config.seed}-{seal[:8]}",
+        created_at=created_at,
+        config=config,
+        fixture=fixture,
+        audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % config.days},
+        content_sha256=seal,
+        **provider,
+    )
+
+
+class DayContext:
+    def __init__(self, state: NaturalState, manifest: NaturalManifest, item: NaturalItem, mind: Mind):
+        self.state = state
+        self.manifest = manifest
+        self.item = item
+        self.mind = mind
+        self.events: list[Event] = []
+
+    @property
+    def day(self) -> int:
+        return self.item.day
+
+    def draw(self, stream: str, things: list[str]) -> list[str]:
+        return SplitMix64.from_seed(self.manifest.config.seed, f"{stream}:{self.day}").shuffled(sorted(things))
+
+    def emit(self, kind: str, payload: dict[str, Any], cause_id: str | None = None) -> str:
+        event = Event(
+            event_id=f"{self.item.item_id}-{len(self.events):03d}",
+            world_id=self.state.world_id,
+            seq=self.state.log_seq + 1,
+            day=self.day,
+            phase=self.item.phase_name,
+            kind=kind,
+            cause_id=cause_id,
+            payload=payload,
+        )
+        apply_in_place(self.state, event)
+        self.events.append(event)
+        return event.event_id
+
+
+def _open(ctx: DayContext) -> None:
+    state, day = ctx.state, ctx.day
+    ctx.emit("day_opened", {"day": day})
+    for mark in [m for _, m in sorted(state.marks.items()) if m.day + MARK_DAYS < day]:
+        ctx.emit("mark_expired", {"mark_id": mark.mark_id, "place_id": mark.place_id})
+    for place_id, place in state.places.items():
+        for thing in THINGS:
+            if place.waiting[thing]:
+                ctx.emit("drop_released", {"place_id": place_id, "item": thing, "qty": place.waiting[thing]})
+            if place.stock[thing] < place.capacity[thing]:
+                ctx.emit("regrown", {"place_id": place_id, "item": thing, "qty": 1})
+    for agent_id, being in state.beings.items():
+        if being.resting_until is not None and being.resting_until <= day:
+            ctx.emit("agent_woke", {"agent_id": agent_id, "decision_id": being.ruling_decision})
+    for message in list(state.mail):
+        ctx.emit("message_delivered", {"message_id": message.message_id, "recipient": message.recipient})
+
+
+def _last(items: list[Any], limit: int, name: Callable[[Any], str]) -> tuple[list[Any], list[str]]:
+    return items[-limit:], [name(item) for item in items[:-limit]]
+
+
+def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
+    being = state.beings[agent_id]
+    place, index = state.places[being.place_id], PLACES.index(being.place_id)
+    here = [m for m in state.marks.values() if m.place_id == being.place_id and m.day < day]
+    marks, old_marks = _last(sorted(here, key=lambda m: (m.day, m.mark_id)), SHOWN["marks"], lambda m: m.mark_id)
+    goals, old_goals = _last(open_goals(being), SHOWN["goals"], lambda g: g.goal_id)
+    notes, old_notes = _last(live_notes(being), SHOWN["notes"], lambda n: n.note_id)
+    facts, old_facts = _last(being.facts, SHOWN["facts"], lambda f: f.event_id)
+    messages, later = being.inbox[: SHOWN["messages"]], being.inbox[SHOWN["messages"] :]
+    return NaturalObservation(
+        observation_id=f"{agent_id}-d{day:03d}-obs",
+        day=day,
+        agent_id=agent_id,
+        place_id=being.place_id,
+        stock=dict(place.stock),
+        capacity=dict(place.capacity),
+        neighbours={"-1": PLACES[index - 1], "1": PLACES[(index + 1) % len(PLACES)]},
+        present=[
+            Seen(id=other.agent_id, resting=other.resting_until is not None)
+            for other in state.beings.values()
+            if other.agent_id != agent_id and other.place_id == being.place_id
+        ],
+        marks=marks,
+        messages=messages,
+        carrying=dict(being.carrying),
+        energy_ae=being.energy_ae,
+        goals=goals,
+        notes=notes,
+        facts=facts,
+        plan=being.plan,
+        left_out=[*old_marks, *(m.message_id for m in later), *old_goals, *old_notes, *old_facts],
+    )
+
+
+def _observe(ctx: DayContext) -> None:
+    frozen = [observe(ctx.state, a, ctx.day) for a, b in ctx.state.beings.items() if b.resting_until is None]
+    for obs in frozen:
+        ctx.emit("observation_frozen", obs.model_dump(mode="json"))
+
+
+def _view(obs: NaturalObservation) -> LocalView:
+    return LocalView(
+        place_id=obs.place_id, stock=obs.stock, present=[s.id for s in obs.present], marks=[m.mark_id for m in obs.marks]
+    )
+
+
+def _triggers(state: NaturalState, being: Being, day: int) -> tuple[list[str], list[str]]:
+    mine, rules, plan = [], [], being.plan
+    if day == 1:
+        rules.append("run_start")
+    if being.woke_on == day:
+        mine.append("woke")
+    if being.waiting_since is not None:
+        rules.append("still_waiting")
+    if plan is not None:
+        if plan.review_day == day:
+            mine.append("review_day")
+        if "message_received" in plan.review_on and any(m.day == day - 1 for m in being.inbox):
+            mine.append("message_received")
+        before, now = being.last_view, _view(state.observations[being.agent_id])
+        if "local_change" in plan.review_on and before and before.place_id == now.place_id and before != now:
+            mine.append("local_change")
+    elif being.plan_ended and being.plan_ended[0] == day - 1:
+        rules.append(being.plan_ended[1])
+    elif not (mine or rules):
+        rules.append("no_plan")
+    return mine, rules
+
+
+def _turns(ctx: DayContext) -> None:
+    state, day, turns = ctx.state, ctx.day, []
+    for agent_id, being in state.beings.items():
+        if being.resting_until is not None:
+            turns.append(Turn(agent_id=agent_id, eligible=False, not_scheduled="resting"))
+            continue
+        mine, rules = _triggers(state, being, day)
+        if not (mine or rules):
+            turns.append(Turn(agent_id=agent_id, eligible=False, not_scheduled="standing_plan"))
+            continue
+        decision_id = f"{agent_id}-d{day:03d}"
+        turns.append(
+            Turn(
+                agent_id=agent_id,
+                eligible=True,
+                opportunity_id=f"{decision_id}-o1",
+                decision_id=decision_id,
+                agent_triggers=mine,
+                protocol_triggers=rules,
+                waiting_since=being.waiting_since,
+            )
+        )
+    ctx.emit("turns_opened", {"turns": [t.model_dump(mode="json") for t in turns]})
+    lots = ctx.draw("giliran", [t.agent_id for t in turns if t.eligible])
+    since = {t.agent_id: t.waiting_since or day for t in turns}
+    order = sorted(lots, key=lambda agent_id: since[agent_id])
+    ctx.emit("turn_order", {"order": order, "waited_days": {a: day - since[a] for a in order}})
+
+
+def _check_world(state: NaturalState, being: Being, decision: Decision) -> None:
+    action = decision.action
+    if isinstance(action, Say) and (action.target_id not in state.beings or action.target_id == being.agent_id):
+        raise DecisionRefused("penerima_tidak_dikenal")
+    if isinstance(action, CancelPlan) and (being.plan is None or being.plan.plan_id != action.plan_id):
+        raise DecisionRefused("rencana_bukan_milik_atau_tidak_aktif")
+
+
+def _decide_one(ctx: DayContext, agent_id: str) -> None:
+    state, day = ctx.state, ctx.day
+    being, turn = state.beings[agent_id], state.turns[agent_id]
+    why = {"your_choice": turn.agent_triggers, "calendar": turn.protocol_triggers}
+    obs = state.observations[agent_id].model_copy(update={"why_now": why})
+    decision_id = turn.decision_id
+    result = ctx.mind.ask(decision_id, obs)
+    if result is None:
+        raise LookupError(f"tidak ada sumber keputusan untuk {decision_id}")
+    outcome, reason, decision, goals, note = result.outcome, result.reason, None, [], None
+    shown = result.context.items_loaded if result.context else []
+    if outcome == "ok":
+        try:
+            decision = parse_decision(result.decision)
+            _check_world(state, being, decision)
+            max_days = ctx.manifest.config.max_plan_days
+            if isinstance(decision.action, SetPlan) and len(decision.action.steps) > max_days:
+                raise DecisionRefused("rencana_terlalu_panjang")
+            goals = goal_events(being, decision, decision_id, day, shown)
+            note = note_event(being, decision, decision_id, day, shown)
+        except DecisionRefused as refused:
+            outcome, reason, decision = "invalid", str(refused), None
+    attempt, context = result.attempt, result.context
+    made = ctx.emit(
+        "decision_made",
+        {
+            "decision_id": decision_id,
+            "opportunity_id": turn.opportunity_id,
+            "observation_id": obs.observation_id,
+            "agent_id": agent_id,
+            "source": result.source,
+            "outcome": outcome,
+            "reason": reason,
+            "valid": decision is not None,
+            "action": decision and decision.action.model_dump(mode="json"),
+            "goal_changes": len(goals),
+            "note_change": note is not None,
+            "closed": outcome in CLOSING_OUTCOMES,
+            "prompt_version": context.prompt_version if context else None,
+            "model_version": result.model_version,
+            "context": context and context.model_dump(mode="json"),
+            "cost_ae": attempt.cost_ae or 0 if attempt else 0,
+        },
+        cause_id=None,
+    )
+    if attempt:
+        _record_attempt(ctx, agent_id, decision_id, attempt, made)
+    if decision is None:
+        return
+    if being.plan:
+        ended = "cancelled" if isinstance(decision.action, CancelPlan) else "replaced"
+        payload = {"agent_id": agent_id, "plan_id": being.plan.plan_id, "reason": ended, "decision_id": decision_id}
+        ctx.emit("plan_closed", payload, cause_id=made)
+    for change in goals:
+        ctx.emit("goal_changed", change, cause_id=made)
+    if note:
+        ctx.emit("note_changed", note, cause_id=made)
+    action = decision.action
+    if isinstance(action, SetPlan):
+        plan = StandingPlan(
+            plan_id=f"{agent_id}-p{day:03d}",
+            decision_id=decision_id,
+            steps=action.steps,
+            start_day=day + 1,
+            end_day=day + len(action.steps),
+            review_on=sorted(set(action.review_on)),
+            review_day=day + action.review_after_days if action.review_after_days else None,
+        )
+        ctx.emit("plan_set", {"agent_id": agent_id, "plan": plan.model_dump(mode="json")}, cause_id=made)
+    elif isinstance(action, Rest):
+        payload = {"agent_id": agent_id, "wake_day": day + action.days, "decision_id": decision_id}
+        ctx.emit("rest_started", payload, cause_id=made)
+
+
+def _record_attempt(ctx: DayContext, agent_id: str, decision_id: str, attempt: Attempt, made: str) -> None:
+    payload = {"owner_id": agent_id, "decision_id": decision_id, **attempt.model_dump(mode="json")}
+    ctx.emit("attempt_recorded", payload, cause_id=made)
+
+
+def _decide(ctx: DayContext) -> None:
+    for agent_id in list(ctx.state.order):
+        _decide_one(ctx, agent_id)
+
+
+def _nothing() -> dict[str, Any]:
+    return {"carrying": {}, "stock": {}, "waiting": {}, "used": {}, "place_id": None}
+
+
+def _attempt_action(state: NaturalState, being: Being, action: Any, view: NaturalObservation) -> tuple[str, str | None, dict]:
+    place, change = state.places[being.place_id], _nothing()
+    if isinstance(action, Move):
+        if action.steps == 2 and not being.carrying["water"]:
+            return "failed", "butuh_satu_water", change
+        if action.steps == 2:
+            change |= {"carrying": {"water": -1}, "used": {"water": 1}}
+        index = PLACES.index(being.place_id) + action.direction * action.steps
+        return "done", None, {**change, "place_id": PLACES[index % len(PLACES)]}
+    if isinstance(action, Take):
+        if sum(being.carrying.values()) >= CARRY_LIMIT:
+            return "failed", "bawaan_penuh", change
+        if not place.stock[action.item]:
+            return ("conflict", "keduluan", change) if view.stock[action.item] else ("failed", "stok_kosong", change)
+        return "done", None, {**change, "carrying": {action.item: 1}, "stock": {action.item: -1}}
+    if isinstance(action, Drop):
+        if not being.carrying[action.item]:
+            return "failed", "tidak_punya_barang", change
+        if place.stock[action.item] + place.waiting[action.item] >= place.capacity[action.item]:
+            full = view.stock[action.item] >= view.capacity[action.item]
+            return "failed" if full else "conflict", "lokasi_penuh", change
+        return "done", None, {**change, "carrying": {action.item: -1}, "waiting": {action.item: 1}}
+    if isinstance(action, LeaveMark):
+        if not being.carrying["fiber"]:
+            return "failed", "butuh_satu_fiber", change
+        return "done", None, {**change, "carrying": {"fiber": -1}, "used": {"fiber": 1}}
+    if isinstance(action, Say) and action.target_id not in {s.id for s in view.present}:
+        return "failed", "penerima_tidak_hadir", change
+    return "done", None, change
+
+
+def _act(ctx: DayContext) -> None:
+    state, day = ctx.state, ctx.day
+    due: dict[str, tuple[Any, str, str, int | None, str | None]] = {}
+    for agent_id, being in state.beings.items():
+        chosen = state.chosen.get(agent_id)
+        plan = being.plan
+        if chosen and chosen.valid:
+            due[agent_id] = chosen.action, "decision", chosen.decision_id, None, chosen.event_id
+        elif plan and being.resting_until is None and plan.start_day <= day <= plan.end_day:
+            due[agent_id] = plan.steps[plan.position], "standing_plan", plan.decision_id, plan.position, plan.event_id
+    order = ctx.draw("konflik", list(due))
+    ctx.emit("action_order", {"order": order})
+    for agent_id in order:
+        action, source, decision_id, step, origin = due[agent_id]
+        being, view = state.beings[agent_id], state.observations[agent_id]
+        plan_id = being.plan.plan_id if source == "standing_plan" else None
+        status, reason, changes = _attempt_action(state, being, action, view)
+        done = ctx.emit(
+            "action_done",
+            {
+                "agent_id": agent_id,
+                "action_source": source,
+                "decision_id": decision_id,
+                "plan_id": plan_id,
+                "step": step,
+                "action": action.model_dump(mode="json"),
+                "status": status,
+                "reason": reason,
+                "from_place": being.place_id,
+                "changes": changes,
+            },
+            cause_id=origin,
+        )
+        if status == "done" and isinstance(action, LeaveMark):
+            mark = Mark(
+                mark_id=f"tanda-{agent_id}-d{day:03d}", author=agent_id, place_id=being.place_id, day=day, text=action.text
+            )
+            ctx.emit("mark_left", mark.model_dump(mode="json"), cause_id=done)
+        if status == "done" and isinstance(action, Say):
+            message = Message(
+                message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text
+            )
+            ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
+        if source == "standing_plan":
+            finished = step + 1 == len(being.plan.steps)
+            if status != "done" or finished:
+                ended = "plan_finished" if status == "done" else "plan_failed"
+                payload = {"agent_id": agent_id, "plan_id": plan_id, "reason": ended, "decision_id": decision_id}
+                ctx.emit("plan_closed", payload, cause_id=done)
+
+
+STATUS = {
+    "budget_denied": "deferred",
+    "rate_limited": "interrupted",
+    "unavailable": "interrupted",
+    "unknown": "interrupted",
+    "refused": "blocked",
+    "filtered": "blocked",
+    "local_block": "blocked",
+    "invalid": "invalid",
+}
+
+
+def _close(ctx: DayContext) -> None:
+    state = ctx.state
+    for agent_id, being in state.beings.items():
+        turn, chosen, act = state.turns[agent_id], state.chosen.get(agent_id), state.acted.get(agent_id)
+        source = act.source if act else "none"
+        if turn.not_scheduled == "resting":
+            status = "resting"
+        elif source == "standing_plan":
+            status = "following_plan"
+        elif source == "decision":
+            status = "decided"
+        else:
+            status = STATUS[chosen.outcome] if chosen else "idle"
+        prior = None if source == "decision" else act.decision_id if act else being.ruling_decision
+        ctx.emit(
+            "agent_day",
+            {
+                "agent_id": agent_id,
+                "eligible": turn.eligible,
+                "opportunity_id": turn.opportunity_id,
+                "decision_id": turn.decision_id,
+                "prior_decision_id": prior,
+                "request_outcome": chosen.outcome if chosen else None,
+                "action_source": source,
+                "day_status": status,
+                "wake_day": being.resting_until,
+            },
+            cause_id=act.event_id if act else chosen.event_id if chosen else None,
+        )
+    ctx.emit("day_closed", {"flow": {thing: state.flow[thing].model_dump() for thing in THINGS}})
+
+
+PHASES: dict[str, Callable[[DayContext], None]] = {
+    "open": _open,
+    "observe": _observe,
+    "turns": _turns,
+    "decide": _decide,
+    "act": _act,
+    "close": _close,
+}
+
+
+def total(state: NaturalState, thing: str) -> int:
+    placed = sum(p.stock[thing] + p.waiting[thing] for p in state.places.values())
+    return placed + sum(b.carrying[thing] for b in state.beings.values())
+
+
+def check_invariants(state: NaturalState) -> None:
+    for being in state.beings.values():
+        if min(being.carrying.values()) < 0 or sum(being.carrying.values()) > CARRY_LIMIT or being.energy_ae < 0:
+            raise InvariantError(f"hari {state.day}: bawaan atau energi {being.agent_id} tidak sah")
+    for place in state.places.values():
+        for thing in THINGS:
+            if place.stock[thing] < 0 or place.stock[thing] + place.waiting[thing] > place.capacity[thing]:
+                raise InvariantError(f"hari {state.day}: stok {thing} di {place.place_id} tidak sah")
+    for thing, flow in state.flow.items():
+        if flow.start + flow.regrown - flow.used != total(state, thing):
+            raise InvariantError(f"hari {state.day}: jumlah {thing} tidak seimbang")
+
+
+def _day_opened(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.day = e.day
+    s.observations, s.turns, s.order, s.chosen, s.acted = {}, {}, [], {}, {}
+    s.flow = {thing: Flow(start=total(s, thing)) for thing in THINGS}
+
+
+def _mark_expired(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    del s.marks[p["mark_id"]]
+
+
+def _drop_released(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    place = s.places[p["place_id"]]
+    place.waiting[p["item"]] -= p["qty"]
+    place.stock[p["item"]] += p["qty"]
+
+
+def _regrown(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.places[p["place_id"]].stock[p["item"]] += p["qty"]
+    s.flow[p["item"]].regrown += p["qty"]
+
+
+def _agent_woke(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["agent_id"]]
+    being.resting_until, being.woke_on, being.ruling_decision = None, e.day, None
+
+
+def _message_delivered(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    message = next(m for m in s.mail if m.message_id == p["message_id"])
+    s.mail = [m for m in s.mail if m is not message]
+    s.beings[message.recipient].inbox.append(message)
+
+
+def _observation_frozen(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    obs = NaturalObservation.model_validate_json(json.dumps(p))
+    s.observations[obs.agent_id] = obs
+
+
+def _turns_opened(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.turns = {t["agent_id"]: Turn.model_validate(t) for t in p["turns"]}
+    for agent_id, obs in s.observations.items():
+        s.beings[agent_id].last_view = _view(obs)
+
+
+def _turn_order(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.order = list(p["order"])
+
+
+def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["agent_id"]]
+    action = p["action"] and ACTION.validate_json(json.dumps(p["action"]))
+    s.chosen[being.agent_id] = Chosen(
+        decision_id=p["decision_id"], event_id=e.event_id, outcome=p["outcome"], valid=p["valid"], action=action
+    )
+    if p["closed"]:
+        s.closed[p["decision_id"]] = p["outcome"]
+    if p["outcome"] not in WAITS:
+        being.waiting_since = None
+    elif being.waiting_since is None:
+        being.waiting_since = e.day
+    context = p["context"]
+    if context and context["delivery"] == "terkirim":
+        sent = context["items_loaded"]
+        being.inbox = [m for m in being.inbox if m.message_id not in sent]
+        being.known = [*being.known, *(i for i in sent if i not in being.known)]
+
+
+def _attempt_recorded(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["owner_id"]]
+    being.energy_ae = max(0, being.energy_ae - (p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"]))
+
+
+def _plan_closed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["agent_id"]]
+    if being.plan is None or being.plan.plan_id != p["plan_id"]:
+        raise ValueError(f"rencana {p['plan_id']} tidak aktif")
+    being.plan, being.ruling_decision = None, None
+    being.plan_ended = (e.day, p["reason"]) if p["reason"] in ("plan_finished", "plan_failed") else None
+
+
+def _goal_changed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    apply_goal(s.beings[p["agent_id"]], p)
+
+
+def _note_changed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    apply_note(s.beings[p["agent_id"]], p)
+
+
+def _plan_set(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being, plan = s.beings[p["agent_id"]], StandingPlan.model_validate_json(json.dumps(p["plan"]))
+    if being.plan:
+        raise ValueError(f"{being.agent_id} masih punya rencana aktif")
+    being.plan, being.ruling_decision = plan.model_copy(update={"event_id": e.event_id}), plan.decision_id
+
+
+def _rest_started(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["agent_id"]]
+    being.resting_until, being.ruling_decision = p["wake_day"], p["decision_id"]
+
+
+def _action_order(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    if len(set(p["order"])) != len(p["order"]):
+        raise ValueError("urutan aksi memuat individu ganda")
+
+
+def _action_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being, change = s.beings[p["agent_id"]], p["changes"]
+    if being.agent_id in s.acted:
+        raise ValueError(f"{being.agent_id} sudah bertindak hari ini")
+    place = s.places[being.place_id]
+    for pile, name in ((being.carrying, "carrying"), (place.stock, "stock"), (place.waiting, "waiting")):
+        for thing, qty in change[name].items():
+            pile[thing] += qty
+            if pile[thing] < 0:
+                raise ValueError(f"{thing} menjadi negatif")
+    for thing, qty in change["used"].items():
+        s.flow[thing].used += qty
+    if change["place_id"]:
+        being.place_id = change["place_id"]
+    s.acted[being.agent_id] = Acted(
+        source=p["action_source"], decision_id=p["decision_id"], event_id=e.event_id, status=p["status"]
+    )
+    if p["action_source"] == "standing_plan":
+        if STEP.validate_json(json.dumps(p["action"])) != being.plan.steps[being.plan.position]:
+            raise ValueError(f"langkah {p['plan_id']} berbeda dari rencana")
+        being.plan.position += 1
+    fact = Fact(event_id=e.event_id, day=e.day, action=p["action"]["kind"], status=p["status"], reason=p["reason"])
+    being.facts = [*being.facts, fact][-FACTS_KEPT:]
+
+
+def _mark_left(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.marks[p["mark_id"]] = Mark.model_validate(p)
+
+
+def _message_sent(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    s.mail.append(Message.model_validate(p))
+
+
+def _agent_day(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    if p["agent_id"] not in s.beings:
+        raise ValueError(f"{p['agent_id']} tidak dikenal")
+
+
+def _day_closed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    if e.day < s.horizon:
+        s.queue = sorted([*s.queue, *day_schedule(e.day + 1)], key=lambda item: item.key)
+
+
+def _item_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    if not s.queue or s.queue[0].item_id != p["item_id"]:
+        raise ValueError(f"{p['item_id']} bukan kepala antrean")
+    s.queue.pop(0)
+
+
+HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
+    "day_opened": _day_opened,
+    "mark_expired": _mark_expired,
+    "drop_released": _drop_released,
+    "regrown": _regrown,
+    "agent_woke": _agent_woke,
+    "message_delivered": _message_delivered,
+    "observation_frozen": _observation_frozen,
+    "turns_opened": _turns_opened,
+    "turn_order": _turn_order,
+    "decision_made": _decision_made,
+    "attempt_recorded": _attempt_recorded,
+    "plan_closed": _plan_closed,
+    "goal_changed": _goal_changed,
+    "note_changed": _note_changed,
+    "plan_set": _plan_set,
+    "rest_started": _rest_started,
+    "action_order": _action_order,
+    "action_done": _action_done,
+    "mark_left": _mark_left,
+    "message_sent": _message_sent,
+    "agent_day": _agent_day,
+    "day_closed": _day_closed,
+    "item_done": _item_done,
+}
+
+
+def apply_in_place(state: NaturalState, event: Event) -> None:
+    if event.world_id != state.world_id:
+        raise ReducerError(f"{event.event_id} milik dunia {event.world_id}, bukan {state.world_id}")
+    if event.seq <= state.log_seq:
+        return
+    if event.seq != state.log_seq + 1:
+        raise EventGap(f"event urutan {state.log_seq + 1} hilang sebelum {event.event_id}")
+    handler = HANDLERS.get(event.kind)
+    if handler is None:
+        raise ReducerError(f"{event.event_id}: jenis event {event.kind} tidak dikenal di dunia natural")
+    try:
+        handler(state, event.payload, event)
+    except (KeyError, ValueError, StopIteration) as error:
+        raise ReducerError(f"{event.event_id}: {error}") from None
+    state.log_seq = event.seq
+
+
+def reduce(state: NaturalState, events: list[Event]) -> NaturalState:
+    new = state.model_copy(deep=True)
+    for event in events:
+        apply_in_place(new, event)
+    return new
+
+
+def natural_ledger(path: Any, manifest: NaturalManifest, clock: Any) -> Ledger:
+    ledger, energy = Ledger(path, "fixture", clock), manifest.config.energy_ae
+    ledger.open_cycle(FIXTURE_CYCLE, clock.utcnow(), 36_500, FIXTURE_CAP_AE)
+    for pool, percent in (("life", 60), ("research", 25), ("reserve", 15)):
+        ledger.allocate(FIXTURE_CYCLE, "pool", pool, FIXTURE_CAP_AE * percent // 100)
+    ledger.allocate(FIXTURE_CYCLE, "world", manifest.world_id, energy)
+    ledger.allocate(FIXTURE_CYCLE, "run", manifest.run_id, energy, parent=manifest.world_id)
+    for agent_id in BEINGS:
+        owner = f"{manifest.world_id}/{agent_id}"
+        ledger.allocate(FIXTURE_CYCLE, "agent", owner, quota(manifest.config), parent=manifest.world_id)
+    return ledger
+
+
+class NaturalRules:
+    last_phase = "close"
+
+    def initial_state(self, manifest: NaturalManifest) -> NaturalState:
+        return initial_state(manifest)
+
+    def reduce(self, state: NaturalState, events: list[Event]) -> NaturalState:
+        return reduce(state, events)
+
+    def connect(self, engine: Engine, provider: Provider | None, minds: dict[str, Provider | None]) -> Mind:
+        from ..providers.natural import NaturalFixtureTransport
+
+        manifest, config = engine.manifest, engine.manifest.config
+        if provider is None:
+            if config.mode != "fixture":
+                raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")
+            engine.ledger = natural_ledger(engine.ledger_path, manifest, engine.clock)
+            transport = NaturalFixtureTransport(manifest.fixture, config.seed, quota(config), config.option_order)
+            provider = Gateway(transport, engine.ledger, manifest)
+        return Mind(provider, engine.store)
+
+    def catch_up(self, engine: Engine) -> None:
+        return None
+
+    def process(self, engine: Engine, item: NaturalItem) -> DayContext:
+        ctx = DayContext(engine.state.model_copy(deep=True), engine.manifest, item, engine.cortex)
+        PHASES[item.phase_name](ctx)
+        ctx.emit("item_done", {"item_id": item.item_id})
+        check_invariants(ctx.state)
+        return ctx
+

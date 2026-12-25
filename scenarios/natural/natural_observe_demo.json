@@ -1,0 +1,127 @@
+{
+  "fixture_id": "natural_observe_demo",
+  "label": "Contoh sintetis untuk uji pengamat. Bukan contoh perilaku untuk model.",
+  "generator": "demo",
+  "answers": [
+    {
+      "day": 1,
+      "agent_id": "a03",
+      "decision": {
+        "action": {
+          "kind": "observe"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 2,
+      "agent_id": "a03",
+      "decision": {
+        "action": {
+          "kind": "rest",
+          "days": 2
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 1,
+      "agent_id": "a07",
+      "decision": {
+        "action": {
+          "kind": "no_op"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 2,
+      "agent_id": "a07",
+      "decision": {
+        "action": {
+          "kind": "observe"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 3,
+      "agent_id": "a07",
+      "outcome": "budget_denied"
+    },
+    {
+      "day": 1,
+      "agent_id": "a05",
+      "decision": {
+        "action": {
+          "kind": "observe"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 2,
+      "agent_id": "a05",
+      "decision": {
+        "action": {
+          "kind": "observe"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 3,
+      "agent_id": "a05",
+      "decision": {
+        "action": {
+          "kind": "no_op"
+        },
+        "goal_changes": [],
+        "memory_note": null
+      }
+    },
+    {
+      "day": 4,
+      "agent_id": "a05",
+      "decision": {
+        "action": {
+          "kind": "observe"
+        },
+        "goal_changes": [
+          {
+            "op": "create",
+            "text": "contoh tujuan: mengenal semua lokasi"
+          }
+        ],
+        "memory_note": {
+          "op": "write",
+          "text": "contoh catatan: lokasi ini punya water"
+        }
+      }
+    },
+    {
+      "day": 5,
+      "agent_id": "a05",
+      "decision": {
+        "action": {
+          "kind": "no_op"
+        },
+        "goal_changes": [
+          {
+            "op": "revise",
+            "goal_id": "a05-g001",
+            "revision": 1,
+            "text": "contoh tujuan: mengenal dua lokasi terdekat"
+          }
+        ],
+        "memory_note": null
+      }
+    }
+  ]
+}

@@ -15,7 +15,7 @@ from .migrate import SchemaMismatch, current_manifest, current_state, migrate, r
 from .models import SCHEMA_VERSION, Event, Outcome, RunManifest, Skill, Strict, WorldState
 from .reducer import check_sequence, reduce
 from .report import ITEM_TEXT
-from .runs import open_store
+from .runs import open_laboratory
 from .sanitize import digest, refuse_secrets, sanitize_event, sanitize_manifest, sanitize_state, state_text
 from .story import narrate, render_story
 
@@ -171,7 +171,7 @@ def _technology(opening: WorldState, events: list[Event]) -> dict[str, Skill]:
 
 
 def write_chronicle(run: Path, root: Path, clock: Clock, log: Callable[[str], None] = print) -> ChronicleHead:
-    store = open_store(run, clock)
+    store = open_laboratory(run, clock, "chronicle")
     try:
         manifest = sanitize_manifest(current_manifest(store.manifest()))
         live = manifest.config.mode == "live"

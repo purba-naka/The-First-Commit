@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from ..models import Observation, ProviderResult, Source
 from ..store import RunStore
 
@@ -13,6 +15,24 @@ class MissingDecisionTrace(LookupError):
     def __init__(self, decision_id: str):
         super().__init__(f"jejak keputusan {decision_id} hilang dari rekaman")
         self.decision_id = decision_id
+
+
+class JournalProvider:
+    def __init__(self, recording: RunStore):
+        self._recording = recording
+        self.source: Source = "api" if recording.manifest().config.mode == "live" else "fixture"
+
+    def handles(self, decision_id: str, obs: Any) -> bool:
+        return True
+
+    def lost(self, decision_id: str) -> ProviderResult:
+        raise MissingDecisionTrace(decision_id)
+
+    def decide(self, decision_id: str, obs: Any) -> ProviderResult:
+        entry = self._recording.journal_entry(decision_id)
+        if entry is None or entry[1] is None:
+            raise MissingDecisionTrace(decision_id)
+        return entry[1]
 
 
 class ReplayProvider:

@@ -10,7 +10,7 @@ from typing import Any
 from .clock import Clock
 from .models import Event, RunConfig, RunManifest, SenateSpec, Strict, WorldState
 from .report import people
-from .runs import DB_NAME, create_run, fork_opening, open_store, reopen
+from .runs import DB_NAME, create_run, fork_opening, open_laboratory, reopen
 from .scenario import load_scenario
 
 WAYS = {"tanpa": "none", "merata": "equal", "beasiswa": "merit", "pilihan": "free"}
@@ -228,7 +228,7 @@ def render_laws(manifest: RunManifest, events: list[Event], opening: WorldState 
 
 
 def laws_of(run: Path, clock: Clock) -> str:
-    store = open_store(run, clock)
+    store = open_laboratory(run, clock, "laws")
     try:
         return render_laws(store.manifest(), store.events(), fork_opening(store))
     finally:

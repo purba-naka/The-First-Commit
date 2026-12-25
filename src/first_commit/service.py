@@ -7,6 +7,7 @@ import secrets
 import tempfile
 import uuid
 from collections.abc import Callable
+from decimal import Decimal
 from logging.handlers import RotatingFileHandler
 from multiprocessing import AuthenticationError
 from multiprocessing.connection import Client, Connection, Listener
@@ -20,12 +21,14 @@ from .aether import LedgerError, cost_alarms
 from .clock import Clock
 from .live import LiveAccess, LiveNotReady, open_live_gateway, open_live_portraits
 from .models import Observation, ProviderResult, RunManifest
+from .worlds import NATURAL, decode_manifest, decode_observation
+from .worlds.natural_types import NaturalManifest
 
 DOOR = Path("private") / "gateway.json"
 LOG = Path("private") / "logs" / "gateway.log"
 LOG_BYTES = 1_000_000
 LOG_FILES = 5
-PROTOCOL = 1
+PROTOCOL = 2
 
 
 class GatewayRefused(ValueError):
@@ -60,6 +63,7 @@ class GatewayHost:
         self.clock = clock
         self.log = log
         self.runs: dict[str, dict[str, Any]] = {}
+        self.manifests: dict[str, RunManifest | NaturalManifest] = {}
         self._alarmed: set[str] = set()
 
     def _provider(self, request: dict[str, Any]) -> Any:
@@ -68,12 +72,13 @@ class GatewayHost:
             raise GatewayRefused(f"run {request['run_id']} belum dibuka")
         return providers[request["mind"]]
 
-    def _open(self, manifest: RunManifest) -> None:
+    def _open(self, manifest: RunManifest | NaturalManifest) -> None:
         if manifest.run_id in self.runs:
             raise GatewayRefused(f"run {manifest.run_id} sudah dibuka")
         gateway = open_live_gateway(self.access, manifest, self.clock)
-        portraits = open_live_portraits(self.access, manifest, gateway)
+        portraits = None if manifest.world_kind == NATURAL else open_live_portraits(self.access, manifest, gateway)
         self.runs[manifest.run_id] = {"rencana": gateway} | ({"jati": portraits} if portraits else {})
+        self.manifests[manifest.run_id] = manifest
         self.log.info("buka %s dunia %s", manifest.run_id, manifest.world_id)
 
     def _note(self, run_id: str, result: ProviderResult, decision_id: str) -> None:
@@ -90,9 +95,10 @@ class GatewayHost:
     def handle(self, request: dict[str, Any]) -> dict[str, Any]:
         op = request.get("op")
         if op == "hello":
-            return {"protocol": PROTOCOL, "model": self.access.settings.model}
+            cap = str(self.access.settings.run_cap_usd)
+            return {"protocol": PROTOCOL, "model": self.access.settings.model, "run_cap_usd": cap}
         if op == "open":
-            self._open(RunManifest.model_validate(request["manifest"]))
+            self._open(decode_manifest(json.dumps(request["manifest"])))
             return {}
         if op == "close":
             self.close_run(request["run_id"])
@@ -107,7 +113,7 @@ class GatewayHost:
         if op == "lost":
             result = provider.lost(decision_id)
         else:
-            obs = Observation.model_validate_json(json.dumps(request["obs"]))
+            obs = decode_observation(self.manifests[request["run_id"]], json.dumps(request["obs"]))
             if op == "handles":
                 return {"handles": provider.handles(decision_id, obs)}
             result = provider.decide(decision_id, obs)
@@ -245,7 +251,7 @@ class RemoteAccess:
         hello = self.ask("hello")
         if hello["protocol"] != PROTOCOL:
             raise GatewayRefused(f"gateway memakai protokol {hello['protocol']}, engine memakai {PROTOCOL}")
-        self.settings = SimpleNamespace(model=hello["model"])
+        self.settings = SimpleNamespace(model=hello["model"], run_cap_usd=Decimal(hello["run_cap_usd"]))
 
     def ask(self, op: str, **fields: Any) -> dict[str, Any]:
         try:

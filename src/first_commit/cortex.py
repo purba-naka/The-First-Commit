@@ -22,32 +22,13 @@ def decision_id_for(obs: Observation) -> str:
     return f"{obs.agent_id}-k{obs.day:04d}"
 
 
-class Cortex:
-    def __init__(
-        self,
-        policy_name: str,
-        policy: Policy,
-        provider: Provider,
-        journal: RunStore,
-        strategy: Strategy | None = None,
-    ):
-        self.policy_name = policy_name
-        self.policy = policy
+class Mind:
+    def __init__(self, provider: Provider, journal: RunStore):
         self.provider = provider
         self.journal = journal
-        self.strategy = strategy
-        self.advisors: dict[str, Cortex] = {}
-        self.portraits: Cortex | None = None
-        self.civics: Cortex | None = None
-        self.voices: Cortex | None = None
         self.gate: str | None = None
 
-    def close_gates(self, reason: str | None) -> None:
-        for mind in (self, *self.advisors.values(), self.portraits, self.civics, self.voices):
-            if mind is not None:
-                mind.gate = reason
-
-    def ask(self, decision_id: str, obs: Observation) -> ProviderResult | None:
+    def ask(self, decision_id: str, obs: Any) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
         if entry is not None:
             result = entry[1]
@@ -65,6 +46,30 @@ class Cortex:
             result = result.model_copy(update={"decision": None})
         self.journal.journal_resolve(decision_id, result)
         return result
+
+
+class Cortex(Mind):
+    def __init__(
+        self,
+        policy_name: str,
+        policy: Policy,
+        provider: Provider,
+        journal: RunStore,
+        strategy: Strategy | None = None,
+    ):
+        super().__init__(provider, journal)
+        self.policy_name = policy_name
+        self.policy = policy
+        self.strategy = strategy
+        self.advisors: dict[str, Cortex] = {}
+        self.portraits: Cortex | None = None
+        self.civics: Cortex | None = None
+        self.voices: Cortex | None = None
+
+    def close_gates(self, reason: str | None) -> None:
+        for mind in (self, *self.advisors.values(), self.portraits, self.civics, self.voices):
+            if mind is not None:
+                mind.gate = reason
 
     def resolve(self, obs: Observation, closed: dict[str, Outcome]) -> tuple[dict[str, Any], Attempt | None]:
         decision_id = decision_id_for(obs)

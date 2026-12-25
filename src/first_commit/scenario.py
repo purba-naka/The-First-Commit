@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -9,20 +11,22 @@ from pydantic import TypeAdapter
 from .models import PROMPT_VERSION as NO_PROMPT
 from .models import RULES_VERSION, FixtureResponse, RunConfig, RunManifest, Scenario
 from .prompts import resolve_prompt
+from .worlds.natural_types import NaturalFixture
 
 _FIXTURES = TypeAdapter(list[FixtureResponse])
 _REPO_SCENARIOS = Path(__file__).resolve().parents[2] / "scenarios"
 
 
-def _resolve(name: str, subdir: str = "") -> Path:
+def _resolve(name: str, subdir: str = "") -> Path | Traversable:
     direct = Path(name)
     if direct.is_file():
         return direct
-    for base in (Path.cwd() / "scenarios", _REPO_SCENARIOS):
-        candidate = base / subdir / f"{name}.json"
+    packaged = resources.files(__package__).joinpath("resources", "scenarios")
+    for base in (Path.cwd() / "scenarios", _REPO_SCENARIOS, packaged):
+        candidate = base.joinpath(*([subdir] if subdir else []), f"{name}.json")
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError(f"berkas {name} tidak ditemukan di folder scenarios")
+    raise FileNotFoundError(f"berkas {name} tidak ditemukan di folder scenarios maupun di paket")
 
 
 def load_scenario(name: str) -> Scenario:
@@ -31,6 +35,10 @@ def load_scenario(name: str) -> Scenario:
 
 def load_fixtures(name: str) -> list[FixtureResponse]:
     return _FIXTURES.validate_json(_resolve(name, "fixtures").read_text(encoding="utf-8"))
+
+
+def load_natural_fixture(name: str) -> NaturalFixture:
+    return NaturalFixture.model_validate_json(_resolve(name, "natural").read_text(encoding="utf-8"))
 
 
 def build_manifest(

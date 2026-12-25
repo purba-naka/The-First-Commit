@@ -18,6 +18,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/first_commit"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"scenarios" = "first_commit/resources/scenarios"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]

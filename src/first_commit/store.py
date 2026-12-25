@@ -7,6 +7,8 @@ from pathlib import Path
 
 from .clock import Clock, SystemClock
 from .models import CLOSED_IN_PARENT, CLOSING_OUTCOMES, Event, Letter, ProviderResult, RunManifest, Source, WorldState
+from .worlds import decode_manifest, decode_state
+from .worlds.natural_types import NaturalManifest, NaturalState
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -68,11 +70,22 @@ class RunStore:
             self._insert_checkpoint(state)
             self._insert_closed(closed or {})
 
-    def manifest(self) -> RunManifest:
+    @classmethod
+    @contextmanager
+    def read_only(cls, path: Path) -> Iterator[RunStore]:
+        view = cls.__new__(cls)
+        view._clock, view.path, view._world = SystemClock(), path, None
+        view._db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+        try:
+            yield view
+        finally:
+            view.close()
+
+    def manifest(self) -> RunManifest | NaturalManifest:
         body = self._get("manifest")
         if body is None:
             raise LookupError("run tidak memiliki manifest")
-        return RunManifest.model_validate_json(body)
+        return decode_manifest(body)
 
     @property
     def paused(self) -> bool:
@@ -180,17 +193,17 @@ class RunStore:
         rows = self._db.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq", (after,))
         return [Event.model_validate_json(body) for (body,) in rows]
 
-    def opening(self) -> WorldState:
+    def opening(self) -> WorldState | NaturalState:
         row = self._db.execute("SELECT body FROM checkpoints ORDER BY day LIMIT 1").fetchone()
         if row is None:
             raise LookupError("run belum punya keadaan awal")
-        return WorldState.model_validate_json(row[0])
+        return decode_state(self.manifest(), row[0])
 
-    def checkpoint(self, day: int | None = None) -> WorldState:
+    def checkpoint(self, day: int | None = None) -> WorldState | NaturalState:
         query, args = "SELECT body FROM checkpoints ORDER BY day DESC LIMIT 1", ()
         if day is not None:
             query, args = "SELECT body FROM checkpoints WHERE day = ?", (day,)
         row = self._db.execute(query, args).fetchone()
         if row is None:
             raise LookupError(f"checkpoint hari {day} tidak ada")
-        return WorldState.model_validate_json(row[0])
+        return decode_state(self.manifest(), row[0])

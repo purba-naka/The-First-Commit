@@ -13,6 +13,7 @@ from . import __version__
 from .aether import Ledger, LedgerError
 from .assembly import create_assembly_design, laws_of, run_assembly
 from .backup import create_backup, readiness, restore_backup
+from .bias import check_bias, render_bias
 from .channel import Channel, run_pair
 from .chronicle import check_link, read_archive, worlds, write_chronicle
 from .chronos import LEDGER_NAME, Engine
@@ -20,6 +21,7 @@ from .clock import SystemClock
 from .contact import create_contact_design, run_contact
 from .costs import read_standing
 from .endurance import create_endurance_design, run_endurance
+from .estimate import estimate_natural, render_estimate
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
@@ -27,13 +29,25 @@ from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .load import load_test
 from .models import GenesisSpec, Intervention, RunConfig, SpeechSpec, SunSpec, TokenLimits
+from .observer import daily_observer, natural_report, origin_label, render_day, write_natural
+from .observer import render_summary as render_summary_natural
 from .pricing import load_catalog, max_cost_ae
 from .reducer import ReducerError
 from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
 from .routing import snapshot
-from .runs import create_run, export, find_run, fork_opening, new_run_id, open_store, reopen
-from .scenario import load_fixtures, load_scenario
+from .runs import (
+    create_natural_run,
+    create_run,
+    export,
+    find_run,
+    fork_opening,
+    new_run_id,
+    open_laboratory,
+    open_store,
+    reopen,
+)
+from .scenario import load_fixtures, load_natural_fixture, load_scenario
 from .selfhood import create_selfhood_design, run_selfhood
 from .service import LOG, GatewayHost, RemoteAccess, close_log, open_log, serve
 from .settings import API_KEY_NAME, load_settings
@@ -59,6 +73,8 @@ from .trials import (
     run_trial,
     save_state,
 )
+from .worlds import LABORATORY, NATURAL, SUPPORTED, UnsupportedWorld
+from .worlds.natural_types import NaturalConfig
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
@@ -102,15 +118,18 @@ def build_parser() -> argparse.ArgumentParser:
         return sub
 
     run = command("run", "buat dunia baru dan jalankan", needs_run=False)
-    run.add_argument("--scenario", default="pasar_fajar")
+    run.add_argument("--world", default=LABORATORY, help="laboratory (bawaan) atau natural")
+    run.add_argument("--guidance", help="laboratory memakai experiment, natural memakai observe")
+    run.add_argument("--scenario", help="khusus laboratory, bawaan pasar_fajar")
     run.add_argument("--mode", choices=["fixture", "live"], default="fixture")
-    run.add_argument("--policy", choices=["baseline", "hoarder", "instinct", "idle"], default="baseline")
+    run.add_argument("--policy", choices=["baseline", "hoarder", "instinct", "idle"], help="khusus laboratory")
     run.add_argument("--fixtures", help="nama berkas respons contoh")
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--days", type=int, help="panjang dunia, bawaan dari skenario")
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
-    run.add_argument("--api-agents", default="h01", help="mode live: rumah tangga yang memakai API, pisahkan koma")
+    run.add_argument("--api-agents", help="khusus laboratory, mode live: rumah tangga yang memakai API, bawaan h01")
+    run.add_argument("--no-observer", action="store_true", help="natural: jangan menulis laporan harian selama dunia berjalan")
     run.add_argument(
         "--strategy", choices=["planned", "daily", "chosen"],
         help="planned: aturan selalu membangunkan saat krisis, daily: tiap hari, chosen: hanya pemicu pilihan warga",
@@ -125,7 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--speech", choices=["murah", "mahal"], help="warga meminta barang dengan kata, berbiaya murah atau mahal")
     run.add_argument("--daily-ae", type=int, help="jatah Æ sintetis tiap warga per hari, sisanya disimpan matahari")
     run.add_argument("--akasha", type=Path, default=Path("akasha"))
-    run.add_argument("--energy-ae", type=int, default=41_666, help="jatah Æ sintetis untuk seluruh kota")
+    run.add_argument("--energy-ae", type=int, help="jatah Æ seluruh dunia, bawaan 41666 di laboratory, 100000 di natural")
 
     command("resume", "lepas jeda dan lanjutkan sampai akhir")
     command("pause", "minta proses yang berjalan untuk berhenti")
@@ -226,6 +245,17 @@ def build_parser() -> argparse.ArgumentParser:
     save.add_argument("--to", type=Path, required=True)
     load_back = command("restore-backup", "pulihkan backup ke tempat kosong, live tetap tertutup", needs_run=False)
     load_back.add_argument("--from", dest="source", type=Path, required=True)
+    bias = commands.add_parser("natural-checks", help="buktikan pengamat tidak mengubah dunia natural, tulis bias_checks.md")
+    bias.add_argument("--fixtures", default="natural_observe_demo")
+    bias.add_argument("--seed", type=int, default=42)
+    bias.add_argument("--days", type=int, default=30)
+    bias.add_argument("--to", type=Path, required=True)
+    guess = commands.add_parser("estimate", help="perkiraan biaya terburuk dunia natural, tanpa mengirim apa pun")
+    guess.add_argument("--model", help="bawaan dari pengaturan")
+    guess.add_argument("--days", type=int, default=30)
+    guess.add_argument("--seconds-per-day", type=float, default=600)
+    guess.add_argument("--run-cap-usd", type=Decimal)
+    guess.add_argument("--max-calls", type=int)
     commands.add_parser("check", help="periksa ledger dan biaya tertahan sebelum mode live")
     commands.add_parser("gateway", help="jalankan proses terpisah yang memegang key dan ledger")
     histories = commands.add_parser("timelines", help="bandingkan empat cabang dari masa lalu yang sama")
@@ -257,7 +287,62 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+LAB_FLAGS = (
+    "scenario", "policy", "api_agents", "strategy", "use_routing", "skill", "memory", "stories", "genesis", "portraits",
+    "speech", "daily_ae",
+)
+LAB_DEFAULTS = {"scenario": "pasar_fajar", "policy": "baseline", "api_agents": "h01", "energy_ae": 41_666}
+
+
+def _choose_world(args: argparse.Namespace) -> None:
+    if args.world not in SUPPORTED:
+        raise UnsupportedWorld(f"--world {args.world} tidak dikenal, pilihannya {', '.join(SUPPORTED)}")
+    if args.guidance == "gentle":
+        raise UnsupportedWorld("--guidance gentle belum tersedia, ditunda sampai isolasi cabang terbukti")
+    expected = "observe" if args.world == NATURAL else "experiment"
+    if args.guidance not in (None, expected):
+        raise UnsupportedWorld(f"--guidance {args.guidance} tidak berlaku untuk dunia {args.world}, pakai {expected}")
+    if args.world == NATURAL:
+        given = [f"--{name.replace('_', '-')}" for name in LAB_FLAGS if getattr(args, name) not in (None, False, [])]
+        if given:
+            raise UnsupportedWorld(f"dunia natural menolak {', '.join(given)}, itu aturan laboratory")
+        return
+    if args.no_observer:
+        raise UnsupportedWorld("--no-observer hanya untuk dunia natural")
+    for name, value in LAB_DEFAULTS.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
+
+
+def _run_natural(args: argparse.Namespace) -> None:
+    live, clock = args.mode == "live", SystemClock()
+    if live and args.fixtures:
+        raise ValueError("mode live tidak memakai respons contoh")
+    access = engine_access(args) if live else None
+    fixture = None if live else load_natural_fixture(args.fixtures or "natural_observe_demo")
+    energy = args.energy_ae
+    if energy is None:
+        energy = int(access.settings.run_cap_usd * 1_000_000) if live else 100_000
+    config = NaturalConfig(
+        seed=args.seed,
+        days=30 if args.days is None else args.days,
+        seconds_per_day=args.seconds_per_day,
+        mode=args.mode,
+        energy_ae=energy,
+    )
+    run_id = f"{clock.utcnow():%Y%m%dT%H%M%S%f}Z-natural-s{config.seed}"
+    observer = None if args.no_observer else daily_observer(args.runs_dir / run_id)
+    path, engine = create_natural_run(args.runs_dir, config, clock, fixture, access, run_id, observer)
+    print(f"run {path.name}")
+    print(f"dunia {engine.manifest.world_id} · natural · observe · sumber {origin_label(engine.manifest)}")
+    _advance(path, engine, args.until)
+
+
 def _run(args: argparse.Namespace) -> None:
+    _choose_world(args)
+    if args.world == NATURAL:
+        _run_natural(args)
+        return
     scenario = load_scenario(args.scenario)
     access = engine_access(args) if args.mode == "live" else None
     if access and args.fixtures:
@@ -492,6 +577,17 @@ def _restore_backup(args: argparse.Namespace) -> None:
         print("mode live ditutup sampai ledger dicocokkan dengan provider, lihat first-commit check")
 
 
+def _estimate(args: argparse.Namespace) -> None:
+    settings = load_settings()
+    model = args.model or settings.model
+    if model is None:
+        raise ValueError("pilih model lewat --model atau FIRST_COMMIT_MODEL")
+    if model not in load_catalog():
+        raise LookupError(f"model {model} tidak ada di katalog")
+    cap, calls = args.run_cap_usd or settings.run_cap_usd, args.max_calls or settings.run_cap_calls
+    print(render_estimate(estimate_natural(load_catalog()[model], args.days, cap, calls, args.seconds_per_day)))
+
+
 def _load_test(args: argparse.Namespace) -> None:
     sizes = [int(size) for size in args.sizes.split(",")]
     print("warga  energi Æ     detik/hari  event/hari  MB/hari  berpikir %  layanan %")
@@ -516,8 +612,8 @@ def _announce(path: Path, engine: Engine) -> None:
 
 def _fork(args: argparse.Namespace) -> None:
     clock = SystemClock()
-    access = engine_access(args) if args.mode == "live" else None
     origin = origin_from_run(find_run(args.runs_dir, args.run), args.day, clock)
+    access = engine_access(args) if args.mode == "live" else None
     changes = _changes(args.set)
     if args.shock:
         changes["interventions"] = [_shock(text, args.author, args.stop_below) for text in args.shock]
@@ -536,6 +632,8 @@ def _restore(args: argparse.Namespace) -> None:
 def _pair(args: argparse.Namespace) -> None:
     clock = SystemClock()
     paths = [find_run(args.runs_dir, name) for name in (args.run, args.other)]
+    for path in paths:
+        open_laboratory(path, clock, "pair").close()
     channel = Channel(args.runs_dir / f"kanal-{'--'.join(sorted(p.name for p in paths))}.sqlite")
     engines: list[Engine] = []
     try:
@@ -580,7 +678,28 @@ def _standing(path: Path, store: RunStore) -> dict[str, dict[str, Any]] | None:
     return read_standing(book, manifest.run_id)
 
 
+def _finish_natural(path: Path, engine: Engine, status: str) -> None:
+    state = engine.state
+    print(f"hari {state.day}/{state.horizon} · {status} · {state.log_seq} event · mode {engine.manifest.config.mode}")
+    try:
+        report = natural_report(engine.store, _standing(path, engine.store))
+        write_natural(path, report)
+        whole = report["summary"]["everyone"]
+        print(
+            f"catatan status {whole['days']} · kesempatan {whole['opportunities']} · keputusan sah {whole['valid_decisions']} · "
+            f"tertunda {whole['budget_denied']['count']}"
+        )
+    except OSError as error:
+        print(f"laporan gagal ditulis ({error}), dunia tetap tersimpan")
+    if engine.observer_error:
+        print(f"pengamat sempat gagal pada {engine.observer_error}, dunia tidak terpengaruh")
+    engine.close()
+
+
 def _finish(path: Path, engine: Engine, status: str) -> None:
+    if engine.manifest.world_kind == NATURAL:
+        _finish_natural(path, engine, status)
+        return
     summary = export(path, engine.store, _standing(path, engine.store))["summary"]
     print(
         f"hari {engine.state.day}/{engine.state.horizon} · {status} · {engine.state.log_seq} event · "
@@ -704,9 +823,20 @@ def _existing(args: argparse.Namespace) -> None:
         store.close()
         print(f"jeda diminta untuk {path.name}")
         return
+    natural = store.manifest().world_kind == NATURAL
     if args.command == "report":
         if (args.agent is None) != (args.day is None):
             raise ValueError("--agent dan --day dipakai bersama")
+        if natural:
+            manifest, standing = store.manifest(), _standing(path, store)
+            if args.agent:
+                print(render_day(manifest, store.events(), args.agent, args.day, standing))
+            else:
+                report = natural_report(store, standing)
+                write_natural(path, report)
+                print(render_summary_natural(report["summary"]))
+            store.close()
+            return
         if args.agent:
             manifest = store.manifest()
             agent_id, standing = find_agent(manifest, args.agent), _standing(path, store)
@@ -727,7 +857,8 @@ def _existing(args: argparse.Namespace) -> None:
     if args.command == "resume":
         store.paused = False
     store.close()
-    engine = reopen(path, clock, engine_access(args) if live else None)
+    observer = daily_observer(path) if natural else None
+    engine = reopen(path, clock, engine_access(args) if live else None, observer)
     if args.command in ("resume", "run-until"):
         _advance(path, engine, getattr(args, "day", None))
     elif args.command == "step-day":
@@ -783,6 +914,16 @@ def main(argv: list[str] | None = None) -> int:
             path, _ = create_endurance_design(args.root, [int(seed) for seed in args.seeds.split(",")], clock)
             run_endurance(path, clock, lambda line: print(line, flush=True))
             print(f"hasil: {path / 'decision.md'}")
+        elif args.command == "natural-checks":
+            fixture = load_natural_fixture(args.fixtures)
+            found = check_bias(NaturalConfig(seed=args.seed, days=args.days), fixture, SystemClock())
+            args.to.mkdir(parents=True, exist_ok=True)
+            (args.to / "bias_checks.md").write_text(render_bias(found, fixture), encoding="utf-8", newline="\n")
+            changed = [name for name, r in found["same"].items() if r["differences"]]
+            print(f"pengamat {'MENGUBAH dunia pada ' + ', '.join(changed) if changed else 'tidak mengubah dunia'}")
+            print(f"hasil: {args.to / 'bias_checks.md'}")
+        elif args.command == "estimate":
+            _estimate(args)
         elif args.command == "load-test":
             _load_test(args)
         elif args.command == "backup":
@@ -808,11 +949,11 @@ def main(argv: list[str] | None = None) -> int:
             run_lineage(path, clock, lambda line: print(line, flush=True))
             print(f"hasil: {path / 'decision.md'}")
         elif args.command == "family":
-            store = open_store(find_run(args.runs_dir, args.run), SystemClock())
+            store = open_laboratory(find_run(args.runs_dir, args.run), SystemClock(), "family")
             print(render_family(store.checkpoint()))
             store.close()
         elif args.command == "stories":
-            store = open_store(find_run(args.runs_dir, args.run), SystemClock())
+            store = open_laboratory(find_run(args.runs_dir, args.run), SystemClock(), "stories")
             print(render_stories(store.manifest(), store.events()))
             store.close()
         elif args.command == "contracts":

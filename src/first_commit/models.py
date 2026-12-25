@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
@@ -39,13 +39,14 @@ class Strict(BaseModel):
 
 
 class QueueItem(Strict):
+    phases: ClassVar[tuple[str, ...]] = PHASES
     day: int
     phase: int
     seq: int = 0
 
     @property
     def phase_name(self) -> str:
-        return PHASES[self.phase]
+        return self.phases[self.phase]
 
     @property
     def item_id(self) -> str:
@@ -180,6 +181,7 @@ class ContextTrace(Strict):
     body_sha256: str
     body_bytes: int
     memories_loaded: list[str] = []
+    items_loaded: list[str] = []
     identity_loaded: bool = False
     delivery: Literal["tidak_dikirim", "terkirim", "tidak_pasti"]
 
@@ -558,6 +560,8 @@ class RunManifest(Strict):
     fixtures: list[FixtureResponse] = []
     content_sha256: str
     fork: ForkOrigin | None = None
+    world_kind: Literal["laboratory"] = "laboratory"
+    guidance: Literal["experiment"] = "experiment"
 
 
 class AgentState(Strict):

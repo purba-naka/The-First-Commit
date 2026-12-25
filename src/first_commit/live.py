@@ -13,10 +13,22 @@ from .models import RunManifest
 from .pricing import PriceVersion, load_catalog
 from .prompts import PROMPT_VERSIONS, PromptUnfit, check_prompt, check_routes, needed_features
 from .providers import DeliveryTimeout, NotSent
-from .providers.cosmosin import CosmosinClient, CosmosinTransport, PortraitWriter, parse_usage, request_key
+from .providers.cosmosin import (
+    ADAPTER_VERSION,
+    CosmosinClient,
+    CosmosinTransport,
+    PortraitWriter,
+    parse_usage,
+    request_key,
+)
+from .providers.natural import FIXTURE_ADAPTER, NATURAL_FIXTURE_PRICE, NaturalTransport, natural_sampling
 from .routing import RULE, RoutedProvider
 from .senate import energy_shares
 from .settings import Settings
+from .worlds import NATURAL
+from .worlds.natural import quota
+from .worlds.natural_prompt import NATURAL_PROMPT
+from .worlds.natural_types import BEINGS, NaturalManifest
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
 CYCLE_DAYS = 30
@@ -132,8 +144,12 @@ def split_energy(manifest: RunManifest, run_cap_ae: int) -> EnergySplit:
 
 
 def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
+    if access is None:
+        raise LiveNotReady("run live hanya dapat dilanjutkan lewat akses live")
     if remote := getattr(access, "open_run", None):
         return remote(manifest)
+    if manifest.world_kind == NATURAL:
+        return _open_natural_gateway(access, manifest, clock)
     settings = access.settings
     missing = settings.missing_for_live()
     if missing:
@@ -211,6 +227,51 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         provider = RoutedProvider(defaults, granted, ledger)
         provider.revoked = {c: reason for c in config.grants if (reason := ledger.revoked(f"{world}/hak-{c}"))}
         return provider
+    except BaseException:
+        ledger.close()
+        raise
+
+
+def describe_provider(model_id: str | None) -> dict[str, Any]:
+    if model_id is None:
+        price, adapter = NATURAL_FIXTURE_PRICE, FIXTURE_ADAPTER
+    else:
+        price, adapter = load_catalog()[model_id], ADAPTER_VERSION
+    return {
+        "prompt_version": NATURAL_PROMPT,
+        "adapter_version": adapter,
+        "provider_id": price.provider_id,
+        "pricing_version": price.pricing_version,
+        "sampling": natural_sampling(price),
+    }
+
+
+def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: Clock) -> Gateway:
+    settings, config = access.settings, manifest.config
+    if missing := settings.missing_for_live():
+        raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
+    if settings.model != config.model_id:
+        raise LiveNotReady(f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}")
+    now = describe_provider(config.model_id)
+    if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:
+        raise LiveNotReady(f"batas eksperimen: {', '.join(changed)} berubah sejak dunia dibuat, tidak ada kiriman baru")
+    run_cap = _ae(settings.run_cap_usd)
+    if config.energy_ae > run_cap:
+        raise LiveNotReady(f"dunia membagikan {config.energy_ae} Æ, tetapi batas run hanya {run_cap} Æ")
+    verify_price(access.client, settings.price)
+    ledger = Ledger(access.ledger_path, "live", clock)
+    try:
+        if problems := ledger.audit():
+            raise LiveNotReady(f"ledger tidak konsisten: {'; '.join(problems[:3])}")
+        cycle_id, world = ensure_live_cycle(access, ledger, clock), manifest.world_id
+        if ledger.funded_elsewhere(world, cycle_id):
+            raise LiveNotReady("batas eksperimen: siklus biaya berganti sejak dunia dibuat")
+        ledger.allocate(cycle_id, "world", world, run_cap)
+        ledger.allocate(cycle_id, "run", manifest.run_id, run_cap, parent=world, max_calls=settings.run_cap_calls)
+        for agent_id in BEINGS:
+            ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
+        transport = NaturalTransport(access.client, settings.price, config.option_order)
+        return Gateway(transport, ledger, manifest, access.pool)
     except BaseException:
         ledger.close()
         raise

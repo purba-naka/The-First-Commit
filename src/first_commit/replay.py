@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from .chronos import Engine
-from .models import RULES_VERSION
-from .providers.replay import ReplayPortraits, ReplayProvider
-from .reducer import check_sequence, reduce
+from .models import RunManifest
+from .providers.replay import JournalProvider, ReplayPortraits, ReplayProvider
+from .reducer import check_sequence
 from .store import RunStore
+from .worlds import NATURAL, UnsupportedWorld, check_rules
+from .worlds.natural_types import NaturalManifest
 
 
 class ReplayMismatch(Exception):
@@ -18,14 +21,28 @@ class ReplayResult:
     from_day: int
     to_day: int
     events: int
-    score: int
+    score: int | None
+
+
+def _minds(source: RunStore, manifest: RunManifest | NaturalManifest) -> dict[str, Any]:
+    if manifest.world_kind == NATURAL:
+        return {"provider": JournalProvider(source)}
+    return {
+        "provider": ReplayProvider(source),
+        "portraits": ReplayPortraits(source),
+        "civics": ReplayPortraits(source),
+        "voices": ReplayPortraits(source),
+    }
 
 
 def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     manifest = source.manifest()
-    if manifest.rules_version != RULES_VERSION:
-        raise ReplayMismatch(f"rekaman memakai aturan {manifest.rules_version}, engine memakai {RULES_VERSION}")
-    first = manifest.fork.fork_day if manifest.fork else 0
+    try:
+        check_rules(manifest)
+    except UnsupportedWorld as error:
+        raise ReplayMismatch(str(error)) from None
+    natural = manifest.world_kind == NATURAL
+    first = manifest.fork.fork_day if not natural and manifest.fork else 0
     start = source.checkpoint(max(from_day, first))
     recorded = source.events(after=start.log_seq)
     check_sequence(recorded, start.log_seq)
@@ -36,14 +53,7 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
         for day, letter in source.inbox():
             if day > start.day:
                 scratch.deliver(letter, day)
-        engine = Engine(
-            scratch,
-            state=start,
-            provider=ReplayProvider(source),
-            portraits=ReplayPortraits(source),
-            civics=ReplayPortraits(source),
-            voices=ReplayPortraits(source),
-        )
+        engine = Engine(scratch, state=start, **_minds(source, manifest))
         position = start.log_seq
         last = recorded[-1].seq if recorded else position
         while engine.state.log_seq < last:
@@ -54,8 +64,8 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
                 if original != event:
                     raise ReplayMismatch(f"{event.event_id} berbeda dari rekaman")
                 position = event.seq
-        if engine.state != reduce(start, recorded):
+        if engine.state != engine.rules.reduce(start, recorded):
             raise ReplayMismatch("state akhir berbeda dari rekaman")
-        return ReplayResult(start.day, engine.state.day, len(recorded), engine.state.score)
+        return ReplayResult(start.day, engine.state.day, len(recorded), None if natural else engine.state.score)
     finally:
         scratch.close()

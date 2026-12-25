@@ -21,6 +21,7 @@ ADAPTER_VERSION = "cosmosin-1"
 MAX_OUTPUT_TOKENS = 400
 TEMPLATE_OVERHEAD_TOKENS = 256
 MAX_BODY_BYTES = 1_000_000
+MAX_PATIENCE_SECONDS = 60
 
 FILTER_CODES = frozenset({"content_blocked", "content_policy_violation"})
 RATE_CODES = frozenset(
@@ -84,6 +85,10 @@ class CosmosinClient:
         self._post_interval = post_interval
         self._next_post = 0.0
 
+    def _respect(self, retry_after: str | None) -> None:
+        if retry_after and retry_after.strip().isdecimal():
+            self._next_post = max(self._next_post, time.monotonic() + int(retry_after))
+
     def request(
         self, method: str, path: str, body: bytes | None = None, headers: dict[str, str] | None = None
     ) -> HttpReply:
@@ -93,7 +98,10 @@ class CosmosinClient:
         if body is not None:
             sent["Content-Type"] = "application/json"
         if method == "POST":
-            time.sleep(max(0.0, self._next_post - time.monotonic()))
+            wait = self._next_post - time.monotonic()
+            if wait > MAX_PATIENCE_SECONDS:
+                raise NotSent
+            time.sleep(max(0.0, wait))
             self._next_post = time.monotonic() + self._post_interval
         connection = self._connect(self._connect_timeout)
         request_id = None
@@ -110,6 +118,7 @@ class CosmosinClient:
                 connection.request(method, path, body=body, headers=sent)
                 response = connection.getresponse()
                 request_id = response.getheader("x-request-id")
+                self._respect(response.getheader("Retry-After"))
                 chunks, size = [], 0
                 while not response.isclosed():
                     remaining = ends - time.monotonic()

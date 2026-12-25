@@ -15,7 +15,7 @@ from .chronicle import check_link, read_archive, write_chronicle
 from .clock import Clock
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .models import Event, RunConfig, RunManifest, SenateSpec, Strict, WorldState
-from .runs import DB_NAME, create_run, open_store
+from .runs import DB_NAME, create_run, open_laboratory
 from .scenario import load_scenario
 
 MEASURES = {
@@ -144,7 +144,7 @@ def measure(events: list[Event], state: WorldState) -> dict[str, Any]:
 def compare_worlds(path_a: Path, path_b: Path, clock: Clock) -> dict[str, Any]:
     sides = []
     for path in (path_a, path_b):
-        store = open_store(path, clock)
+        store = open_laboratory(path, clock, "compare")
         try:
             sides.append((store.manifest(), store.events(), store.checkpoint()))
         finally:

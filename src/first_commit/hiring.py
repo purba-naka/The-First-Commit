@@ -11,7 +11,7 @@ from .contracts import TERM_DAYS, personal_trust, public_record
 from .models import ConsultantSpec, Event, RunConfig, RunManifest, Strict, WorldState
 from .reducer import initial_state, reduce
 from .report import build_report
-from .runs import DB_NAME, create_run, open_store, reopen
+from .runs import DB_NAME, create_run, open_laboratory, reopen
 from .scenario import load_scenario
 
 Way = Literal["mandiri", "jasa", "termurah"]
@@ -257,7 +257,7 @@ def render_tenders(manifest: RunManifest, events: list[Event]) -> str:
 
 
 def list_contracts(run: Path, clock: Clock, contract_id: str | None = None) -> str:
-    store = open_store(run, clock)
+    store = open_laboratory(run, clock, "contracts")
     try:
         manifest, events = store.manifest(), store.events()
     finally:
