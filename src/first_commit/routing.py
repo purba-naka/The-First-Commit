@@ -39,6 +39,30 @@ class Evidence(Strict):
     evaluation_version: str = EVALUATION_VERSION
 
     @property
+    def identity(self) -> dict[str, str]:
+        return {
+            "mode": self.mode,
+            "kategori": self.category,
+            "pembanding": self.comparator,
+            "kandidat": self.candidate,
+            "versi pembanding": self.versions.get(self.comparator, ""),
+            "versi kandidat": self.versions.get(self.candidate, ""),
+            "aturan evaluasi": self.evaluation_version,
+        }
+
+    @property
+    def flaw(self) -> str | None:
+        if not (self.versions.get(self.comparator) and self.versions.get(self.candidate)):
+            return "versi kandidat atau pembanding tidak tercatat"
+        if self.evaluation_version != EVALUATION_VERSION:
+            return f"aturan evaluasi {self.evaluation_version} bukan {EVALUATION_VERSION}"
+        if len(set(self.sample_ids)) != len(self.sample_ids) or not 0 <= self.complete <= len(self.sample_ids):
+            return "daftar sampel berulang atau tidak lengkap"
+        if not all(0 <= wins <= self.complete for wins in (self.comparator_success, self.candidate_success)):
+            return "jumlah keberhasilan melebihi pasangan lengkap"
+        return None
+
+    @property
     def candidate_is_cheaper(self) -> bool:
         if self.comparator_unsettled or self.candidate_unsettled or not self.candidate_success:
             return False
@@ -81,6 +105,7 @@ class Right(Strict):
     streak: int = 0
     streak_for: str | None = None
     streak_samples: list[str] = []
+    streak_proof: dict[str, str] = {}
     cooldown: int = 0
 
 
@@ -127,9 +152,12 @@ def _log(state: RoutingState, at: str, evidence: Evidence, action: str, detail: 
 
 
 def _doubts(pilot: Evidence, confirm: Evidence) -> str | None:
-    pair = (pilot, confirm)
-    if any((e.comparator, e.candidate, e.versions) != (pilot.comparator, pilot.candidate, pilot.versions) for e in pair):
-        return "pilot dan konfirmasi memakai versi berbeda"
+    if differs := [name for name, value in pilot.identity.items() if confirm.identity[name] != value]:
+        versions = all(name.startswith("versi") for name in differs)
+        return f"pilot dan konfirmasi memakai {'versi berbeda' if versions else f'{', '.join(differs)} berbeda'}"
+    for name, e in (("pilot", pilot), ("konfirmasi", confirm)):
+        if e.flaw:
+            return f"{name} tidak sah: {e.flaw}"
     if set(pilot.sample_ids) & set(confirm.sample_ids):
         return "konfirmasi memakai sampel pilot"
     for name, e in (("pilot", pilot), ("konfirmasi", confirm)):
@@ -150,7 +178,7 @@ def consider_promotion(state: RoutingState, pilot: Evidence, confirm: Evidence, 
         return state
     doubt = _doubts(pilot, confirm)
     if doubt:
-        _log(state, at, confirm, "promosi_ditolak", doubt)
+        _log(state, at, pilot, "promosi_ditolak", doubt)
         return state
     right.grant = Grant(
         candidate=pilot.candidate,
@@ -170,10 +198,19 @@ def consider_promotion(state: RoutingState, pilot: Evidence, confirm: Evidence, 
 def review_window(state: RoutingState, evidence: Evidence, at: str) -> RoutingState:
     state = state.model_copy(deep=True)
     right = _right(state, evidence)
+    if evidence.flaw:
+        right.streak, right.streak_for, right.streak_samples, right.streak_proof = 0, None, [], {}
+        _log(state, at, evidence, "jendela_dicatat", f"bukti tidak sah: {evidence.flaw}")
+        return state
     if right.cooldown:
         right.cooldown -= 1
         _log(state, at, evidence, "jeda", f"sisa jeda {right.cooldown} jendela")
         return state
+    changed = [name for name, value in evidence.identity.items() if right.streak_proof.get(name) != value]
+    note = ""
+    if right.streak and changed:
+        note = f", hitungan diulang karena {', '.join(changed)} berubah"
+        right.streak, right.streak_samples = 0, []
     fresh = not set(evidence.sample_ids) & set(right.streak_samples)
     good = (
         evidence.complete >= MIN_PAIRS
@@ -187,16 +224,15 @@ def review_window(state: RoutingState, evidence: Evidence, at: str) -> RoutingSt
     elif fresh and not evidence.candidate_is_cheaper:
         doubt = "bukti biaya belum cukup untuk menyebut kandidat lebih murah"
     if doubt:
-        right.streak, right.streak_for, right.streak_samples = 0, None, []
-        _log(state, at, evidence, "jendela_dicatat", f"{detail}, {doubt}")
+        right.streak, right.streak_for, right.streak_samples, right.streak_proof = 0, None, [], {}
+        _log(state, at, evidence, "jendela_dicatat", f"{detail}, {doubt}{note}")
         return state
-    if right.streak_for != evidence.candidate:
-        right.streak, right.streak_samples = 0, []
     right.streak += 1
     right.streak_for = evidence.candidate
+    right.streak_proof = evidence.identity
     right.streak_samples = right.streak_samples + evidence.sample_ids
     if right.streak < WINDOWS_TO_DEMOTE:
-        _log(state, at, evidence, "jendela_dicatat", f"{detail}, memenuhi syarat {right.streak}/{WINDOWS_TO_DEMOTE}")
+        _log(state, at, evidence, "jendela_dicatat", f"{detail}, memenuhi syarat {right.streak}/{WINDOWS_TO_DEMOTE}{note}")
         return state
     state.rights[evidence.category] = Right(default=evidence.candidate, cooldown=1)
     _log(state, at, evidence, "demosi", f"{detail}, default menjadi {evidence.candidate}")

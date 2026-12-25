@@ -1,5 +1,7 @@
 import csv
 import hashlib
+import json
+import shutil
 from decimal import Decimal
 
 import pytest
@@ -7,6 +9,7 @@ from pydantic import SecretStr
 
 from fake_cosmosin import KEY, MODEL, PLAN, FakeCosmosin, completion
 from first_commit.aether import Ledger
+from first_commit.agents import category_of
 from first_commit.experiment import create_design, run_experiment
 from first_commit.live import LiveAccess
 from first_commit.models import RouteGrant, RunConfig
@@ -16,7 +19,16 @@ from first_commit.routing import RoutingState, effective
 from first_commit.runs import create_run, open_store, reopen
 from first_commit.scenario import load_scenario
 from first_commit.settings import Settings
-from first_commit.trials import Candidate, TrialPostponed, create_trial, load_state, run_trial, save_state
+from first_commit.shadow import Sample, state_at_decision
+from first_commit.trials import (
+    Candidate,
+    TrialPostponed,
+    _Desk,
+    create_trial,
+    load_state,
+    run_trial,
+    save_state,
+)
 from helpers import FakeClock
 
 PRO = "deepseek-v4-pro"
@@ -203,3 +215,133 @@ def test_all_rule_routes_do_not_open_live_mode(tmp_path, server):
     with pytest.raises(ValueError, match="tidak perlu mode live"):
         create_run(tmp_path / "runs", load_scenario("pasar_fajar"), config, [], FakeClock(), access_for(tmp_path, server))
     assert server.posts == []
+
+
+V1, V2 = f"{MODEL}@pasar-id-1", f"{MODEL}@pasar-id-2"
+
+
+@pytest.fixture(scope="module")
+def recorded(tmp_path_factory):
+    server, root = FakeCosmosin(), tmp_path_factory.mktemp("rekaman")
+    access = access_for(root, server)
+    settings = access.settings.model_copy(update={"run_cap_usd": Decimal("0.2")})
+    access = LiveAccess(settings, access.client, access.ledger_path, "research")
+    config = RunConfig(
+        mode="live", model_id=MODEL, api_agents=[f"h{i:02d}" for i in range(1, 11)], strategy="planned", days=20,
+        routes={"routine": V1, "crisis": V2},
+    )
+    scenario = load_scenario("pasar_fajar_ketat")
+    path, engine = create_run(root / "sumber" / "runs", scenario, config, [], FakeClock(), access)
+    engine.run_until()
+    assert engine.manifest.prompt_version == "pasar-id-2"
+    used = {
+        (category_of(e.payload["triggers"]), e.payload["context"]["prompt_version"])
+        for e in engine.store.events()
+        if e.kind == "decision_made" and e.payload.get("context")
+    }
+    assert used == {("routine", "pasar-id-1"), ("crisis", "pasar-id-2")}
+    engine.close()
+    server.close()
+    return root / "sumber"
+
+
+@pytest.fixture
+def copied(tmp_path, recorded):
+    shutil.copytree(recorded, tmp_path / "sumber")
+    return tmp_path / "sumber"
+
+
+def judge(tmp_path, source, category, comparator, server, allow_paid=True, candidate="aturan"):
+    access = access_for(tmp_path, server)
+    try:
+        path, (evidence, _, rows) = trial(
+            tmp_path, source, category, comparator, candidate, access=access, pairs=5, cap_ae=200_000, allow_paid=allow_paid
+        )
+        return evidence, rows, path
+    finally:
+        assert server.posts == []
+
+
+@pytest.mark.parametrize("allow_paid", [False, True])
+def test_l1_a_recording_keeps_the_label_of_the_prompt_really_used(tmp_path, recorded, server, allow_paid):
+    with pytest.raises(TrialPostponed, match="hanya 0 sampel layak dari 10.*prompt_berbeda 10"):
+        judge(tmp_path, recorded, "routine", V2, server, allow_paid)
+    listed = json.loads(next((tmp_path / "trials").glob("*/excluded.json")).read_text(encoding="utf-8"))
+    assert len(listed) == 10 and set(listed.values()) == {"prompt_berbeda"}
+    for category, name in (("crisis", V2), ("routine", V1)):
+        evidence, rows, _ = judge(tmp_path / category, recorded, category, name, server, allow_paid)
+        assert [e.complete for e in evidence] == [5, 5]
+        assert {(r["comparator_origin"], r["comparator_cost_ae"]) for r in rows} == {("rekaman", 101)}
+
+
+def journal(source, change):
+    path = next((source / "runs").iterdir())
+    store = open_store(path, FakeClock())
+    for decision_id, body in store._db.execute("SELECT decision_id, result FROM journal").fetchall():
+        changed = change(json.loads(body))
+        store._db.execute("UPDATE journal SET result = ? WHERE decision_id = ?", (json.dumps(changed), decision_id))
+    store.close()
+
+
+def in_context(**changes):
+    return lambda body: {**body, "context": {**body["context"], **changes}}
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (lambda body: {**body, "context": None}, "metadata_hilang"),
+        (lambda body: {**body, "model_version": None}, "metadata_hilang"),
+        (in_context(pricing_version=None), "metadata_hilang"),
+        (in_context(processed=None), "metadata_hilang"),
+        (lambda body: {**body, "source": "fixture"}, "sumber_berbeda"),
+        (lambda body: {**body, "model_version": PRO}, "model_berbeda"),
+        (in_context(prompt_version="pasar-id-3"), "prompt_berbeda"),
+        (in_context(pricing_version="tarif-lama"), "tarif_berbeda"),
+        (in_context(body_sha256="0" * 64), "konteks_berbeda"),
+        (in_context(delivery="tidak_dikirim", processed="tidak"), "tidak_terbukti_diproses"),
+        (in_context(delivery="tidak_pasti", processed="tidak_pasti"), "tidak_terbukti_diproses"),
+    ],
+)
+def test_l1_one_wrong_or_missing_fact_removes_the_pair(tmp_path, copied, server, change, reason):
+    journal(copied, change)
+    with pytest.raises(TrialPostponed, match=f"{reason} 10"):
+        judge(tmp_path, copied, "crisis", V2, server)
+
+
+def test_l1_the_run_mode_must_match_the_design(tmp_path, copied, server):
+    store = open_store(next((copied / "runs").iterdir()), FakeClock())
+    manifest = store.manifest()
+    body = manifest.model_copy(update={"config": manifest.config.model_copy(update={"mode": "fixture"})})
+    store._db.execute("UPDATE meta SET value = ? WHERE key = 'manifest'", (body.model_dump_json(),))
+    store.close()
+    with pytest.raises(TrialPostponed, match="mode_berbeda 10"):
+        judge(tmp_path, copied, "crisis", V2, server)
+
+
+def test_l1_reading_the_journal_repeats_the_check(tmp_path, recorded):
+    path, design = create_trial(
+        tmp_path / "trials", recorded, "routine", V2, "aturan", FakeClock(), 5, 200_000, allow_paid=True
+    )
+    desk = _Desk(path, design, FakeClock(), None)
+    run = next((recorded / "runs").iterdir())
+    store = open_store(run, FakeClock())
+    sample = Sample(run=run.name, day=1, agent_id="h01", category="routine")
+    answer = desk.ask(design.comparator, sample, store, state_at_decision(store, 1).observations["h01"])
+    assert (answer.outcome, answer.reason, answer.valid, answer.cost_ae) == (
+        "rekaman_tidak_cocok", "prompt_berbeda", False, 0,
+    )
+    assert desk.ledger is None
+    store.close()
+    desk.close()
+
+
+def test_l1_a_matching_side_may_still_be_compared_with_a_paid_one(tmp_path, recorded, server):
+    server.by_model = {PRO: completion(cost=0.001608)}
+    access = access_for(tmp_path, server)
+    _, (evidence, _, rows) = trial(
+        tmp_path, recorded, "crisis", V2, PRO, access=access, pairs=5, cap_ae=200_000, allow_paid=True
+    )
+    assert {body["model"] for _, body, _ in server.posts} == {PRO} and len(server.posts) == 10
+    assert {(r["comparator_origin"], r["candidate_origin"]) for r in rows} == {("rekaman", "baru")}
+    assert [e.complete for e in evidence] == [5, 5]

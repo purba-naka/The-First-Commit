@@ -42,6 +42,8 @@ Buat kartu kinerja per kategori, model, versi, biaya per sukses dan jumlah sampe
 - **Ruang perbaikan** — Uji berbayar dibatalkan sebelum panggilan pertama bila pembanding sudah terlalu dekat dengan patokan. Tugas rutin tidak lolos syarat ini. Tugas krisis masih punya ruang sekitar 20 poin.
 - **Pembagian kerja** — `first-commit trial` menulis kartu kinerja dan pasangan ke `trials/`. `run --mode live --use-routing` memakai hak yang berlaku. Hak lima keputusan pindah ke satu run dan dibatasi ledger, sehingga restart tidak mengisinya ulang.
 - **Prompt** — `pasar-id-2` menghapus angka contoh yang ditiru model. Saat seluruh kota memakai prompt tanpa contoh, harga naik dan lebih banyak pembelian gagal. Lihat [uji jati diri](../experiments/jati-20261224T191155-live/analysis.md). Versi prompt ikut dikunci di manifest dan dihitung sebagai kandidat tersendiri.
+- **Identitas rekaman** — Sejak 25 Desember 2026 uji memeriksa setiap keputusan satu per satu: mode, sumber, model, prompt, tarif, konteks dan bukti pemrosesan. Yang tidak cocok atau tidak lengkap dikeluarkan dan alasannya ditulis di `excluded.json`, tanpa membeli jawaban pengganti.
+- **Kesebandingan jendela** — Pilot dan konfirmasi, juga dua jendela demosi, harus sama mode, kategori, kandidat, pembanding, versi dan aturan evaluasinya. Bila versi berubah, hitungan demosi dimulai lagi.
 - **Batas ukuran** — Uji menilai satu keputusan selama tujuh hari, sedangkan warga lain memakai rencana lama atau aturan tetap. Manfaat cadangan jangka panjang tidak terlihat. Kebijakan yang menang dengan menawar lebih tinggi sedikit mengurangi jatah kota, jadi periksa kolom hari kota di kartu.
 
 **Berikutnya** — [06 · TRUST dan MARKET · Kontrak dan jasa kecerdasan](06-trust.md)

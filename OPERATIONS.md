@@ -47,6 +47,8 @@ uv run first-commit natural-checks --to hasil-cek
 ```
 
 - Setiap akhir hari program menulis `natural_history.json` dan `report.json` di folder run. Bila penulisan gagal, dunia tetap jalan dan pesan kesalahannya muncul di akhir.
+- Tagihan yang baru pasti setelah `reconcile` mengubah sisa energi individu mulai pengamatan berikutnya. Perubahannya tercatat sebagai `energy_corrected`, dan hari yang sudah lewat tidak ditulis ulang.
+- `terkirim` berarti permintaan sampai ke provider. `diproses` berarti ada bukti model membacanya. Saat provider membatasi laju, pesan tetap di kotak masuk sampai benar-benar dijawab.
 - `report` menampilkan satu individu dan satu hari yang diundi dari seed sebelum run dimulai. Mulai audit dari sana supaya tidak memilih cerita yang menarik saja.
 - Dunia ini sudah dicoba dengan LLM dalam dua uji pendek, 172 permintaan dan 11.005 Æ. [Uji terakhir](experiments/natural-llm-2-20261225-live/hasil.md) belum memenuhi semua ambang, jadi observasi 30 hari belum disarankan.
 
@@ -71,7 +73,7 @@ terminal 1: FIRST_COMMIT_LIVE=on uv run first-commit gateway
 terminal 2: uv run first-commit run --mode live --via-gateway
 ```
 
-Jalankan gateway dan engine dari versi program yang sama. Protokolnya sekarang versi 2, dan engine menolak gateway versi lain.
+Jalankan gateway dan engine dari versi program yang sama. Protokolnya sekarang versi 3, dan engine menolak gateway versi lain.
 
 Bila gateway mati, permintaan yang sedang berjalan ditandai `unknown` dan dunia lanjut dengan aturan. Log ada di `private/logs/gateway.log`, paling banyak enam berkas berukuran 1 MB. Isinya ID, hasil dan biaya, tanpa prompt atau jawaban model.
 

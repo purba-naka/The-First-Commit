@@ -41,7 +41,7 @@ uv run --frozen first-commit report --agent a03 --day 3
 |---|---|
 | `tersedia` | Apa yang ada di lokasinya pagi itu, dengan ID setiap tanda, pesan, tujuan dan catatan |
 | `kesempatan` | Apakah ia boleh memutuskan, dan siapa yang memicunya: pilihannya sendiri atau kalender |
-| `permintaan` | ID yang benar-benar masuk ke permintaan, dan apakah permintaan itu terkirim |
+| `permintaan` | ID yang benar-benar masuk ke permintaan, apakah permintaan itu terkirim, dan apakah ada bukti model memprosesnya |
 | `keputusan` | Hasil, alasan kegagalan, dan pilihan yang sah |
 | `tindakan`, `akibat` | Yang benar-benar terjadi, dari keputusan baru atau rencana lama |
 | `kontak` | Tanda atau pesan yang tersedia bagi orang lain, masuk permintaannya, dan tindakannya hari itu |

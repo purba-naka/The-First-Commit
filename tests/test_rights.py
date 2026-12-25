@@ -14,7 +14,15 @@ from first_commit.models import Observation, RunConfig
 from first_commit.prompts import PromptUnfit, build_messages, resolve_prompt
 from first_commit.replay import replay
 from first_commit.report import build_report, render_case
-from first_commit.routing import EVALUATION_VERSION, Grant, Right, RoutingState, review_window, revoke_stale
+from first_commit.routing import (
+    EVALUATION_VERSION,
+    Grant,
+    Right,
+    RoutingState,
+    consider_promotion,
+    review_window,
+    revoke_stale,
+)
 from first_commit.runs import reopen
 from first_commit.scenario import load_scenario
 from first_commit.selfhood import conclusions, create_selfhood_design, render_selfhood
@@ -105,6 +113,19 @@ def test_a_proven_right_is_used_five_times_by_one_run_only(desk):
     assert desk.models().count(PRO) == 5
     assert desk.run() == 0
     assert desk.models().count(PRO) == 5
+
+
+@pytest.mark.parametrize("change", [{"mode": "fixture"}, {"category": "routine"}])
+def test_l2_a_refused_promotion_never_reaches_a_run_or_its_resume(desk, change):
+    proof = {
+        "comparator": CHEAP, "candidate": PREMIUM, "mode": "live",
+        "versions": {name: Candidate.parse(name).version for name in (CHEAP, PREMIUM)},
+    }
+    pilot, confirm = evidence(10, 20, **proof), evidence(10, 20, 2, **{**proof, **change})
+    save_state(desk.state, consider_promotion(RoutingState(mode="live"), pilot, confirm, "kini"))
+    assert desk.run("--until", "11") == 0 and main(["resume"]) == 0
+    assert desk.models() and PRO not in desk.models()
+    assert load_state(desk.state, "live").rights["crisis"].grant is None
 
 
 def test_two_processes_cannot_claim_the_same_right(tmp_path):

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
 import os
 import time
 from collections import Counter
@@ -190,6 +192,56 @@ def create_trial(
     return path, design
 
 
+REASONS = (
+    "mode_berbeda",
+    "sumber_berbeda",
+    "metadata_hilang",
+    "tidak_terbukti_diproses",
+    "model_berbeda",
+    "prompt_berbeda",
+    "tarif_berbeda",
+    "konteks_berbeda",
+)
+
+
+def _mismatch(
+    side: Candidate, mode: str, manifest: RunManifest, source: str, result: ProviderResult | None, obs: Observation
+) -> str | None:
+    if manifest.config.mode != mode:
+        return "mode_berbeda"
+    if source != "api" or (result and result.source != "api"):
+        return "sumber_berbeda"
+    context = result.context if result else None
+    if context is None or context.processed is None:
+        return "metadata_hilang"
+    if (context.delivery, context.processed) != ("terkirim", "ya"):
+        return "tidak_terbukti_diproses"
+    if result.model_version is None or context.pricing_version is None:
+        return "metadata_hilang"
+    if result.model_version != side.model_id:
+        return "model_berbeda"
+    if context.prompt_version != side.prompt_version:
+        return "prompt_berbeda"
+    if context.pricing_version != side.price.pricing_version:
+        return "tarif_berbeda"
+    body = CosmosinTransport(None, side.price, manifest.scenario, None, side.prompt_version).body(obs)
+    return None if hashlib.sha256(body).hexdigest() == context.body_sha256 else "konteks_berbeda"
+
+
+def recordings(
+    design: TrialDesign, store: RunStore, obs: Observation
+) -> tuple[dict[str, ProviderResult], str | None]:
+    sides = [side for side in (design.comparator, design.candidate) if side.kind == "model"]
+    manifest, entry = store.manifest(), store.journal_entry(decision_id_for(obs))
+    if not sides or entry is None or (entry[0] != "api" and manifest.config.mode != "live"):
+        return {}, None
+    source, result = entry
+    found = {side.name: _mismatch(side, design.mode, manifest, source, result, obs) for side in sides}
+    if matched := {name: result for name, doubt in found.items() if doubt is None}:
+        return matched, None
+    return {}, max(found.values(), key=REASONS.index)
+
+
 class _Desk:
     def __init__(self, path: Path, design: TrialDesign, clock: Clock, access: LiveAccess | None):
         self.design = design
@@ -245,9 +297,13 @@ class _Desk:
     def ask(self, side: Candidate, sample: Sample, store: RunStore, obs: Observation) -> Answer:
         if side.kind == "rule":
             return Answer(origin="aturan", outcome="ok", reason=None, valid=True, cost_ae=0, result=None)
-        if side.kind == "model" and _is_free(side, store.manifest()):
-            entry = store.journal_entry(decision_id_for(obs))
-            result, origin = entry[1] if entry else None, "rekaman"
+        recorded, doubt = recordings(self.design, store, obs)
+        if side.kind == "model" and doubt:
+            return Answer(
+                origin="rekaman", outcome="rekaman_tidak_cocok", reason=doubt, valid=False, cost_ae=0, result=None
+            )
+        if side.name in recorded:
+            result, origin = recorded[side.name], "rekaman"
         else:
             question = f"{sample.sample_id}|{side.name}"
             result, origin = self._cortex(side, sample, store).ask(question, obs), "baru"
@@ -349,25 +405,29 @@ def _evidence(design: TrialDesign, window: int, rows: list[dict[str, Any]]) -> E
     )
 
 
-def _is_free(side: Candidate, manifest: RunManifest) -> bool:
-    return side.kind != "model" or (manifest.config.model_id, manifest.prompt_version) == (
-        side.model_id,
-        side.prompt_version,
-    )
+def survey(design: TrialDesign, clock: Clock) -> list[tuple[Sample, int, str | None]]:
+    runs, found = Path(design.source) / "runs", []
+    if "model" not in (design.comparator.kind, design.candidate.kind):
+        return [(sample, 3, None) for sample in collect_samples(runs, design.category, clock)]
+    for sample in collect_samples(runs, design.category, clock):
+        store = open_store(runs / sample.run, clock)
+        try:
+            obs = state_at_decision(store, sample.day).observations[sample.agent_id]
+            recorded, doubt = recordings(design, store, obs)
+        finally:
+            store.close()
+        free = [side.kind != "model" or side.name in recorded for side in (design.comparator, design.candidate)]
+        found.append((sample, 2 * free[0] + free[1], doubt))
+    return found
+
+
+def _best(found: list[tuple[Sample, int, str | None]]) -> tuple[list[Sample], int]:
+    best = max((rank for _, rank, doubt in found if doubt is None), default=0)
+    return [sample for sample, rank, doubt in found if doubt is None and rank == best], best
 
 
 def eligible_samples(design: TrialDesign, clock: Clock) -> tuple[list[Sample], int]:
-    runs = Path(design.source) / "runs"
-    free: dict[str, int] = {}
-    samples = collect_samples(runs, design.category, clock)
-    for sample in samples:
-        if sample.run not in free:
-            store = open_store(runs / sample.run, clock)
-            manifest = store.manifest()
-            store.close()
-            free[sample.run] = 2 * _is_free(design.comparator, manifest) + _is_free(design.candidate, manifest)
-    best = max(free.values(), default=0)
-    return [s for s in samples if free[s.run] == best], best
+    return _best(survey(design, clock))
 
 
 def free_headroom(design: TrialDesign, samples: list[Sample], clock: Clock) -> float | None:
@@ -377,11 +437,10 @@ def free_headroom(design: TrialDesign, samples: list[Sample], clock: Clock) -> f
     for sample in samples:
         store = open_store(runs / sample.run, clock)
         try:
-            if side.kind == "fixture" or not _is_free(side, store.manifest()):
-                return None
             obs = state_at_decision(store, sample.day).observations[sample.agent_id]
-            entry = None if side.kind == "rule" else store.journal_entry(decision_id_for(obs))
-            result = entry[1] if entry else None
+            result = None if side.kind == "rule" else recordings(design, store, obs)[0].get(side.name)
+            if side.kind == "fixture" or (side.kind == "model" and result is None):
+                return None
             score = rollout(store, sample, decision_id_for(obs), result)
             wins.append(score.days_met >= benchmark(store, sample, obs))
         finally:
@@ -398,10 +457,16 @@ def run_trial(
     if design.paid_calls_allowed and design.mode == "live" and access is None:
         raise LiveNotReady("uji berbayar butuh akses live")
     size = design.pairs_per_window
-    samples, free = eligible_samples(design, clock)
+    found = survey(design, clock)
+    samples, free = _best(found)
+    excluded = {sample.sample_id: doubt for sample, _, doubt in found if doubt}
+    if excluded:
+        text = json.dumps(excluded, indent=2, sort_keys=True) + "\n"
+        (path / "excluded.json").write_text(text, encoding="utf-8", newline="\n")
     needed = samples[: size * WINDOWS]
     if len(needed) < size * WINDOWS:
-        raise TrialPostponed(f"hanya {len(needed)} sampel layak dari {size * WINDOWS}")
+        why = f". Dikeluarkan: {_reasons(excluded)}" if excluded else ""
+        raise TrialPostponed(f"hanya {len(needed)} sampel layak dari {size * WINDOWS}{why}")
     if design.upward:
         room = free_headroom(design, needed, clock)
         if room is not None and room < MIN_GAIN_PERCENT:
@@ -432,22 +497,35 @@ def run_trial(
     else:
         for e in evidence:
             state = review_window(state, e, now)
-    _write(path, design, rows, evidence, state)
+    _write(path, design, rows, evidence, state, excluded)
     return evidence, state, rows
 
 
+def _reasons(excluded: dict[str, str]) -> str:
+    return ", ".join(f"{reason} {count}" for reason, count in sorted(Counter(excluded.values()).items()))
+
+
 def _write(
-    path: Path, design: TrialDesign, rows: list[dict[str, Any]], evidence: list[Evidence], state: RoutingState
+    path: Path,
+    design: TrialDesign,
+    rows: list[dict[str, Any]],
+    evidence: list[Evidence],
+    state: RoutingState,
+    excluded: dict[str, str],
 ) -> None:
     with (path / "pairs.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    (path / "card.md").write_text(render_card(design, rows, evidence, state), encoding="utf-8", newline="\n")
+    (path / "card.md").write_text(render_card(design, rows, evidence, state, excluded), encoding="utf-8", newline="\n")
 
 
 def render_card(
-    design: TrialDesign, rows: list[dict[str, Any]], evidence: list[Evidence], state: RoutingState
+    design: TrialDesign,
+    rows: list[dict[str, Any]],
+    evidence: list[Evidence],
+    state: RoutingState,
+    excluded: dict[str, str],
 ) -> str:
     whole = [r for r in rows if r["dropped"] is None]
     origin = "fixture, bukan bukti mutu model" if design.mode == "fixture" else "keputusan model sungguhan"
@@ -476,6 +554,8 @@ def render_card(
             f"| {e.window} | {e.complete} | {e.comparator_percent:.0f}% | {e.candidate_percent:.0f}% | "
             f"{e.gain:+.0f} poin | {dropped} |"
         )
+    if excluded:
+        lines += ["", f"**Dikeluarkan sebelum penilaian** — {_reasons(excluded)}. Tidak ada jawaban pengganti yang dibeli."]
     spent = {
         origin: sum(r[f"{p}_cost_ae"] for r in rows for p in ("comparator", "candidate") if r[f"{p}_origin"] == origin)
         for origin in ("baru", "rekaman")
