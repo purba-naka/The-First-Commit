@@ -1,0 +1,87 @@
+# The First Commit
+
+Simulasi kecil tentang individu yang punya waktu, lingkungan dan energi berpikir terbatas. Ada dua dunia yang berbagi mesin waktu, buku biaya dan replay yang sama.
+
+| Dunia | Isi | Untuk apa |
+|---|---|---|
+| `laboratory` | Pasar Fajar: produksi, harga, kontrak, krisis, silsilah, senat | Menguji hipotesis dengan aturan dan pembanding yang jelas |
+| `natural` | Lima lokasi, air, serat, sepuluh individu tanpa peran atau misi | Mengamati apa yang dipilih individu bila tidak diarahkan |
+
+Dunia natural tidak punya skor, hadiah atau tujuan awal. Individu yang diam selama 30 hari adalah hasil yang sah.
+
+## Coba tanpa biaya
+
+Butuh Python 3.12+ dan [uv](https://docs.astral.sh/uv/). Semua perintah di bagian ini offline. Keputusannya berasal dari contoh sintetis, bukan dari model.
+
+```bash
+uv sync --frozen
+uv run --frozen first-commit run --world natural --guidance observe --mode fixture \
+  --fixtures natural_observe_demo --seed 42 --days 30 --until 12
+uv run --frozen first-commit resume
+uv run --frozen first-commit report
+uv run --frozen first-commit replay --offline
+```
+
+Run tersimpan di `runs/`. Setiap perintah memakai run terbaru, kecuali diberi `--run NAMA`.
+
+Untuk pasar:
+
+```bash
+uv run --frozen first-commit run --scenario pasar_fajar_ketat --memory
+uv run --frozen first-commit report --agent h01 --day 11
+```
+
+## Membaca satu hari milik satu individu
+
+```bash
+uv run --frozen first-commit report --agent a03 --day 3
+```
+
+| Baris | Arti |
+|---|---|
+| `tersedia` | Apa yang ada di lokasinya pagi itu, dengan ID setiap tanda, pesan, tujuan dan catatan |
+| `kesempatan` | Apakah ia boleh memutuskan, dan siapa yang memicunya: pilihannya sendiri atau kalender |
+| `permintaan` | ID yang benar-benar masuk ke permintaan, dan apakah permintaan itu terkirim |
+| `keputusan` | Hasil, alasan kegagalan, dan pilihan yang sah |
+| `tindakan`, `akibat` | Yang benar-benar terjadi, dari keputusan baru atau rencana lama |
+| `kontak` | Tanda atau pesan yang tersedia bagi orang lain, masuk permintaannya, dan tindakannya hari itu |
+| `berikutnya` | Kapan hasil hari ini masuk ke permintaan berikutnya |
+| `belum tahu` | Yang tidak bisa disimpulkan dari rekaman |
+
+Individu yang kehabisan jatah berstatus tertunda. Itu tidak pernah dihitung sebagai pilihan diam. Riwayat lengkap ada di `natural_history.json` di folder run, berisi ID dan status tanpa teks pribadi.
+
+## Yang didukung tiap dunia
+
+| Fitur | `laboratory` | `natural` |
+|---|---|---|
+| `run`, `resume`, `pause`, `step-day`, `next-event`, `run-until` | ya | ya |
+| `report`, `replay`, `billing`, `backup`, `restore-backup` | ya | ya |
+| `estimate`, `natural-checks` | tidak | ya |
+| `fork`, `compare`, `chronicle`, `pair`, `laws`, `family`, `stories`, `contracts` | ya | ditolak sebelum ada yang berubah |
+| Skenario, kebijakan, strategi, routing, skill, memori otomatis, kelahiran | ya | ditolak sebelum run dibuat |
+| `--guidance gentle` | tidak | belum tersedia |
+| `--mode live` | ya, dengan izin | ada, baru diuji dengan provider tiruan |
+
+## Tes
+
+```bash
+uv run --frozen python -m pytest -q
+uv run --frozen first-commit natural-checks --to hasil-cek
+```
+
+Tes tidak pernah menghubungi provider. `natural-checks` menjalankan dunia yang sama dengan pengamat mati, hidup, diubah dan rusak, lalu membandingkan semua keputusan, urutan dan biaya.
+
+## Mode berbayar
+
+Mode live mati secara bawaan dan bisa menagih uang nyata. Sebelum memakainya, baca [OPERATIONS.md](OPERATIONS.md) dan hitung kasus terburuk tanpa mengirim apa pun:
+
+```bash
+uv run --frozen first-commit estimate --days 30
+```
+
+## Dokumen
+
+- [OPERATIONS.md](OPERATIONS.md): menjalankan, menghentikan, backup dan pemulihan.
+- [SAFEGUARDS.md](SAFEGUARDS.md): batas biaya, privasi dan penolakan model.
+- [MASTER_PLAN.md](MASTER_PLAN.md) dan [phases/](phases/): rancangan dan catatan pelaksanaan Laboratory.
+- [phases/14-natural.md](phases/14-natural.md): aturan dunia Natural, keputusan desain dan hasil verifikasi.

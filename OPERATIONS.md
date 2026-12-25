@@ -1,6 +1,17 @@
 # Panduan operasi
 
-Panduan ini untuk satu komputer. Semua perintah dijalankan dari folder proyek dengan `uv run first-commit ...`. Mode contoh dan replay tidak pernah memakai uang. Hanya `--mode live` yang bisa ditagih.
+Panduan ini untuk satu komputer. Semua perintah dijalankan dari folder proyek dengan `uv run first-commit ...`. Mode contoh dan replay tidak pernah memakai uang.
+
+Jalur yang bisa ditagih hanya ini, dan semuanya butuh sakelar live menyala:
+
+| Perintah | Pengaman tambahan |
+|---|---|
+| `run --mode live`, `resume` atau `step-day` pada run live | Batas run dan batas panggilan dari `.env` |
+| `fork --mode live` | Hanya dari run live, bukan dari arsip atau contoh |
+| `experiment --mode live`, `selfhood --mode live`, dan `--resume` keduanya | `--total-cap-ae` |
+| `trial --allow-paid` | `--cap-ae` |
+
+`preflight`, `reconcile` dan `gateway` menghubungi CosmosIn, tetapi tidak meminta jawaban model. `gateway` baru mengirim bila ada engine yang memintanya.
 
 ## Mulai
 
@@ -26,6 +37,27 @@ Panduan ini untuk satu komputer. Semua perintah dijalankan dari folder proyek de
 
 Sakelar live tetap `off` di `.env`. Nyalakan hanya untuk satu perintah dengan `FIRST_COMMIT_LIVE=on` di depannya (Git Bash). Di PowerShell, jalankan `$env:FIRST_COMMIT_LIVE="on"` sebelum perintah dan `Remove-Item Env:FIRST_COMMIT_LIVE` sesudahnya.
 
+## Dunia natural
+
+```text
+uv run first-commit run --world natural --fixtures natural_observe_demo
+uv run first-commit report
+uv run first-commit report --agent a03 --day 3
+uv run first-commit natural-checks --to hasil-cek
+```
+
+- Setiap akhir hari program menulis `natural_history.json` dan `report.json` di folder run. Bila penulisan gagal, dunia tetap jalan dan pesan kesalahannya muncul di akhir.
+- `report` menampilkan satu individu dan satu hari yang diundi dari seed sebelum run dimulai. Mulai audit dari sana supaya tidak memilih cerita yang menarik saja.
+- Dunia ini baru diuji dengan contoh sintetis dan provider tiruan. Belum ada satu pun permintaan sungguhan.
+
+Sebelum observasi berbayar:
+
+1. Jalankan `estimate --days 30`. Perintah ini menghitung kasus terburuk tanpa mengirim apa pun. Dengan batas bawaan, $0,05 dan 5 panggilan per run, hanya 5 dari 300 kesempatan yang pasti terjangkau.
+2. Tetapkan model, batas run dan batas panggilan di `.env`. Setiap individu mendapat bagian yang sama dari batas run.
+3. Jalankan `preflight`, lalu `run --world natural --mode live`.
+
+Model, versi prompt, adapter dan tarif dikunci di manifest. Bila salah satunya berubah, atau siklus biaya 30 hari berganti, dunia itu tidak bisa dilanjutkan secara live. Rekamannya tetap bisa dibaca dan diputar ulang.
+
 ### Key di luar folder proyek
 
 Pindahkan isi `.env` ke berkas lain, lalu arahkan program ke sana dengan `FIRST_COMMIT_ENV_FILE=/lokasi/kunci.env`. Backup dan arsip sejarah tidak pernah menyalin berkas ini.
@@ -38,6 +70,8 @@ Gateway memegang key dan ledger. Engine hanya mengirim pertanyaan lewat pipa lok
 terminal 1: FIRST_COMMIT_LIVE=on uv run first-commit gateway
 terminal 2: uv run first-commit run --mode live --via-gateway
 ```
+
+Jalankan gateway dan engine dari versi program yang sama. Protokolnya sekarang versi 2, dan engine menolak gateway versi lain.
 
 Bila gateway mati, permintaan yang sedang berjalan ditandai `unknown` dan dunia lanjut dengan aturan. Log ada di `private/logs/gateway.log`, paling banyak enam berkas berukuran 1 MB. Isinya ID, hasil dan biaya, tanpa prompt atau jawaban model.
 
@@ -52,6 +86,19 @@ Bila gateway mati, permintaan yang sedang berjalan ditandai `unknown` dan dunia 
 `stop-paid` berlaku untuk semua dunia, cabang, uji model dan tugas lain, karena semuanya memakai ledger yang sama. Permintaan yang sudah terkirim tetap diselesaikan dan dicatat. Setelah dibuka kembali, hanya keputusan hari itu yang dikirim. Permintaan lama tidak menumpuk.
 
 Alarm muncul di `billing --live` dan log gateway saat biaya siklus melewati 50%, 80% dan 95% dari batas. Alarm hanya peringatan. Batas siklus, batas run dan spend limit di CosmosIn yang benar-benar menghentikan biaya.
+
+Bila CosmosIn meminta jeda lewat `Retry-After`, program menunggu sampai 60 detik. Jeda yang lebih panjang membuat permintaan berikutnya ditolak sebelum dikirim, tanpa biaya.
+
+## Saldo dan kuota
+
+`billing` menampilkan dua angka yang berbeda:
+
+- **Kas siklus**: plafon dikurangi biaya final dan dana tertahan.
+- **Kuota alokasi**: plafon yang belum dijanjikan ke dunia mana pun.
+
+Dunia yang sudah selesai tetap memegang kuotanya sampai siklus berakhir. Karena itu run baru bisa ditolak walau kas masih ada. Contoh: siklus 100.000 Æ dengan dua dunia berkuota 50.000 Æ dan biaya 202 Æ menyisakan kas 99.798 Æ dan kuota 0. Kuota tidak ditarik kembali secara otomatis.
+
+Mempercepat hari simulasi, membuat cabang, mengulang run atau mewariskan energi tidak menambah hak belanja. Siklus dihitung dengan waktu nyata UTC.
 
 ## Backup dan pemulihan
 
@@ -73,7 +120,15 @@ Langkah membuka live lagi setelah pemulihan:
 4. Cocokkan total dengan `billing --live --invoice-usd NOMINAL`. Bila faktur lebih besar, ada biaya yang hilang dari ledger. Tunggu siklus berikutnya atau turunkan spend limit di CosmosIn.
 5. Jalankan `allow-paid --note "sudah dicocokkan"`.
 
+Jangan mengganti ledger dengan salinan yang lebih lama hanya karena dunianya dikembalikan ke hari yang lebih awal. Ledger terbaru selalu yang benar.
+
 Setelah program mati mendadak, cukup jalankan `resume`. Permintaan yang statusnya tidak pasti ditahan dan tidak dikirim ulang.
+
+### Kembali ke versi program lama
+
+1. Jalankan `stop-paid`, lalu `backup`.
+2. Pindah ke versi lama. Rekaman pasar dari versi mana pun tetap terbaca di versi baru. Versi `69be675` tidak mengenal kolom profil dunia, jadi rekaman yang dibuat setelahnya harus dibaca dengan versi baru.
+3. Pertahankan `private/billing.sqlite` terbaru dan jalankan `check` sebelum membuka live.
 
 ## Eksperimen tanpa merusak dunia asal
 
@@ -109,6 +164,8 @@ Waktu dan ukuran data naik sebanding dengan jumlah warga. Yang membatasi adalah 
 | Rekonsiliasi biaya tertahan | Teruji dengan server tiruan |
 | Pemulihan backup | Teruji pada data nyata di folder sementara, tanpa mengirim apa pun |
 | Gateway terpisah | Teruji dengan server tiruan |
+| Tagihan pada respons error, jawaban terlambat | Teruji dengan server tiruan |
+| Dunia natural secara live | Teruji dengan server tiruan, belum ada permintaan nyata |
 
 Rilis ini belum ditandai siap live secara penuh. Penghentian darurat, rekonsiliasi dan gateway terpisah belum pernah dicoba dengan CosmosIn sungguhan.
 
@@ -116,6 +173,8 @@ Rilis ini belum ditandai siap live secara penuh. Penghentian darurat, rekonsilia
 
 - Satu komputer dan satu penulis per dunia. Gateway melayani satu engine pada satu waktu.
 - Konsultan, pemerintahan, bahasa warga dan jatah energi harian belum tersedia di mode live.
+- Cabang, arsip sejarah, kontak dan pembanding dunia belum tersedia untuk dunia natural. Perintahnya menolak sebelum ada yang berubah.
+- Batas siklus hanya mengendalikan pengiriman dari program ini. Nominal faktur ditentukan CosmosIn, jadi pasang juga spend limit di sana.
 - Dashboard fase 12 ditunda. Pengamatan masih lewat terminal.
 - Ketahanan diuji dengan AI contoh. LLM bisa membuat rencana yang lebih baik atau lebih buruk sebelum energi padam.
 - Backup tidak dienkripsi. Simpan di tempat yang hanya bisa dibuka pemilik.

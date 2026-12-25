@@ -1,0 +1,2880 @@
+{
+ "schema_version": 1,
+ "world_kind": "natural",
+ "world_id": "natural-s42-2a7eb862",
+ "horizon": 30,
+ "day": 12,
+ "log_seq": 748,
+ "queue": [
+  {
+   "day": 13,
+   "phase": 0,
+   "seq": 0
+  },
+  {
+   "day": 13,
+   "phase": 1,
+   "seq": 0
+  },
+  {
+   "day": 13,
+   "phase": 2,
+   "seq": 0
+  },
+  {
+   "day": 13,
+   "phase": 3,
+   "seq": 0
+  },
+  {
+   "day": 13,
+   "phase": 4,
+   "seq": 0
+  },
+  {
+   "day": 13,
+   "phase": 5,
+   "seq": 0
+  }
+ ],
+ "places": {
+  "l0": {
+   "place_id": "l0",
+   "capacity": {
+    "water": 6,
+    "fiber": 4
+   },
+   "stock": {
+    "water": 5,
+    "fiber": 3
+   },
+   "waiting": {
+    "water": 0,
+    "fiber": 0
+   }
+  },
+  "l1": {
+   "place_id": "l1",
+   "capacity": {
+    "water": 3,
+    "fiber": 2
+   },
+   "stock": {
+    "water": 3,
+    "fiber": 2
+   },
+   "waiting": {
+    "water": 0,
+    "fiber": 0
+   }
+  },
+  "l2": {
+   "place_id": "l2",
+   "capacity": {
+    "water": 5,
+    "fiber": 5
+   },
+   "stock": {
+    "water": 5,
+    "fiber": 4
+   },
+   "waiting": {
+    "water": 0,
+    "fiber": 0
+   }
+  },
+  "l3": {
+   "place_id": "l3",
+   "capacity": {
+    "water": 2,
+    "fiber": 3
+   },
+   "stock": {
+    "water": 2,
+    "fiber": 3
+   },
+   "waiting": {
+    "water": 0,
+    "fiber": 0
+   }
+  },
+  "l4": {
+   "place_id": "l4",
+   "capacity": {
+    "water": 4,
+    "fiber": 6
+   },
+   "stock": {
+    "water": 4,
+    "fiber": 6
+   },
+   "waiting": {
+    "water": 0,
+    "fiber": 0
+   }
+  }
+ },
+ "beings": {
+  "a01": {
+   "agent_id": "a01",
+   "place_id": "l0",
+   "carrying": {
+    "water": 2,
+    "fiber": 2
+   },
+   "energy_ae": 8699,
+   "resting_until": null,
+   "woke_on": 12,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": null,
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-002",
+     "day": 1,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-004",
+     "day": 2,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-004",
+     "day": 3,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-004",
+     "day": 4,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-010",
+     "day": 7,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-001",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-006",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-005",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-008",
+     "day": 11,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-004",
+     "day": 12,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-002",
+    "tanda-a01-d002",
+    "d0002-act-00-004",
+    "d0003-act-00-004",
+    "tanda-a05-d006",
+    "d0004-act-00-004",
+    "d0007-act-00-010",
+    "tanda-a03-d008",
+    "pesan-a05-d008",
+    "d0008-act-00-001",
+    "d0009-act-00-006",
+    "d0010-act-00-005",
+    "d0011-act-00-008"
+   ],
+   "last_view": {
+    "place_id": "l0",
+    "stock": {
+     "water": 6,
+     "fiber": 4
+    },
+    "present": [
+     "a02",
+     "a05",
+     "a07",
+     "a10"
+    ],
+    "marks": [
+     "tanda-a05-d006",
+     "tanda-a03-d008"
+    ]
+   }
+  },
+  "a02": {
+   "agent_id": "a02",
+   "place_id": "l0",
+   "carrying": {
+    "water": 3,
+    "fiber": 0
+   },
+   "energy_ae": 8741,
+   "resting_until": null,
+   "woke_on": null,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    10,
+    "plan_finished"
+   ],
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-001",
+     "day": 1,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-013",
+     "day": 2,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-003",
+     "day": 3,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-007",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-001",
+     "day": 5,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-006",
+     "day": 6,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-005",
+     "day": 7,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-002",
+     "day": 8,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-009",
+     "day": 9,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-001",
+     "day": 10,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-006",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-006",
+     "day": 12,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-001",
+    "tanda-a02-d002",
+    "d0002-act-00-013",
+    "d0003-act-00-003",
+    "tanda-a02-d004",
+    "tanda-a08-d004",
+    "d0004-act-00-007",
+    "tanda-a04-d002",
+    "tanda-a04-d004",
+    "d0005-act-00-001",
+    "d0006-act-00-006",
+    "d0007-act-00-005",
+    "d0008-act-00-002",
+    "d0009-act-00-009",
+    "d0010-act-00-001",
+    "tanda-a05-d006",
+    "tanda-a03-d008",
+    "d0011-act-00-006"
+   ],
+   "last_view": {
+    "place_id": "l0",
+    "stock": {
+     "water": 6,
+     "fiber": 4
+    },
+    "present": [
+     "a01",
+     "a05",
+     "a07",
+     "a10"
+    ],
+    "marks": [
+     "tanda-a05-d006",
+     "tanda-a03-d008"
+    ]
+   }
+  },
+  "a03": {
+   "agent_id": "a03",
+   "place_id": "l4",
+   "carrying": {
+    "water": 0,
+    "fiber": 1
+   },
+   "energy_ae": 8560,
+   "resting_until": null,
+   "woke_on": 4,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": null,
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-010",
+     "day": 1,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-006",
+     "day": 2,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-006",
+     "day": 4,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-004",
+     "day": 5,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-008",
+     "day": 6,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-009",
+     "day": 7,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-013",
+     "day": 8,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-007",
+     "day": 9,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-004",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-005",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-002",
+     "day": 12,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-010",
+    "d0002-act-00-006",
+    "d0004-act-00-006",
+    "d0005-act-00-004",
+    "d0006-act-00-008",
+    "tanda-a01-d002",
+    "tanda-a05-d006",
+    "d0007-act-00-009",
+    "tanda-a03-d008",
+    "d0008-act-00-013",
+    "d0009-act-00-007",
+    "pesan-a05-d010",
+    "d0010-act-00-004",
+    "tanda-a09-d009",
+    "d0011-act-00-005"
+   ],
+   "last_view": {
+    "place_id": "l2",
+    "stock": {
+     "water": 5,
+     "fiber": 5
+    },
+    "present": [
+     "a09"
+    ],
+    "marks": [
+     "tanda-a09-d009"
+    ]
+   }
+  },
+  "a04": {
+   "agent_id": "a04",
+   "place_id": "l4",
+   "carrying": {
+    "water": 0,
+    "fiber": 1
+   },
+   "energy_ae": 8521,
+   "resting_until": null,
+   "woke_on": 2,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    8,
+    "plan_finished"
+   ],
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-006",
+     "day": 1,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-011",
+     "day": 2,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-001",
+     "day": 3,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-002",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-002",
+     "day": 5,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-010",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-004",
+     "day": 7,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-011",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-011",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-010",
+     "day": 10,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-004",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-009",
+     "day": 12,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-006",
+    "tanda-a04-d002",
+    "d0002-act-00-011",
+    "d0003-act-00-001",
+    "tanda-a04-d004",
+    "d0004-act-00-002",
+    "tanda-a02-d002",
+    "tanda-a02-d004",
+    "tanda-a08-d004",
+    "d0005-act-00-002",
+    "d0006-act-00-010",
+    "d0007-act-00-004",
+    "d0008-act-00-011",
+    "d0009-act-00-011",
+    "d0010-act-00-010",
+    "d0011-act-00-004"
+   ],
+   "last_view": {
+    "place_id": "l4",
+    "stock": {
+     "water": 4,
+     "fiber": 6
+    },
+    "present": [
+     "a08"
+    ],
+    "marks": []
+   }
+  },
+  "a05": {
+   "agent_id": "a05",
+   "place_id": "l1",
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 8272,
+   "resting_until": null,
+   "woke_on": null,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": null,
+   "ruling_decision": null,
+   "goals": {
+    "a05-g001": {
+     "goal_id": "a05-g001",
+     "agent_id": "a05",
+     "versions": [
+      {
+       "revision": 1,
+       "text": "contoh tujuan: mengenal semua lokasi",
+       "status": "active",
+       "day": 4,
+       "origin_decision_id": "a05-d004",
+       "sources": []
+      },
+      {
+       "revision": 2,
+       "text": "contoh tujuan: mengenal dua lokasi terdekat",
+       "status": "active",
+       "day": 5,
+       "origin_decision_id": "a05-d005",
+       "sources": []
+      }
+     ]
+    }
+   },
+   "notes": {
+    "a05-n001": {
+     "note_id": "a05-n001",
+     "agent_id": "a05",
+     "versions": [
+      {
+       "revision": 1,
+       "text": "contoh catatan: lokasi ini punya water",
+       "day": 4,
+       "origin_decision_id": "a05-d004",
+       "sources": []
+      }
+     ]
+    }
+   },
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-011",
+     "day": 1,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-007",
+     "day": 2,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-009",
+     "day": 3,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-013",
+     "day": 4,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-007",
+     "day": 5,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-003",
+     "day": 6,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-012",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-003",
+     "day": 8,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-008",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-011",
+     "day": 10,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-002",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-007",
+     "day": 12,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-011",
+    "tanda-a01-d002",
+    "d0002-act-00-007",
+    "d0003-act-00-009",
+    "a05-g001",
+    "a05-n001",
+    "d0004-act-00-013",
+    "d0005-act-00-007",
+    "tanda-a05-d006",
+    "d0006-act-00-003",
+    "d0007-act-00-012",
+    "tanda-a03-d008",
+    "d0008-act-00-003",
+    "d0009-act-00-008",
+    "d0010-act-00-011",
+    "d0011-act-00-002"
+   ],
+   "last_view": {
+    "place_id": "l0",
+    "stock": {
+     "water": 6,
+     "fiber": 4
+    },
+    "present": [
+     "a01",
+     "a02",
+     "a07",
+     "a10"
+    ],
+    "marks": [
+     "tanda-a05-d006",
+     "tanda-a03-d008"
+    ]
+   }
+  },
+  "a06": {
+   "agent_id": "a06",
+   "place_id": "l3",
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 8884,
+   "resting_until": 14,
+   "woke_on": 12,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    7,
+    "plan_finished"
+   ],
+   "ruling_decision": "a06-d012",
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-004",
+     "day": 1,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-008",
+     "day": 2,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-008",
+     "day": 3,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-012",
+     "day": 4,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-005",
+     "day": 5,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-001",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-002",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-009",
+     "day": 8,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-004",
+     "day": 9,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-013",
+     "day": 10,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-005",
+     "day": 12,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-004",
+    "tanda-a02-d002",
+    "d0002-act-00-008",
+    "d0003-act-00-008",
+    "tanda-a04-d002",
+    "tanda-a04-d004",
+    "d0004-act-00-012",
+    "d0005-act-00-005",
+    "d0006-act-00-001",
+    "d0007-act-00-002",
+    "tanda-a06-d008",
+    "d0008-act-00-009",
+    "d0009-act-00-004",
+    "d0010-act-00-013"
+   ],
+   "last_view": {
+    "place_id": "l3",
+    "stock": {
+     "water": 2,
+     "fiber": 3
+    },
+    "present": [],
+    "marks": [
+     "tanda-a06-d008"
+    ]
+   }
+  },
+  "a07": {
+   "agent_id": "a07",
+   "place_id": "l0",
+   "carrying": {
+    "water": 2,
+    "fiber": 1
+   },
+   "energy_ae": 9191,
+   "resting_until": 13,
+   "woke_on": null,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    7,
+    "plan_finished"
+   ],
+   "ruling_decision": "a07-d010",
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-008",
+     "day": 1,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-003",
+     "day": 2,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-001",
+     "day": 4,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-003",
+     "day": 5,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-005",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-013",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-006",
+     "day": 8,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-001",
+     "day": 9,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-008",
+     "day": 10,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-008",
+    "tanda-a04-d002",
+    "d0002-act-00-003",
+    "d0004-act-00-001",
+    "d0005-act-00-003",
+    "d0006-act-00-005",
+    "d0007-act-00-013",
+    "d0008-act-00-006",
+    "tanda-a05-d006",
+    "tanda-a03-d008",
+    "d0009-act-00-001"
+   ],
+   "last_view": {
+    "place_id": "l0",
+    "stock": {
+     "water": 6,
+     "fiber": 4
+    },
+    "present": [
+     "a01",
+     "a03",
+     "a05"
+    ],
+    "marks": [
+     "tanda-a05-d006",
+     "tanda-a03-d008"
+    ]
+   }
+  },
+  "a08": {
+   "agent_id": "a08",
+   "place_id": "l4",
+   "carrying": {
+    "water": 3,
+    "fiber": 0
+   },
+   "energy_ae": 8563,
+   "resting_until": null,
+   "woke_on": null,
+   "waiting_since": null,
+   "plan": {
+    "plan_id": "a08-p012",
+    "decision_id": "a08-d012",
+    "event_id": "d0012-decide-00-004",
+    "steps": [
+     {
+      "kind": "observe"
+     },
+     {
+      "kind": "move",
+      "direction": 1,
+      "steps": 1
+     }
+    ],
+    "position": 0,
+    "start_day": 13,
+    "end_day": 14,
+    "review_on": [
+     "message_received"
+    ],
+    "review_day": null
+   },
+   "plan_ended": [
+    3,
+    "plan_finished"
+   ],
+   "ruling_decision": "a08-d012",
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-009",
+     "day": 1,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-009",
+     "day": 2,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-005",
+     "day": 3,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-010",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-006",
+     "day": 5,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-002",
+     "day": 6,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-001",
+     "day": 7,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-007",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-005",
+     "day": 9,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-003",
+     "day": 10,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-001",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-003",
+     "day": 12,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "tanda-a02-d002",
+    "pesan-a06-d001",
+    "pesan-a09-d002",
+    "d0001-act-00-009",
+    "d0002-act-00-009",
+    "d0003-act-00-005",
+    "tanda-a02-d004",
+    "tanda-a08-d004",
+    "d0004-act-00-010",
+    "d0005-act-00-006",
+    "d0006-act-00-002",
+    "d0007-act-00-001",
+    "d0008-act-00-007",
+    "tanda-a04-d004",
+    "tanda-a06-d008",
+    "d0009-act-00-005",
+    "d0010-act-00-003",
+    "d0011-act-00-001"
+   ],
+   "last_view": {
+    "place_id": "l4",
+    "stock": {
+     "water": 4,
+     "fiber": 6
+    },
+    "present": [
+     "a04"
+    ],
+    "marks": []
+   }
+  },
+  "a09": {
+   "agent_id": "a09",
+   "place_id": "l2",
+   "carrying": {
+    "water": 2,
+    "fiber": 1
+   },
+   "energy_ae": 8760,
+   "resting_until": null,
+   "woke_on": 4,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    7,
+    "plan_finished"
+   ],
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-003",
+     "day": 1,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-001",
+     "day": 2,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-007",
+     "day": 3,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-009",
+     "day": 4,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-008",
+     "day": 5,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-009",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-007",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-005",
+     "day": 8,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-002",
+     "day": 9,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-009",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-007",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-008",
+     "day": 12,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-003",
+    "d0002-act-00-001",
+    "d0003-act-00-007",
+    "tanda-a02-d002",
+    "tanda-a02-d004",
+    "tanda-a08-d004",
+    "d0004-act-00-009",
+    "d0005-act-00-008",
+    "d0006-act-00-009",
+    "d0007-act-00-007",
+    "d0008-act-00-005",
+    "tanda-a09-d009",
+    "d0009-act-00-002",
+    "d0010-act-00-009",
+    "d0011-act-00-007"
+   ],
+   "last_view": {
+    "place_id": "l2",
+    "stock": {
+     "water": 5,
+     "fiber": 5
+    },
+    "present": [
+     "a03"
+    ],
+    "marks": [
+     "tanda-a09-d009"
+    ]
+   }
+  },
+  "a10": {
+   "agent_id": "a10",
+   "place_id": "l0",
+   "carrying": {
+    "water": 3,
+    "fiber": 1
+   },
+   "energy_ae": 8838,
+   "resting_until": null,
+   "woke_on": 6,
+   "waiting_since": null,
+   "plan": null,
+   "plan_ended": [
+    10,
+    "plan_finished"
+   ],
+   "ruling_decision": null,
+   "goals": {},
+   "notes": {},
+   "inbox": [],
+   "facts": [
+    {
+     "event_id": "d0001-act-00-007",
+     "day": 1,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0002-act-00-010",
+     "day": 2,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-002",
+     "day": 3,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-005",
+     "day": 4,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-007",
+     "day": 6,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-011",
+     "day": 7,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-008",
+     "day": 8,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-010",
+     "day": 9,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-006",
+     "day": 10,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-003",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0012-act-00-001",
+     "day": 12,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "known": [
+    "d0001-act-00-007",
+    "d0002-act-00-010",
+    "d0003-act-00-002",
+    "d0004-act-00-005",
+    "d0006-act-00-007",
+    "d0007-act-00-011",
+    "tanda-a05-d006",
+    "tanda-a03-d008",
+    "d0008-act-00-008",
+    "d0009-act-00-010",
+    "d0010-act-00-006",
+    "d0011-act-00-003"
+   ],
+   "last_view": {
+    "place_id": "l0",
+    "stock": {
+     "water": 6,
+     "fiber": 4
+    },
+    "present": [
+     "a01",
+     "a02",
+     "a05",
+     "a07"
+    ],
+    "marks": [
+     "tanda-a05-d006",
+     "tanda-a03-d008"
+    ]
+   }
+  }
+ },
+ "marks": {
+  "tanda-a05-d006": {
+   "mark_id": "tanda-a05-d006",
+   "author": "a05",
+   "place_id": "l0",
+   "day": 6,
+   "text": "contoh tanda a05 hari 6"
+  },
+  "tanda-a06-d008": {
+   "mark_id": "tanda-a06-d008",
+   "author": "a06",
+   "place_id": "l3",
+   "day": 8,
+   "text": "contoh tanda a06 hari 8"
+  },
+  "tanda-a03-d008": {
+   "mark_id": "tanda-a03-d008",
+   "author": "a03",
+   "place_id": "l0",
+   "day": 8,
+   "text": "contoh tanda a03 hari 8"
+  },
+  "tanda-a09-d009": {
+   "mark_id": "tanda-a09-d009",
+   "author": "a09",
+   "place_id": "l2",
+   "day": 9,
+   "text": "contoh tanda a09 hari 9"
+  },
+  "tanda-a04-d012": {
+   "mark_id": "tanda-a04-d012",
+   "author": "a04",
+   "place_id": "l4",
+   "day": 12,
+   "text": "contoh tanda a04 hari 12"
+  }
+ },
+ "mail": [],
+ "observations": {
+  "a01": {
+   "observation_id": "a01-d012-obs",
+   "day": 12,
+   "agent_id": "a01",
+   "place_id": "l0",
+   "stock": {
+    "water": 6,
+    "fiber": 4
+   },
+   "capacity": {
+    "water": 6,
+    "fiber": 4
+   },
+   "neighbours": {
+    "-1": "l4",
+    "1": "l1"
+   },
+   "present": [
+    {
+     "id": "a02",
+     "resting": false
+    },
+    {
+     "id": "a05",
+     "resting": false
+    },
+    {
+     "id": "a07",
+     "resting": true
+    },
+    {
+     "id": "a10",
+     "resting": false
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a05-d006",
+     "author": "a05",
+     "place_id": "l0",
+     "day": 6,
+     "text": "contoh tanda a05 hari 6"
+    },
+    {
+     "mark_id": "tanda-a03-d008",
+     "author": "a03",
+     "place_id": "l0",
+     "day": 8,
+     "text": "contoh tanda a03 hari 8"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 2,
+    "fiber": 1
+   },
+   "energy_ae": 8842,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0002-act-00-004",
+     "day": 2,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0003-act-00-004",
+     "day": 3,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-004",
+     "day": 4,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-010",
+     "day": 7,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-001",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-006",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-005",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-008",
+     "day": 11,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-002"
+   ],
+   "why_now": {}
+  },
+  "a02": {
+   "observation_id": "a02-d012-obs",
+   "day": 12,
+   "agent_id": "a02",
+   "place_id": "l0",
+   "stock": {
+    "water": 6,
+    "fiber": 4
+   },
+   "capacity": {
+    "water": 6,
+    "fiber": 4
+   },
+   "neighbours": {
+    "-1": "l4",
+    "1": "l1"
+   },
+   "present": [
+    {
+     "id": "a01",
+     "resting": false
+    },
+    {
+     "id": "a05",
+     "resting": false
+    },
+    {
+     "id": "a07",
+     "resting": true
+    },
+    {
+     "id": "a10",
+     "resting": false
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a05-d006",
+     "author": "a05",
+     "place_id": "l0",
+     "day": 6,
+     "text": "contoh tanda a05 hari 6"
+    },
+    {
+     "mark_id": "tanda-a03-d008",
+     "author": "a03",
+     "place_id": "l0",
+     "day": 8,
+     "text": "contoh tanda a03 hari 8"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 8884,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-007",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-001",
+     "day": 5,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-006",
+     "day": 6,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-005",
+     "day": 7,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-002",
+     "day": 8,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-009",
+     "day": 9,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-001",
+     "day": 10,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-006",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-001",
+    "d0002-act-00-013",
+    "d0003-act-00-003"
+   ],
+   "why_now": {}
+  },
+  "a03": {
+   "observation_id": "a03-d012-obs",
+   "day": 12,
+   "agent_id": "a03",
+   "place_id": "l2",
+   "stock": {
+    "water": 5,
+    "fiber": 5
+   },
+   "capacity": {
+    "water": 5,
+    "fiber": 5
+   },
+   "neighbours": {
+    "-1": "l1",
+    "1": "l3"
+   },
+   "present": [
+    {
+     "id": "a09",
+     "resting": false
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a09-d009",
+     "author": "a09",
+     "place_id": "l2",
+     "day": 9,
+     "text": "contoh tanda a09 hari 9"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 1,
+    "fiber": 1
+   },
+   "energy_ae": 8703,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-006",
+     "day": 4,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-004",
+     "day": 5,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-008",
+     "day": 6,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-009",
+     "day": 7,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-013",
+     "day": 8,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-007",
+     "day": 9,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-004",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-005",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-010",
+    "d0002-act-00-006"
+   ],
+   "why_now": {}
+  },
+  "a04": {
+   "observation_id": "a04-d012-obs",
+   "day": 12,
+   "agent_id": "a04",
+   "place_id": "l4",
+   "stock": {
+    "water": 4,
+    "fiber": 6
+   },
+   "capacity": {
+    "water": 4,
+    "fiber": 6
+   },
+   "neighbours": {
+    "-1": "l3",
+    "1": "l0"
+   },
+   "present": [
+    {
+     "id": "a08",
+     "resting": false
+    }
+   ],
+   "marks": [],
+   "messages": [],
+   "carrying": {
+    "water": 0,
+    "fiber": 2
+   },
+   "energy_ae": 8667,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-002",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-002",
+     "day": 5,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-010",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-004",
+     "day": 7,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-011",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-011",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-010",
+     "day": 10,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-004",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-006",
+    "d0002-act-00-011",
+    "d0003-act-00-001"
+   ],
+   "why_now": {}
+  },
+  "a05": {
+   "observation_id": "a05-d012-obs",
+   "day": 12,
+   "agent_id": "a05",
+   "place_id": "l0",
+   "stock": {
+    "water": 6,
+    "fiber": 4
+   },
+   "capacity": {
+    "water": 6,
+    "fiber": 4
+   },
+   "neighbours": {
+    "-1": "l4",
+    "1": "l1"
+   },
+   "present": [
+    {
+     "id": "a01",
+     "resting": false
+    },
+    {
+     "id": "a02",
+     "resting": false
+    },
+    {
+     "id": "a07",
+     "resting": true
+    },
+    {
+     "id": "a10",
+     "resting": false
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a05-d006",
+     "author": "a05",
+     "place_id": "l0",
+     "day": 6,
+     "text": "contoh tanda a05 hari 6"
+    },
+    {
+     "mark_id": "tanda-a03-d008",
+     "author": "a03",
+     "place_id": "l0",
+     "day": 8,
+     "text": "contoh tanda a03 hari 8"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 8425,
+   "goals": [
+    {
+     "goal_id": "a05-g001",
+     "agent_id": "a05",
+     "versions": [
+      {
+       "revision": 1,
+       "text": "contoh tujuan: mengenal semua lokasi",
+       "status": "active",
+       "day": 4,
+       "origin_decision_id": "a05-d004",
+       "sources": []
+      },
+      {
+       "revision": 2,
+       "text": "contoh tujuan: mengenal dua lokasi terdekat",
+       "status": "active",
+       "day": 5,
+       "origin_decision_id": "a05-d005",
+       "sources": []
+      }
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "note_id": "a05-n001",
+     "agent_id": "a05",
+     "versions": [
+      {
+       "revision": 1,
+       "text": "contoh catatan: lokasi ini punya water",
+       "day": 4,
+       "origin_decision_id": "a05-d004",
+       "sources": []
+      }
+     ]
+    }
+   ],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-013",
+     "day": 4,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-007",
+     "day": 5,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-003",
+     "day": 6,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-012",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-003",
+     "day": 8,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-008",
+     "day": 9,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-011",
+     "day": 10,
+     "action": "say",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-002",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-011",
+    "d0002-act-00-007",
+    "d0003-act-00-009"
+   ],
+   "why_now": {}
+  },
+  "a06": {
+   "observation_id": "a06-d012-obs",
+   "day": 12,
+   "agent_id": "a06",
+   "place_id": "l3",
+   "stock": {
+    "water": 2,
+    "fiber": 3
+   },
+   "capacity": {
+    "water": 2,
+    "fiber": 3
+   },
+   "neighbours": {
+    "-1": "l2",
+    "1": "l4"
+   },
+   "present": [],
+   "marks": [
+    {
+     "mark_id": "tanda-a06-d008",
+     "author": "a06",
+     "place_id": "l3",
+     "day": 8,
+     "text": "contoh tanda a06 hari 8"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 9020,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0003-act-00-008",
+     "day": 3,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-012",
+     "day": 4,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-005",
+     "day": 5,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-001",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-002",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-009",
+     "day": 8,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-004",
+     "day": 9,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-013",
+     "day": 10,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-004",
+    "d0002-act-00-008"
+   ],
+   "why_now": {}
+  },
+  "a08": {
+   "observation_id": "a08-d012-obs",
+   "day": 12,
+   "agent_id": "a08",
+   "place_id": "l4",
+   "stock": {
+    "water": 4,
+    "fiber": 6
+   },
+   "capacity": {
+    "water": 4,
+    "fiber": 6
+   },
+   "neighbours": {
+    "-1": "l3",
+    "1": "l0"
+   },
+   "present": [
+    {
+     "id": "a04",
+     "resting": false
+    }
+   ],
+   "marks": [],
+   "messages": [],
+   "carrying": {
+    "water": 3,
+    "fiber": 0
+   },
+   "energy_ae": 8739,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-010",
+     "day": 4,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-006",
+     "day": 5,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-002",
+     "day": 6,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-001",
+     "day": 7,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-007",
+     "day": 8,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-005",
+     "day": 9,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-003",
+     "day": 10,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-001",
+     "day": 11,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-009",
+    "d0002-act-00-009",
+    "d0003-act-00-005"
+   ],
+   "why_now": {}
+  },
+  "a09": {
+   "observation_id": "a09-d012-obs",
+   "day": 12,
+   "agent_id": "a09",
+   "place_id": "l2",
+   "stock": {
+    "water": 5,
+    "fiber": 5
+   },
+   "capacity": {
+    "water": 5,
+    "fiber": 5
+   },
+   "neighbours": {
+    "-1": "l1",
+    "1": "l3"
+   },
+   "present": [
+    {
+     "id": "a03",
+     "resting": false
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a09-d009",
+     "author": "a09",
+     "place_id": "l2",
+     "day": 9,
+     "text": "contoh tanda a09 hari 9"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 2,
+    "fiber": 0
+   },
+   "energy_ae": 8898,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0004-act-00-009",
+     "day": 4,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0005-act-00-008",
+     "day": 5,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-009",
+     "day": 6,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-007",
+     "day": 7,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-005",
+     "day": 8,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-002",
+     "day": 9,
+     "action": "leave_mark",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-009",
+     "day": 10,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-007",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-003",
+    "d0002-act-00-001",
+    "d0003-act-00-007"
+   ],
+   "why_now": {}
+  },
+  "a10": {
+   "observation_id": "a10-d012-obs",
+   "day": 12,
+   "agent_id": "a10",
+   "place_id": "l0",
+   "stock": {
+    "water": 6,
+    "fiber": 4
+   },
+   "capacity": {
+    "water": 6,
+    "fiber": 4
+   },
+   "neighbours": {
+    "-1": "l4",
+    "1": "l1"
+   },
+   "present": [
+    {
+     "id": "a01",
+     "resting": false
+    },
+    {
+     "id": "a02",
+     "resting": false
+    },
+    {
+     "id": "a05",
+     "resting": false
+    },
+    {
+     "id": "a07",
+     "resting": true
+    }
+   ],
+   "marks": [
+    {
+     "mark_id": "tanda-a05-d006",
+     "author": "a05",
+     "place_id": "l0",
+     "day": 6,
+     "text": "contoh tanda a05 hari 6"
+    },
+    {
+     "mark_id": "tanda-a03-d008",
+     "author": "a03",
+     "place_id": "l0",
+     "day": 8,
+     "text": "contoh tanda a03 hari 8"
+    }
+   ],
+   "messages": [],
+   "carrying": {
+    "water": 3,
+    "fiber": 1
+   },
+   "energy_ae": 8975,
+   "goals": [],
+   "notes": [],
+   "facts": [
+    {
+     "event_id": "d0003-act-00-002",
+     "day": 3,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0004-act-00-005",
+     "day": 4,
+     "action": "rest",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0006-act-00-007",
+     "day": 6,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0007-act-00-011",
+     "day": 7,
+     "action": "take",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0008-act-00-008",
+     "day": 8,
+     "action": "set_plan",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0009-act-00-010",
+     "day": 9,
+     "action": "observe",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0010-act-00-006",
+     "day": 10,
+     "action": "move",
+     "status": "done",
+     "reason": null
+    },
+    {
+     "event_id": "d0011-act-00-003",
+     "day": 11,
+     "action": "no_op",
+     "status": "done",
+     "reason": null
+    }
+   ],
+   "plan": null,
+   "left_out": [
+    "d0001-act-00-007",
+    "d0002-act-00-010"
+   ],
+   "why_now": {}
+  }
+ },
+ "turns": {
+  "a01": {
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d012-o1",
+   "decision_id": "a01-d012",
+   "agent_triggers": [
+    "woke"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a02": {
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d012-o1",
+   "decision_id": "a02-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a03": {
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d012-o1",
+   "decision_id": "a03-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a04": {
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d012-o1",
+   "decision_id": "a04-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a05": {
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d012-o1",
+   "decision_id": "a05-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a06": {
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d012-o1",
+   "decision_id": "a06-d012",
+   "agent_triggers": [
+    "woke"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a07": {
+   "agent_id": "a07",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "resting"
+  },
+  "a08": {
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d012-o1",
+   "decision_id": "a08-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a09": {
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d012-o1",
+   "decision_id": "a09-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  },
+  "a10": {
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d012-o1",
+   "decision_id": "a10-d012",
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null
+  }
+ },
+ "order": [
+  "a09",
+  "a08",
+  "a10",
+  "a03",
+  "a01",
+  "a05",
+  "a04",
+  "a06",
+  "a02"
+ ],
+ "chosen": {
+  "a09": {
+   "decision_id": "a09-d012",
+   "event_id": "d0012-decide-00-000",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "take",
+    "item": "fiber"
+   }
+  },
+  "a08": {
+   "decision_id": "a08-d012",
+   "event_id": "d0012-decide-00-002",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "set_plan",
+    "steps": [
+     {
+      "kind": "observe"
+     },
+     {
+      "kind": "move",
+      "direction": 1,
+      "steps": 1
+     }
+    ],
+    "review_on": [
+     "message_received"
+    ],
+    "review_after_days": null
+   }
+  },
+  "a10": {
+   "decision_id": "a10-d012",
+   "event_id": "d0012-decide-00-005",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "no_op"
+   }
+  },
+  "a03": {
+   "decision_id": "a03-d012",
+   "event_id": "d0012-decide-00-007",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "move",
+    "direction": 1,
+    "steps": 2
+   }
+  },
+  "a01": {
+   "decision_id": "a01-d012",
+   "event_id": "d0012-decide-00-009",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "take",
+    "item": "fiber"
+   }
+  },
+  "a05": {
+   "decision_id": "a05-d012",
+   "event_id": "d0012-decide-00-011",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "move",
+    "direction": 1,
+    "steps": 1
+   }
+  },
+  "a04": {
+   "decision_id": "a04-d012",
+   "event_id": "d0012-decide-00-013",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "leave_mark",
+    "text": "contoh tanda a04 hari 12"
+   }
+  },
+  "a06": {
+   "decision_id": "a06-d012",
+   "event_id": "d0012-decide-00-015",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "rest",
+    "days": 2
+   }
+  },
+  "a02": {
+   "decision_id": "a02-d012",
+   "event_id": "d0012-decide-00-018",
+   "outcome": "ok",
+   "valid": true,
+   "action": {
+    "kind": "take",
+    "item": "water"
+   }
+  }
+ },
+ "acted": {
+  "a10": {
+   "source": "decision",
+   "decision_id": "a10-d012",
+   "event_id": "d0012-act-00-001",
+   "status": "done"
+  },
+  "a03": {
+   "source": "decision",
+   "decision_id": "a03-d012",
+   "event_id": "d0012-act-00-002",
+   "status": "done"
+  },
+  "a08": {
+   "source": "decision",
+   "decision_id": "a08-d012",
+   "event_id": "d0012-act-00-003",
+   "status": "done"
+  },
+  "a01": {
+   "source": "decision",
+   "decision_id": "a01-d012",
+   "event_id": "d0012-act-00-004",
+   "status": "done"
+  },
+  "a06": {
+   "source": "decision",
+   "decision_id": "a06-d012",
+   "event_id": "d0012-act-00-005",
+   "status": "done"
+  },
+  "a02": {
+   "source": "decision",
+   "decision_id": "a02-d012",
+   "event_id": "d0012-act-00-006",
+   "status": "done"
+  },
+  "a05": {
+   "source": "decision",
+   "decision_id": "a05-d012",
+   "event_id": "d0012-act-00-007",
+   "status": "done"
+  },
+  "a09": {
+   "source": "decision",
+   "decision_id": "a09-d012",
+   "event_id": "d0012-act-00-008",
+   "status": "done"
+  },
+  "a04": {
+   "source": "decision",
+   "decision_id": "a04-d012",
+   "event_id": "d0012-act-00-009",
+   "status": "done"
+  }
+ },
+ "flow": {
+  "water": {
+   "start": 39,
+   "regrown": 0,
+   "used": 1
+  },
+  "fiber": {
+   "start": 26,
+   "regrown": 0,
+   "used": 1
+  }
+ },
+ "closed": {}
+}

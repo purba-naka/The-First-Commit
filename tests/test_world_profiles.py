@@ -114,7 +114,7 @@ def test_natural_starts_without_purpose_and_without_lab_defaults():
     ],
 )
 def test_crossed_options_stop_before_anything_exists(cli, tmp_path, monkeypatch, flags, message):
-    for name in ("FIRST_COMMIT_LIVE", "FIRST_COMMIT_MODEL", "COSMOSIN_API_KEY"):
+    for name in ("FIRST_COMMIT_LIVE", "FIRST_COMMIT_MODEL", "FIRST_COMMIT_COSMOSIN_API_KEY", "FIRST_COMMIT_ENV_FILE"):
         monkeypatch.delenv(name, raising=False)
     assert message in cli("run", *flags, code=1)
     assert list(tmp_path.iterdir()) == []

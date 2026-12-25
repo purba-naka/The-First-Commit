@@ -24,6 +24,7 @@ Mulai dengan sepuluh rumah tangga di Pasar Fajar. Ikuti satu keputusan pembelian
 | [11 · First Contact · Bahasa dan kontak lintas dunia](phases/11-contact.md) | v0.6b | Dua dunia dapat bertukar pesan tanpa berbagi akses sistem |
 | [12 · ORACLE · Dashboard dan observasi](phases/12-oracle.md) | v0.7 | Dari pengeluaran global sampai satu tindakan warga |
 | [13 · GOD MODE · Ketahanan dan rilis](phases/13-god-mode.md) | v1.0 | Dunia bertahan saat akses API dihentikan |
+| [14 · NATURAL · Individu tanpa misi](phases/14-natural.md) | Natural 1 | Pilihan satu individu dapat ditelusuri tanpa memengaruhi dunianya |
 
 Urutan ini mengikuti PR 01–05 pada MVP. Penanda a dan b memecah satu versi menjadi dua bagian kerja. Modul GENESIS, CORTEX, dan CHRONICLE sudah punya bentuk minimal sejak MVP. Fase bernama sama memperluas kemampuannya.
 

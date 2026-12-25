@@ -1,0 +1,202 @@
+{
+  "world_kind": "natural",
+  "run_id": "20261225T003352436203Z-natural-s42",
+  "world_id": "natural-s42-2a7eb862",
+  "created_at": "2026-12-25T00:33:52.436203+00:00",
+  "schema_version": 1,
+  "rules_version": "natural-1",
+  "prompt_version": "alam-id-1",
+  "adapter_version": "contoh-alam-1",
+  "provider_id": "fixture",
+  "pricing_version": "contoh-alam-1",
+  "sampling": {
+    "max_tokens": 700,
+    "response_format": "json_object",
+    "stream": false,
+    "temperature": "bawaan provider",
+    "reasoning_effort": "none"
+  },
+  "config": {
+    "guidance": "observe",
+    "mode": "fixture",
+    "seed": 42,
+    "population": 10,
+    "days": 30,
+    "seconds_per_day": 0.0,
+    "max_decisions_per_agent_day": 1,
+    "max_plan_days": 7,
+    "initial_goals": [],
+    "assigned_roles": [],
+    "scripted_events": [],
+    "social_currency": null,
+    "universal_reward": null,
+    "observer_feedback": false,
+    "allow_paid_calls": false,
+    "energy_ae": 100000,
+    "model_id": null,
+    "placement": "baku",
+    "option_order": "baku"
+  },
+  "fixture": {
+    "fixture_id": "natural_observe_demo",
+    "label": "Contoh sintetis untuk uji pengamat. Bukan contoh perilaku untuk model.",
+    "generator": "demo",
+    "answers": [
+      {
+        "day": 1,
+        "agent_id": "a03",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "observe"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 2,
+        "agent_id": "a03",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "rest",
+            "days": 2
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 1,
+        "agent_id": "a07",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "no_op"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 2,
+        "agent_id": "a07",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "observe"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 3,
+        "agent_id": "a07",
+        "outcome": "budget_denied",
+        "decision": null,
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 1,
+        "agent_id": "a05",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "observe"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 2,
+        "agent_id": "a05",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "observe"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 3,
+        "agent_id": "a05",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "no_op"
+          },
+          "goal_changes": [],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 4,
+        "agent_id": "a05",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "observe"
+          },
+          "goal_changes": [
+            {
+              "op": "create",
+              "text": "contoh tujuan: mengenal semua lokasi"
+            }
+          ],
+          "memory_note": {
+            "op": "write",
+            "text": "contoh catatan: lokasi ini punya water"
+          }
+        },
+        "usage": null,
+        "sent": true
+      },
+      {
+        "day": 5,
+        "agent_id": "a05",
+        "outcome": "ok",
+        "decision": {
+          "action": {
+            "kind": "no_op"
+          },
+          "goal_changes": [
+            {
+              "op": "revise",
+              "goal_id": "a05-g001",
+              "revision": 1,
+              "text": "contoh tujuan: mengenal dua lokasi terdekat"
+            }
+          ],
+          "memory_note": null
+        },
+        "usage": null,
+        "sent": true
+      }
+    ]
+  },
+  "audit": {
+    "agent_id": "a01",
+    "day": 15
+  },
+  "content_sha256": "2a7eb86259e7b8f809a1126a4c1d3bb417659be77dae3c8a4f2b7447e4da9c1a"
+}

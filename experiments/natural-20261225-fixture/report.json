@@ -1,0 +1,475 @@
+{
+ "world_id": "natural-s42-2a7eb862",
+ "run_id": "20261225T003352436203Z-natural-s42",
+ "source": "contoh sintetis natural_observe_demo, bukan perilaku model",
+ "days_done": 30,
+ "days_planned": 30,
+ "audit": {
+  "agent_id": "a01",
+  "day": 15
+ },
+ "everyone": {
+  "days": 300,
+  "opportunities": 217,
+  "valid_decisions": 216,
+  "no_op_choices": {
+   "count": 30,
+   "of": 216,
+   "percent": 13.9
+  },
+  "rest_choices": {
+   "count": 30,
+   "of": 216,
+   "percent": 13.9
+  },
+  "sleeping_days": 30,
+  "plan_steps": 53,
+  "waiting_days": 1,
+  "budget_denied": {
+   "count": 1,
+   "of": 217,
+   "percent": 0.5
+  },
+  "provider_trouble": {
+   "count": 0,
+   "of": 217,
+   "percent": 0.0
+  },
+  "requests_sent": 216,
+  "refused_or_filtered": {
+   "count": 0,
+   "of": 216,
+   "percent": 0.0
+  },
+  "local_blocks": 0,
+  "invalid_answers": 0,
+  "conflicts": 0,
+  "failed_actions": 0,
+  "goal_changes": 2,
+  "note_changes": 1,
+  "days_with_company": 229,
+  "reading": "pilihan dapat dibaca dari keputusan sah"
+ },
+ "agents": {
+  "a01": {
+   "days": 30,
+   "opportunities": 23,
+   "valid_decisions": 23,
+   "no_op_choices": {
+    "count": 3,
+    "of": 23,
+    "percent": 13.0
+   },
+   "rest_choices": {
+    "count": 3,
+    "of": 23,
+    "percent": 13.0
+   },
+   "sleeping_days": 2,
+   "plan_steps": 5,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "requests_sent": 23,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 28,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a02": {
+   "days": 30,
+   "opportunities": 22,
+   "valid_decisions": 22,
+   "no_op_choices": {
+    "count": 1,
+    "of": 22,
+    "percent": 4.5
+   },
+   "rest_choices": {
+    "count": 2,
+    "of": 22,
+    "percent": 9.1
+   },
+   "sleeping_days": 2,
+   "plan_steps": 6,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "requests_sent": 22,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 26,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a03": {
+   "days": 30,
+   "opportunities": 23,
+   "valid_decisions": 23,
+   "no_op_choices": {
+    "count": 3,
+    "of": 23,
+    "percent": 13.0
+   },
+   "rest_choices": {
+    "count": 3,
+    "of": 23,
+    "percent": 13.0
+   },
+   "sleeping_days": 3,
+   "plan_steps": 4,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "requests_sent": 23,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 25,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a04": {
+   "days": 30,
+   "opportunities": 25,
+   "valid_decisions": 25,
+   "no_op_choices": {
+    "count": 1,
+    "of": 25,
+    "percent": 4.0
+   },
+   "rest_choices": {
+    "count": 3,
+    "of": 25,
+    "percent": 12.0
+   },
+   "sleeping_days": 1,
+   "plan_steps": 4,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 25,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 25,
+    "percent": 0.0
+   },
+   "requests_sent": 25,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 25,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 27,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a05": {
+   "days": 30,
+   "opportunities": 20,
+   "valid_decisions": 20,
+   "no_op_choices": {
+    "count": 4,
+    "of": 20,
+    "percent": 20.0
+   },
+   "rest_choices": {
+    "count": 2,
+    "of": 20,
+    "percent": 10.0
+   },
+   "sleeping_days": 3,
+   "plan_steps": 7,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 20,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 20,
+    "percent": 0.0
+   },
+   "requests_sent": 20,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 20,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 2,
+   "note_changes": 1,
+   "days_with_company": 13,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a06": {
+   "days": 30,
+   "opportunities": 22,
+   "valid_decisions": 22,
+   "no_op_choices": {
+    "count": 2,
+    "of": 22,
+    "percent": 9.1
+   },
+   "rest_choices": {
+    "count": 6,
+    "of": 22,
+    "percent": 27.3
+   },
+   "sleeping_days": 4,
+   "plan_steps": 4,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "requests_sent": 22,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 16,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a07": {
+   "days": 30,
+   "opportunities": 16,
+   "valid_decisions": 15,
+   "no_op_choices": {
+    "count": 2,
+    "of": 15,
+    "percent": 13.3
+   },
+   "rest_choices": {
+    "count": 5,
+    "of": 15,
+    "percent": 33.3
+   },
+   "sleeping_days": 10,
+   "plan_steps": 4,
+   "waiting_days": 1,
+   "budget_denied": {
+    "count": 1,
+    "of": 16,
+    "percent": 6.2
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 16,
+    "percent": 0.0
+   },
+   "requests_sent": 15,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 15,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 19,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a08": {
+   "days": 30,
+   "opportunities": 23,
+   "valid_decisions": 23,
+   "no_op_choices": {
+    "count": 4,
+    "of": 23,
+    "percent": 17.4
+   },
+   "rest_choices": {
+    "count": 1,
+    "of": 23,
+    "percent": 4.3
+   },
+   "sleeping_days": 2,
+   "plan_steps": 5,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "requests_sent": 23,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 23,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 26,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a09": {
+   "days": 30,
+   "opportunities": 21,
+   "valid_decisions": 21,
+   "no_op_choices": {
+    "count": 4,
+    "of": 21,
+    "percent": 19.0
+   },
+   "rest_choices": {
+    "count": 3,
+    "of": 21,
+    "percent": 14.3
+   },
+   "sleeping_days": 0,
+   "plan_steps": 9,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 21,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 21,
+    "percent": 0.0
+   },
+   "requests_sent": 21,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 21,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 22,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  },
+  "a10": {
+   "days": 30,
+   "opportunities": 22,
+   "valid_decisions": 22,
+   "no_op_choices": {
+    "count": 6,
+    "of": 22,
+    "percent": 27.3
+   },
+   "rest_choices": {
+    "count": 2,
+    "of": 22,
+    "percent": 9.1
+   },
+   "sleeping_days": 3,
+   "plan_steps": 5,
+   "waiting_days": 0,
+   "budget_denied": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "provider_trouble": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "requests_sent": 22,
+   "refused_or_filtered": {
+    "count": 0,
+    "of": 22,
+    "percent": 0.0
+   },
+   "local_blocks": 0,
+   "invalid_answers": 0,
+   "conflicts": 0,
+   "failed_actions": 0,
+   "goal_changes": 0,
+   "note_changes": 0,
+   "days_with_company": 27,
+   "reading": "pilihan dapat dibaca dari keputusan sah"
+  }
+ }
+}
