@@ -48,7 +48,7 @@ uv run first-commit natural-checks --to hasil-cek
 
 - Setiap akhir hari program menulis `natural_history.json` dan `report.json` di folder run. Bila penulisan gagal, dunia tetap jalan dan pesan kesalahannya muncul di akhir.
 - `report` menampilkan satu individu dan satu hari yang diundi dari seed sebelum run dimulai. Mulai audit dari sana supaya tidak memilih cerita yang menarik saja.
-- Dunia ini baru diuji dengan contoh sintetis dan provider tiruan. Belum ada satu pun permintaan sungguhan.
+- Dunia ini sudah dicoba dengan LLM dalam dua uji pendek, 172 permintaan dan 11.005 Æ. [Uji terakhir](experiments/natural-llm-2-20261225-live/hasil.md) belum memenuhi semua ambang, jadi observasi 30 hari belum disarankan.
 
 Sebelum observasi berbayar:
 
@@ -165,7 +165,7 @@ Waktu dan ukuran data naik sebanding dengan jumlah warga. Yang membatasi adalah 
 | Pemulihan backup | Teruji pada data nyata di folder sementara, tanpa mengirim apa pun |
 | Gateway terpisah | Teruji dengan server tiruan |
 | Tagihan pada respons error, jawaban terlambat | Teruji dengan server tiruan |
-| Dunia natural secara live | Teruji dengan server tiruan, belum ada permintaan nyata |
+| Dunia natural secara live | Teruji dengan uang nyata, 172 permintaan. Tagihan cocok persis dengan saldo |
 
 Rilis ini belum ditandai siap live secara penuh. Penghentian darurat, rekonsiliasi dan gateway terpisah belum pernah dicoba dengan CosmosIn sungguhan.
 
