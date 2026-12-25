@@ -21,6 +21,7 @@ def exposure(store: RunStore, decision_id: str) -> dict[str, Any]:
         "observation_id": obs.observation_id,
         "prompt_version": context["prompt_version"] if context else None,
         "delivery": context["delivery"] if context else "tidak diketahui",
+        "processed": context.get("processed") if context else None,
         "found": [m.memory_id for m in recall_candidates(state, obs)] if store.manifest().config.memory else [],
         "selected": [m.memory_id for m in obs.memories],
         "loaded": loaded,

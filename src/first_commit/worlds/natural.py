@@ -39,6 +39,7 @@ from .natural_types import (
     Drop,
     Fact,
     Flow,
+    Goal,
     LeaveMark,
     LocalView,
     Mark,
@@ -50,6 +51,7 @@ from .natural_types import (
     NaturalManifest,
     NaturalObservation,
     NaturalState,
+    Note,
     Place,
     Rest,
     Say,
@@ -66,6 +68,8 @@ if TYPE_CHECKING:
 SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8}
 FACTS_KEPT = 30
 WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
+ANSWERED = frozenset({"ok", "invalid"})
+BLOCKED = frozenset({"refused", "filtered", "local_block"})
 
 
 class InvariantError(Exception):
@@ -191,13 +195,37 @@ def _last(items: list[Any], limit: int, name: Callable[[Any], str]) -> tuple[lis
     return items[-limit:], [name(item) for item in items[:-limit]]
 
 
+def _version(item: Goal | Note, name: str) -> str:
+    return f"{name}@{item.now.revision}"
+
+
+def _suspects(state: NaturalState, being: Being, shown: list[str]) -> list[str]:
+    found = []
+    for name in shown:
+        own = being.goals.get(name) or being.notes.get(name)
+        if own:
+            fresh = name not in being.known if being.answered_on is None else own.now.day >= being.answered_on
+            found += [_version(own, name)] if fresh else []
+        elif name in state.marks and name not in being.known:
+            found.append(name)
+    return found
+
+
+def _split(items: list[Any], being: Being, name: Callable[[Any], str]) -> tuple[list[Any], list[Any]]:
+    return [i for i in items if name(i) not in being.withheld], [i for i in items if name(i) in being.withheld]
+
+
 def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
     being = state.beings[agent_id]
     place, index = state.places[being.place_id], PLACES.index(being.place_id)
-    here = [m for m in state.marks.values() if m.place_id == being.place_id and m.day < day]
+    here, held_marks = _split(
+        [m for m in state.marks.values() if m.place_id == being.place_id and m.day < day], being, lambda m: m.mark_id
+    )
+    aims, held_goals = _split(open_goals(being), being, lambda g: _version(g, g.goal_id))
+    written, held_notes = _split(live_notes(being), being, lambda n: _version(n, n.note_id))
     marks, old_marks = _last(sorted(here, key=lambda m: (m.day, m.mark_id)), SHOWN["marks"], lambda m: m.mark_id)
-    goals, old_goals = _last(open_goals(being), SHOWN["goals"], lambda g: g.goal_id)
-    notes, old_notes = _last(live_notes(being), SHOWN["notes"], lambda n: n.note_id)
+    goals, old_goals = _last(aims, SHOWN["goals"], lambda g: g.goal_id)
+    notes, old_notes = _last(written, SHOWN["notes"], lambda n: n.note_id)
     facts, old_facts = _last(being.facts, SHOWN["facts"], lambda f: f.event_id)
     messages, later = being.inbox[: SHOWN["messages"]], being.inbox[SHOWN["messages"] :]
     return NaturalObservation(
@@ -221,11 +249,22 @@ def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
         notes=notes,
         facts=facts,
         plan=being.plan,
-        left_out=[*old_marks, *(m.message_id for m in later), *old_goals, *old_notes, *old_facts],
+        left_out=[
+            *old_marks,
+            *(m.message_id for m in later),
+            *old_goals,
+            *old_notes,
+            *old_facts,
+            *(m.mark_id for m in held_marks),
+            *(g.goal_id for g in held_goals),
+            *(n.note_id for n in held_notes),
+        ],
     )
 
 
 def _observe(ctx: DayContext) -> None:
+    for bill in ctx.mind.late_bills(ctx.day):
+        ctx.emit("energy_corrected", bill)
     frozen = [observe(ctx.state, a, ctx.day) for a, b in ctx.state.beings.items() if b.resting_until is None]
     for obs in frozen:
         ctx.emit("observation_frozen", obs.model_dump(mode="json"))
@@ -251,6 +290,8 @@ def _triggers(state: NaturalState, being: Being, day: int) -> tuple[list[str], l
         if "message_received" in plan.review_on and any(m.day == day - 1 for m in being.inbox):
             mine.append("message_received")
         before, now = being.last_view, _view(state.observations[being.agent_id])
+        if before:
+            before = before.model_copy(update={"marks": [name for name in before.marks if name not in being.withheld]})
         if "local_change" in plan.review_on and before and before.place_id == now.place_id and before != now:
             mine.append("local_change")
     elif being.plan_ended and being.plan_ended[0] == day - 1:
@@ -337,7 +378,7 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
             "closed": outcome in CLOSING_OUTCOMES,
             "prompt_version": context.prompt_version if context else None,
             "model_version": result.model_version,
-            "context": context and context.model_dump(mode="json"),
+            "context": context and context.recorded(),
             "cost_ae": attempt.cost_ae or 0 if attempt else 0,
         },
         cause_id=None,
@@ -599,15 +640,31 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     elif being.waiting_since is None:
         being.waiting_since = e.day
     context = p["context"]
-    if context and context["delivery"] == "terkirim":
-        sent = context["items_loaded"]
-        being.inbox = [m for m in being.inbox if m.message_id not in sent]
-        being.known = [*being.known, *(i for i in sent if i not in being.known)]
+    if not context:
+        return
+    shown, old_record = context["items_loaded"], "processed" not in context
+    answered = context["delivery"] == "terkirim" if old_record else p["outcome"] in ANSWERED
+    blocked = not old_record and p["outcome"] in BLOCKED
+    if blocked:
+        being.withheld = [*being.withheld, *(n for n in _suspects(s, being, shown) if n not in being.withheld)]
+    if answered or blocked:
+        being.inbox = [m for m in being.inbox if m.message_id not in shown]
+    if answered:
+        being.answered_on = e.day
+        being.known = [*being.known, *(i for i in shown if i not in being.known)]
 
 
 def _attempt_recorded(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     being = s.beings[p["owner_id"]]
     being.energy_ae = max(0, being.energy_ae - (p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"]))
+
+
+def _energy_corrected(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being, before, after = s.beings[p["agent_id"]], p["before_ae"], p["after_ae"]
+    if before == after or s.corrected.get(p["attempt_id"], before) != before:
+        raise ValueError(f"koreksi {p['attempt_id']} tidak berurutan")
+    being.energy_ae = max(0, being.energy_ae + before - after)
+    s.corrected[p["attempt_id"]] = after
 
 
 def _plan_closed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -704,6 +761,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "turn_order": _turn_order,
     "decision_made": _decision_made,
     "attempt_recorded": _attempt_recorded,
+    "energy_corrected": _energy_corrected,
     "plan_closed": _plan_closed,
     "goal_changed": _goal_changed,
     "note_changed": _note_changed,

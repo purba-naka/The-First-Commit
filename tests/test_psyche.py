@@ -9,7 +9,8 @@ from fake_cosmosin import KEY, MODEL, FakeCosmosin, completion, failure
 from first_commit.aether import Ledger
 from first_commit.costs import read_standing
 from first_commit.live import LiveAccess, LiveNotReady, reconcile
-from first_commit.observer import natural_report
+from first_commit.models import ProviderResult
+from first_commit.observer import natural_report, render_day
 from first_commit.pricing import load_catalog
 from first_commit.providers import NotSent
 from first_commit.providers.cosmosin import request_key
@@ -26,6 +27,7 @@ from natural_helpers import happened, housemates, make_natural, reply
 NO_OP = {"kind": "no_op"}
 OBSERVE = {"kind": "observe"}
 QUIET = {"action": NO_OP, "goal_changes": [], "memory_note": None}
+NEIGHBOURS = 4
 
 
 def create(text, **more):
@@ -363,8 +365,8 @@ class Live:
         }
         return LiveAccess(Settings(**values), self.server.client(), self.ledger_path)
 
-    def start(self, access=None, name="alam", days=3, **changes):
-        config = NaturalConfig(mode="live", days=days, energy_ae=50_000)
+    def start(self, access=None, name="alam", days=3, seed=42, **changes):
+        config = NaturalConfig(mode="live", days=days, seed=seed, energy_ae=50_000)
         access = access or self.access(**changes)
         return create_natural_run(self.runs, config, self.clock, None, access, name)
 
@@ -502,6 +504,313 @@ def test_a_late_answer_is_billed_later_and_never_acts(live, server):
     engine = reopen(path, live.clock, live.access())
     engine.run_until()
     assert len(server.posts) == 20 and engine.store.events()[: len(events)] == events
+    engine.close()
+
+
+def shown_to(server, agent_id, day):
+    found = [json.loads(body["messages"][-1]["content"]) for _, body, _ in server.posts]
+    return [seen for seen in found if (seen["you"], seen["day"]) == (agent_id, day)]
+
+
+def answering(server, plan):
+    def answer(body):
+        seen = json.loads(body["messages"][-1]["content"])
+        return plan.get((seen["you"], seen["day"]))
+
+    server.answer = answer
+
+
+def held_run(live, server, **options):
+    answering(server, {("a10", 1): {"drop": True, "body": {}}})
+    path, engine = live.start(days=4, **options)
+    engine.run_until(1)
+    attempt = next(a for a in engine.ledger.statement()["attempts"] if a["status"] == "unknown")
+    assert (attempt["decision_id"], attempt["reserved_ae"]) == ("a10-d001", 492)
+    return path, engine, attempt["attempt_id"]
+
+
+def bill_arrives(live, server, attempt_id, usd=0.000101, times=2):
+    server.generations[request_key(attempt_id)] = {
+        "request_id": "req_cos_telat", "final_state": "completed", "tokens_prompt": 900, "tokens_cached": 0,
+        "tokens_completion": 120, "total_cost": usd,
+    }
+    ledger = Ledger(live.ledger_path, "live", live.clock)
+    costs = [reconcile(live.access(), ledger, attempt_id) for _ in range(times)]
+    ledger.close()
+    return costs
+
+
+def right_left(engine, agent_id="a10"):
+    row = engine.ledger._db.execute(
+        "SELECT a.limit_ae - COALESCE(SUM(CASE WHEN r.status IN ('reserved', 'sent', 'unknown') THEN r.reserved_ae "
+        "ELSE COALESCE(s.actual_ae, 0) END), 0) FROM allocations a LEFT JOIN reservations r ON r.owner_id = a.owner "
+        "LEFT JOIN settlements s USING (attempt_id) WHERE a.scope = 'agent' AND a.owner = ?",
+        (f"{engine.manifest.world_id}/{agent_id}",),
+    ).fetchone()
+    return row[0]
+
+
+@pytest.mark.parametrize("arrives", ["sebelum hari dibuka", "sesudah hari dibuka"])
+def test_n1_the_prompt_shows_the_balance_the_ledger_knows(live, server, arrives):
+    path, engine, attempt_id = held_run(live, server)
+    first_day = engine.store.events()
+    assert engine.state.beings["a10"].energy_ae == right_left(engine) == 4_508
+    if arrives == "sesudah hari dibuka":
+        engine.next_event()
+        assert engine.state.queue[0].phase_name == "observe"
+    engine.close()
+    assert bill_arrives(live, server, attempt_id) == [101, 101]
+    engine = reopen(path, live.clock, live.access())
+    engine.run_until(2)
+    (seen,) = shown_to(server, "a10", 2)
+    assert seen["energy_left"] == 4_899
+    assert right_left(engine) == engine.state.beings["a10"].energy_ae == 4_899 - 101
+    (fixed,) = happened(engine, "energy_corrected")
+    assert (fixed["attempt_id"], fixed["before_ae"], fixed["after_ae"]) == ("a10-d001-a1", 492, 101)
+    engine.close()
+    engine = reopen(path, live.clock, live.access())
+    engine.run_until()
+    assert len(happened(engine, "energy_corrected")) == 1 and len(server.posts) == 40
+    assert engine.store.events()[: len(first_day)] == first_day
+    assert not [p for p in happened(engine, "action_done", 1) if p["agent_id"] == "a10"]
+    assert engine.state.beings["a10"].energy_ae == right_left(engine)
+    engine.close()
+    live.ledger_path.unlink()
+    server.close()
+    store = open_store(path, live.clock)
+    for day in (0, 1, 2):
+        replay(store, from_day=day)
+    store.close()
+    assert not live.ledger_path.exists()
+
+
+def test_n1_a_bill_after_the_freeze_waits_for_the_next_observation(live, server):
+    path, engine, attempt_id = held_run(live, server)
+    engine.next_event()
+    engine.next_event()
+    assert engine.state.queue[0].phase_name == "turns"
+    engine.close()
+    bill_arrives(live, server, attempt_id)
+    engine = reopen(path, live.clock, live.access())
+    engine.run_until()
+    assert [shown_to(server, "a10", day)[0]["energy_left"] for day in (2, 3)] == [4_508, 4_899 - 101]
+    assert [e.day for e in engine.store.events() if e.kind == "energy_corrected"] == [3]
+    replay(engine.store)
+    engine.close()
+
+
+def test_n1_a_crash_while_correcting_applies_the_difference_once(live, server, monkeypatch):
+    path, engine, attempt_id = held_run(live, server)
+    engine.close()
+    bill_arrives(live, server, attempt_id)
+    engine = reopen(path, live.clock, live.access())
+    append = type(engine.store).append
+
+    def crash(store, events, checkpoint=None):
+        if events[-1].phase == "observe":
+            raise KeyboardInterrupt
+        return append(store, events, checkpoint)
+
+    monkeypatch.setattr(type(engine.store), "append", crash)
+    with pytest.raises(KeyboardInterrupt):
+        engine.run_until()
+    engine.close()
+    monkeypatch.undo()
+    engine = reopen(path, live.clock, live.access())
+    engine.run_until()
+    assert shown_to(server, "a10", 2)[0]["energy_left"] == 4_899
+    assert len(happened(engine, "energy_corrected")) == 1
+    replay(engine.store)
+    engine.close()
+
+
+def test_n1_an_attempt_the_world_never_heard_of_still_counts(live, server):
+    path, engine = live.start(days=2)
+    gateway = engine.cortex.provider
+    honest = gateway.decide
+
+    def cut_off(decision_id, obs):
+        result = honest(decision_id, obs)
+        if decision_id != "a10-d001":
+            return result
+        return ProviderResult(source="api", outcome="unknown", reason="gateway_terputus")
+
+    gateway.decide = cut_off
+    engine.run_until(1)
+    assert (engine.state.beings["a10"].energy_ae, right_left(engine)) == (5_000, 4_899)
+    engine.run_until()
+    assert shown_to(server, "a10", 2)[0]["energy_left"] == 4_899
+    assert len(happened(engine, "energy_corrected")) == 1
+    replay(engine.store)
+    engine.close()
+
+
+def test_n1_works_through_the_separate_gateway(live, server):
+    path, engine, attempt_id = held_run(live, server)
+    engine.close()
+    bill_arrives(live, server, attempt_id)
+    log, ready, door = open_log(live.root / "log" / "gateway.log"), threading.Event(), live.root / "pintu.json"
+    host = GatewayHost(live.access(), live.clock, log)
+    thread = threading.Thread(target=serve, args=(host, door, lambda address: ready.set(), True), daemon=True)
+    thread.start()
+    assert ready.wait(10)
+    remote = RemoteAccess(door)
+    engine = reopen(path, live.clock, remote)
+    engine.run_until(2)
+    assert shown_to(server, "a10", 2)[0]["energy_left"] == 4_899
+    replay(engine.store)
+    engine.close()
+    remote.close()
+    thread.join(10)
+    close_log(log)
+
+
+MESSAGE = "pesan-a10-d001"
+SPEAK = completion(content={**QUIET, "action": {"kind": "say", "target_id": "a05", "text": "ada air di sini"}})
+
+
+def spoken_to(live, server, second_day, days=4):
+    answering(server, {("a10", 1): SPEAK, ("a05", 2): second_day})
+    path, engine = live.start(days=days, seed=NEIGHBOURS)
+    engine.run_until(1)
+    assert [m.message_id for m in engine.state.mail] == [MESSAGE]
+    return path, engine
+
+
+def heard(server, day, agent_id="a05"):
+    return [m["id"] for seen in shown_to(server, agent_id, day) for m in seen["messages_from_others"]]
+
+
+def context_of(engine, day, agent_id="a05"):
+    return decision(engine, day, agent_id)["context"]
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_n2_a_rate_limit_does_not_make_the_reader_know_the_message(live, server, restart):
+    path, engine = spoken_to(live, server, failure(429, "user_rpm_limit"))
+    engine.run_until(2)
+    assert heard(server, 2) == [MESSAGE]
+    reader, context = engine.state.beings["a05"], context_of(engine, 2)
+    assert decision(engine, 2, "a05")["outcome"] == "rate_limited"
+    assert (context["delivery"], context["processed"]) == ("terkirim", "tidak")
+    assert [m.message_id for m in reader.inbox] == [MESSAGE] and MESSAGE not in reader.known
+    if restart:
+        engine.close()
+        engine = reopen(path, live.clock, live.access())
+    engine.run_until()
+    assert [heard(server, day) for day in (2, 3, 4)] == [[MESSAGE], [MESSAGE], []]
+    reader = engine.state.beings["a05"]
+    assert reader.inbox == [] and reader.known.count(MESSAGE) == 1
+    assert len(server.posts) == 40 and context_of(engine, 3)["processed"] == "ya"
+    for day in (0, 1, 2):
+        replay(engine.store, from_day=day)
+    text = render_day(engine.manifest, engine.store.events(), "a05", 2)
+    assert "terkirim, tidak diproses" in text and "masuk permintaan, tidak diproses" in text
+    rows = natural_report(engine.store)["rows"]
+    found = [next(r for r in rows if (r["agent_id"], r["day"]) == ("a05", day))["exposure"] for day in (2, 3)]
+    assert [(MESSAGE in f["sent"], MESSAGE in f["processed_ids"], f["processed"]) for f in found] == [
+        (True, False, "tidak"), (True, True, "ya"),
+    ]
+    engine.close()
+
+
+@pytest.mark.parametrize(
+    ("second_day", "outcome", "delivery", "processed", "kept", "known"),
+    [
+        (completion(content=QUIET), "ok", "terkirim", "ya", False, True),
+        (completion(content="bukan json"), "invalid", "terkirim", "ya", False, True),
+        (failure(429, "user_rpm_limit"), "rate_limited", "terkirim", "tidak", True, False),
+        (failure(503, "model_unavailable"), "unavailable", "terkirim", "tidak_pasti", True, False),
+        ({"status": 502, "body": "<html>"}, "unknown", "terkirim", "tidak_pasti", True, False),
+        ({"drop": True, "body": {}}, "unavailable", "tidak_pasti", "tidak_pasti", True, False),
+        (completion(content=QUIET, refusal="tidak"), "refused", "terkirim", "ya", False, False),
+        (completion(finish="content_filter"), "filtered", "terkirim", "ya", False, False),
+        (failure(400, "content_blocked"), "filtered", "terkirim", "tidak_pasti", False, False),
+    ],
+)
+def test_n2_only_an_answer_makes_a_message_read(live, server, second_day, outcome, delivery, processed, kept, known):
+    _, engine = spoken_to(live, server, second_day)
+    engine.run_until(2)
+    made, reader = decision(engine, 2, "a05"), engine.state.beings["a05"]
+    assert (made["outcome"], made["context"]["delivery"], made["context"]["processed"]) == (outcome, delivery, processed)
+    assert ([m.message_id for m in reader.inbox] == [MESSAGE], MESSAGE in reader.known) == (kept, known)
+    engine.run_until()
+    assert heard(server, 3) == ([MESSAGE] if kept else []) and heard(server, 4) == []
+    assert sum(p["agent_id"] == "a05" for p in happened(engine, "decision_made", 2)) == 1
+    replay(engine.store)
+    engine.close()
+
+
+@pytest.mark.parametrize(
+    ("outcome", "kept"), [("budget_denied", True), ("local_block", False), ("refused", False), ("filtered", False)]
+)
+def test_n2_unsent_and_blocked_messages_part_ways(outcome, kept):
+    say = {"kind": "say", "target_id": "a05", "text": "halo"}
+    engine = play(reply(1, "a01", say), reply(2, "a05", outcome=outcome), until=2)
+    reader, name = engine.state.beings["a05"], "pesan-a01-d001"
+    assert ([m.message_id for m in reader.inbox] == [name], name in reader.known) == (kept, False)
+    engine.run_until(4)
+    days = [decision(engine, day, "a05")["context"]["items_loaded"] for day in (3, 4)]
+    assert [name in loaded for loaded in days] == [kept, False]
+    engine.close()
+
+
+@pytest.mark.parametrize("outcome", ["refused", "filtered", "local_block"])
+def test_n2_new_words_in_a_blocked_request_stay_out_of_later_ones(outcome):
+    mark = {"kind": "leave_mark", "text": "tanda baru"}
+    engine = play(
+        reply(1, "a01", OBSERVE, [create("lama")], {"op": "write", "text": "lama"}),
+        reply(2, "a01", OBSERVE, [create("baru")], {"op": "correct", "note_id": "a01-n001", "text": "baru"}),
+        reply(2, "a05", mark),
+        reply(3, "a01", outcome=outcome),
+        until=5,
+    )
+    loaded = {day: decision(engine, day, "a01")["context"]["items_loaded"] for day in (3, 4, 5)}
+    suspects = {"tanda-a05-d002", "a01-g002", "a01-n001"}
+    assert suspects <= set(loaded[3]) and "a01-g001" in loaded[4]
+    assert not suspects & {*loaded[4], *loaded[5]}
+    seen = happened(engine, "observation_frozen", 4, "a01")[0]
+    assert suspects <= set(seen["left_out"])
+    assert engine.state.beings["a01"].goals["a01-g002"].now.status == "active"
+    assert "tanda-a05-d002" in decision(engine, 3, "a05")["context"]["items_loaded"]
+    replay(engine.store)
+    engine.close()
+
+
+def test_n2_recordings_made_before_the_proof_existed_keep_their_meaning(live, server):
+    _, engine = spoken_to(live, server, failure(429, "user_rpm_limit"))
+    honest = engine.cortex.provider.decide
+
+    def without_proof(decision_id, obs):
+        result = honest(decision_id, obs)
+        return result.model_copy(
+            update={"context": result.context.model_copy(update={"processed": None, "pricing_version": None})}
+        )
+
+    engine.cortex.provider.decide = without_proof
+    engine.run_until()
+    assert "processed" not in context_of(engine, 2) and heard(server, 3) == []
+    for day in (0, 1, 2):
+        replay(engine.store, from_day=day)
+    assert "pemrosesan tidak tercatat" in render_day(engine.manifest, engine.store.events(), "a05", 2)
+    engine.close()
+
+
+def test_n2_a_rate_limit_wakes_nobody_and_adds_no_request(live, server):
+    nap = completion(content={**QUIET, "action": {"kind": "rest", "days": 2}})
+    answering(server, {("a10", 1): SPEAK, ("a05", 1): nap, ("a05", 3): failure(429, "user_rpm_limit")})
+    _, engine = live.start(days=5, seed=NEIGHBOURS)
+    engine.run_until()
+    assert [len(shown_to(server, "a05", day)) for day in range(1, 6)] == [1, 0, 1, 1, 1]
+    assert [heard(server, day) for day in (3, 4, 5)] == [[MESSAGE], [MESSAGE], []]
+    engine.close()
+
+
+def test_n1_money_proven_unbilled_returns_whole(live, server):
+    path, engine, attempt_id = held_run(live, server)
+    engine.ledger.release(attempt_id, "bukti uji")
+    engine.run_until(2)
+    assert shown_to(server, "a10", 2)[0]["energy_left"] == 5_000
     engine.close()
 
 

@@ -184,6 +184,12 @@ class ContextTrace(Strict):
     items_loaded: list[str] = []
     identity_loaded: bool = False
     delivery: Literal["tidak_dikirim", "terkirim", "tidak_pasti"]
+    processed: Literal["ya", "tidak", "tidak_pasti"] | None = None
+    pricing_version: str | None = None
+
+    def recorded(self) -> dict[str, Any]:
+        unknown = {name for name in ("processed", "pricing_version") if getattr(self, name) is None}
+        return self.model_dump(mode="json", exclude=unknown)
 
 
 class ProviderResult(Strict):

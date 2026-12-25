@@ -27,6 +27,35 @@ class Mind:
         self.provider = provider
         self.journal = journal
         self.gate: str | None = None
+        self._charged: dict[str, tuple[str, str, int]] = {}
+        self._read_to = 0
+
+    def late_bills(self, day: int) -> list[dict[str, Any]]:
+        if recorded := getattr(self.provider, "late_bills", None):
+            return recorded(day)
+        for event in self.journal.events(after=self._read_to):
+            p, self._read_to = event.payload, event.seq
+            if event.kind == "attempt_recorded":
+                known = p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"]
+                self._charged[p["attempt_id"]] = p["owner_id"], p["decision_id"], known
+            elif event.kind == "energy_corrected":
+                self._charged[p["attempt_id"]] = p["agent_id"], p["decision_id"], p["after_ae"]
+        bills = []
+        for attempt_id, charge in self.provider.charges().items() if self._read_to else ():
+            decision_id = attempt_id.rpartition("-")[0]
+            unheard = decision_id.partition("-")[0], decision_id, 0
+            agent_id, decision_id, known = self._charged.get(attempt_id, unheard)
+            if charge != known:
+                bills.append(
+                    {
+                        "agent_id": agent_id,
+                        "decision_id": decision_id,
+                        "attempt_id": attempt_id,
+                        "before_ae": known,
+                        "after_ae": charge,
+                    }
+                )
+        return bills
 
     def ask(self, decision_id: str, obs: Any) -> ProviderResult | None:
         entry = self.journal.journal_entry(decision_id)
@@ -112,7 +141,7 @@ class Cortex(Mind):
         if obs.memories and source != "rule":
             payload["memory_ids"] = [m.memory_id for m in obs.memories]
         if context:
-            payload["context"] = context.model_dump(mode="json")
+            payload["context"] = context.recorded()
         return payload, attempt
 
     def apply_rule(self, obs: Observation, action: SetPlan, rule_id: str) -> dict[str, Any]:

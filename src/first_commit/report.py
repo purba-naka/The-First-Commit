@@ -383,8 +383,9 @@ def render_case(
         if context := made.get("context"):
             loaded = len(context["memories_loaded"])
             sent = loaded if context["delivery"] == "terkirim" else 0
+            proof = f", diproses {context['processed']}" if context.get("processed") else ""
             lines.append(
-                f"konteks     {context['prompt_version']} · {context['body_bytes']} byte · {context['delivery']} · memori "
+                f"konteks     {context['prompt_version']} · {context['body_bytes']} byte · {context['delivery']}{proof} · memori "
                 f"dipilih {len(made.get('memory_ids', []))}, dimuat {loaded}, terkirim {sent} · "
                 f"jati diri {'dimuat' if context['identity_loaded'] else 'tidak dimuat'}"
             )

@@ -12,6 +12,12 @@ from .worlds.natural_types import ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
 REPORT = "report.json"
+PROCESSED_TEXT = {
+    "ya": "diproses",
+    "tidak": "tidak diproses",
+    "tidak_pasti": "pemrosesan tidak pasti",
+    None: "pemrosesan tidak tercatat",
+}
 TROUBLE = ("rate_limited", "unavailable", "unknown")
 STATUS_TEXT = {
     "decided": "menjalankan keputusan baru",
@@ -29,6 +35,13 @@ def origin_label(manifest: NaturalManifest) -> str:
     if manifest.fixture:
         return f"contoh sintetis {manifest.fixture.fixture_id}, bukan perilaku model"
     return f"live, {manifest.config.model_id}"
+
+
+def _processed(choice: dict[str, Any]) -> str | None:
+    context = choice["context"]
+    if context is None or context.get("processed"):
+        return context and context["processed"]
+    return "ya" if choice["outcome"] in ("ok", "invalid", "refused") else None
 
 
 def _seen_ids(obs: dict[str, Any]) -> list[str]:
@@ -123,6 +136,8 @@ def _row(
             "observed": _seen_ids(obs) if obs else [],
             "sent": context["items_loaded"] if delivery == "terkirim" else [],
             "delivery": delivery,
+            "processed": choice and _processed(choice),
+            "processed_ids": context["items_loaded"] if choice and _processed(choice) == "ya" else [],
             "prompt_version": context and context["prompt_version"],
             "present": [s["id"] for s in obs["present"]] if obs else [],
         },
@@ -193,6 +208,7 @@ def _count(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "budget_denied": _share(outcomes["budget_denied"], opportunities),
         "provider_trouble": _share(sum(outcomes[name] for name in TROUBLE), opportunities),
         "requests_sent": len(sent),
+        "requests_processed": sum(r["exposure"]["processed"] == "ya" for r in sent),
         "refused_or_filtered": _share(sum(r["request_outcome"] in ("refused", "filtered") for r in sent), len(sent)),
         "local_blocks": outcomes["local_block"],
         "invalid_answers": outcomes["invalid"],
@@ -231,6 +247,7 @@ def render_summary(summary: dict[str, Any]) -> str:
         f"langkah rencana {whole['plan_steps']} · hari tidur {whole['sleeping_days']}",
         f"memilih diam {_ratio(whole['no_op_choices'])} dari keputusan sah · tertunda jatah {_ratio(whole['budget_denied'])} "
         f"dari kesempatan · gangguan provider {_ratio(whole['provider_trouble'])}",
+        f"terkirim {whole['requests_sent']}, terbukti diproses {whole['requests_processed']} · "
         f"ditolak atau terfilter {_ratio(whole['refused_or_filtered'])} dari yang terkirim · blokir lokal "
         f"{whole['local_blocks']} · jawaban tidak sah {whole['invalid_answers']}",
         f"konflik {whole['conflicts']} · aksi gagal {whole['failed_actions']} · perubahan tujuan {whole['goal_changes']} · "
@@ -263,7 +280,7 @@ def _action_text(action: dict[str, Any]) -> str:
 
 def _contacts(events: list[Event], agent_id: str, day: int) -> list[str]:
     offered: dict[str, list[tuple[int, str]]] = {}
-    sent: set[tuple[int, str, str]] = set()
+    sent: dict[tuple[int, str, str], str] = {}
     acts: dict[tuple[int, str], str] = {}
     for e in events:
         p = e.payload
@@ -271,7 +288,11 @@ def _contacts(events: list[Event], agent_id: str, day: int) -> list[str]:
             for name in [m["mark_id"] for m in p["marks"]] + [m["message_id"] for m in p["messages"]] + p["left_out"]:
                 offered.setdefault(name, []).append((e.day, p["agent_id"]))
         elif e.kind == "decision_made" and p["context"] and p["context"]["delivery"] == "terkirim":
-            sent |= {(e.day, p["agent_id"], name) for name in p["context"]["items_loaded"]}
+            how = _processed(p)
+            sent |= {
+                (e.day, p["agent_id"], name): "masuk permintaan" if how == "ya" else f"masuk permintaan, {PROCESSED_TEXT[how]}"
+                for name in p["context"]["items_loaded"]
+            }
         elif e.kind == "action_done":
             acts[e.day, p["agent_id"]] = p["action"]["kind"]
     lines = []
@@ -283,7 +304,7 @@ def _contacts(events: list[Event], agent_id: str, day: int) -> list[str]:
         mine = author == agent_id and e.day == day
         for seen_day, who in audience:
             if mine or (who, seen_day) == (agent_id, day):
-                loaded = "masuk permintaan" if (seen_day, who, name) in sent else "tidak masuk permintaan"
+                loaded = sent.get((seen_day, who, name), "tidak masuk permintaan")
                 lines.append(
                     f"kontak      {name} dari {author} hari {e.day} · tersedia bagi {who} hari {seen_day} · {loaded} · "
                     f"tindakan {who} hari itu {acts.get((seen_day, who), 'tidak ada')}"
@@ -339,14 +360,17 @@ def render_day(
     choice = row["decision"]
     if choice:
         made = next(e.payload for e in events if e.event_id == choice["event_id"])
+        how = "" if seen["delivery"] in (None, "tidak_dikirim") else f", {PROCESSED_TEXT[seen['processed']]}"
         lines.append(
-            f"permintaan  {seen['delivery'] or 'tidak diketahui'} · {seen['prompt_version']} · ID {', '.join(seen['sent']) or 'tidak ada'}"
+            f"permintaan  {seen['delivery'] or 'tidak diketahui'}{how} · {seen['prompt_version']} · ID {', '.join(seen['sent']) or 'tidak ada'}"
         )
         reason = f" · alasan {choice['reason']}" if choice["reason"] else ""
         picked = _action_text(made["action"]) if made["action"] else "tidak ada"
         lines.append(f"keputusan   {row['decision_id']} · {choice['source']} · {row['request_outcome']}{reason} · pilihan {picked}")
         if seen["delivery"] != "terkirim":
             unknown.append("apa yang akan dipilih bila permintaan sampai")
+        elif seen["processed"] != "ya":
+            unknown.append("apa yang akan dipilih bila permintaan diproses")
     done = row["execution"]
     if done:
         reason = f" · {done['reason']}" if done["reason"] else ""

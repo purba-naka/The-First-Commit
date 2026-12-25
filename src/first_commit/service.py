@@ -28,7 +28,7 @@ DOOR = Path("private") / "gateway.json"
 LOG = Path("private") / "logs" / "gateway.log"
 LOG_BYTES = 1_000_000
 LOG_FILES = 5
-PROTOCOL = 2
+PROTOCOL = 3
 
 
 class GatewayRefused(ValueError):
@@ -107,6 +107,8 @@ class GatewayHost:
             ledger = self._provider({**request, "mind": "rencana"}).ledger
             getattr(ledger, op)(*request["args"])
             return {}
+        if op == "charges":
+            return {"charges": self._provider({**request, "mind": "rencana"}).charges()}
         if op not in ("handles", "decide", "lost"):
             raise GatewayRefused(f"perintah {op} tidak dikenal")
         provider, decision_id = self._provider(request), request["decision_id"]
@@ -209,6 +211,14 @@ class RemoteGateway:
     def __init__(self, access: RemoteAccess, run_id: str, mind: str = "rencana"):
         self._access, self._run_id, self._mind = access, run_id, mind
         self.ledger = RemoteLedger(access, run_id)
+
+    def charges(self) -> dict[str, int]:
+        if self._access.lost:
+            return {}
+        try:
+            return self._access.ask("charges", run_id=self._run_id)["charges"]
+        except GatewayMissing:
+            return {}
 
     def portraits(self) -> RemoteGateway:
         return RemoteGateway(self._access, self._run_id, "jati")

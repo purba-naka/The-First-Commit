@@ -3,11 +3,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
-from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source
+from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source, Usage
 from .pricing import consistent_cost, usd_to_ae
 from .providers import DeliveryTimeout, NotSent, Reply, Transport
 
 METERED_OUTCOMES = frozenset({"ok", "invalid", "refused", "filtered"})
+
+
+def processing(reply: Reply) -> str:
+    if reply.outcome in ("ok", "invalid", "refused") or (reply.usage and reply.usage.output_tokens):
+        return "ya"
+    return "tidak" if reply.outcome == "rate_limited" and reply.usage == Usage() else "tidak_pasti"
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,13 @@ class Gateway:
     def _result(self, decision_id: str, outcome: str, **extra) -> ProviderResult:
         return ProviderResult(source=self.source, outcome=outcome, attempt=self._attempt(decision_id), **extra)
 
+    def charges(self) -> dict[str, int]:
+        prefix = f"{self.run_id}/"
+        return {
+            attempt_id.removeprefix(prefix): now["final_ae"] + now["held_ae"]
+            for attempt_id, now in self.ledger.standing(self.run_id).items()
+        }
+
     def lost(self, decision_id: str) -> ProviderResult:
         return self._result(decision_id, "unknown")
 
@@ -78,12 +91,16 @@ class Gateway:
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
         if not self.handles(decision_id, obs):
             return ProviderResult(source=self.source, outcome="local_block", reason="pemilik_tanpa_izin_api")
-        if self.transport.blocks(obs):
-            return ProviderResult(source=self.source, outcome="local_block")
 
-        def trace(delivery: str) -> dict[str, ContextTrace]:
+        def trace(delivery: str, processed: str) -> dict[str, ContextTrace]:
             found = getattr(self.transport, "trace", None)
-            return {"context": found(obs, delivery)} if found else {}
+            if found is None:
+                return {}
+            proof = {"processed": processed, "pricing_version": self.transport.price.pricing_version}
+            return {"context": found(obs, delivery).model_copy(update=proof)}
+
+        if self.transport.blocks(obs):
+            return ProviderResult(source=self.source, outcome="local_block", **trace("tidak_dikirim", "tidak"))
 
         ledger_id = self._ledger_id(decision_id)
         key = AttemptKey(
@@ -100,13 +117,13 @@ class Gateway:
         except DuplicateAttempt:
             return self.lost(decision_id)
         except Denied as denied:
-            return self._result(decision_id, "budget_denied", reason=denied.reason, **trace("tidak_dikirim"))
+            return self._result(decision_id, "budget_denied", reason=denied.reason, **trace("tidak_dikirim", "tidak"))
 
         try:
             reply = self.transport.send(ledger_id, obs)
         except NotSent:
             self.ledger.release(ledger_id, "transport memastikan belum terkirim")
-            return self._result(decision_id, "unavailable", reason="belum_terkirim", **trace("tidak_dikirim"))
+            return self._result(decision_id, "unavailable", reason="belum_terkirim", **trace("tidak_dikirim", "tidak"))
         except DeliveryTimeout as timeout:
             self.ledger.hold(ledger_id, "timeout setelah kirim")
             return self._result(
@@ -114,7 +131,7 @@ class Gateway:
                 "unavailable",
                 reason="timeout",
                 provider_request_id=timeout.request_id,
-                **trace("tidak_pasti"),
+                **trace("tidak_pasti", "tidak_pasti"),
             )
 
         if doubt := self._billing_doubt(ledger_id, reply):
@@ -131,5 +148,5 @@ class Gateway:
             usage=reply.usage,
             model_version=reply.model_version,
             provider_request_id=reply.provider_request_id,
-            **trace("terkirim"),
+            **trace("terkirim", processing(reply)),
         )

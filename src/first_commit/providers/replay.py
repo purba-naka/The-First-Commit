@@ -28,6 +28,9 @@ class JournalProvider:
     def lost(self, decision_id: str) -> ProviderResult:
         raise MissingDecisionTrace(decision_id)
 
+    def late_bills(self, day: int) -> list[dict[str, Any]]:
+        return [e.payload for e in self._recording.events() if e.kind == "energy_corrected" and e.day == day]
+
     def decide(self, decision_id: str, obs: Any) -> ProviderResult:
         entry = self._recording.journal_entry(decision_id)
         if entry is None or entry[1] is None:

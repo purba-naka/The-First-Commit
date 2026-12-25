@@ -250,6 +250,8 @@ class Being(Strict):
     inbox: list[Message] = []
     facts: list[Fact] = []
     known: list[str] = []
+    answered_on: int | None = None
+    withheld: list[str] = []
     last_view: LocalView | None = None
 
     @field_validator("plan_ended", mode="before")
@@ -335,6 +337,7 @@ class NaturalState(Strict):
     acted: dict[str, Acted] = {}
     flow: dict[Thing, Flow] = {}
     closed: dict[str, Outcome] = {}
+    corrected: dict[str, int] = {}
 
 
 class NaturalItem(QueueItem):
