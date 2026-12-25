@@ -50,7 +50,7 @@ uv run first-commit natural-checks --to hasil-cek
 - Tagihan yang baru pasti setelah `reconcile` mengubah sisa energi individu mulai pengamatan berikutnya. Perubahannya tercatat sebagai `energy_corrected`, dan hari yang sudah lewat tidak ditulis ulang.
 - `terkirim` berarti permintaan sampai ke provider. `diproses` berarti ada bukti model membacanya. Saat provider membatasi laju, pesan tetap di kotak masuk sampai benar-benar dijawab.
 - `report` menampilkan satu individu dan satu hari yang diundi dari seed sebelum run dimulai. Mulai audit dari sana supaya tidak memilih cerita yang menarik saja.
-- Dunia ini sudah dicoba dengan LLM dalam dua uji pendek, 172 permintaan dan 11.005 Æ. [Uji terakhir](experiments/natural-llm-2-20261225-live/hasil.md) belum memenuhi semua ambang, jadi observasi 30 hari belum disarankan.
+- Dunia ini sudah dicoba dengan LLM dalam tiga uji pendek, 264 permintaan dan 20.524 Æ. [Uji terakhir](experiments/natural-llm-3-20261225-live/hasil.md) belum memenuhi semua ambang, jadi observasi 30 hari belum disarankan.
 
 Sebelum observasi berbayar:
 
@@ -167,7 +167,7 @@ Waktu dan ukuran data naik sebanding dengan jumlah warga. Yang membatasi adalah 
 | Pemulihan backup | Teruji pada data nyata di folder sementara, tanpa mengirim apa pun |
 | Gateway terpisah | Teruji dengan server tiruan |
 | Tagihan pada respons error, jawaban terlambat | Teruji dengan server tiruan |
-| Dunia natural secara live | Teruji dengan uang nyata, 172 permintaan. Tagihan cocok persis dengan saldo |
+| Dunia natural secara live | Teruji dengan uang nyata, 264 permintaan. Tagihan cocok persis dengan saldo |
 
 Rilis ini belum ditandai siap live secara penuh. Penghentian darurat, rekonsiliasi dan gateway terpisah belum pernah dicoba dengan CosmosIn sungguhan.
 

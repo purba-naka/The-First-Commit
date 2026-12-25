@@ -61,7 +61,8 @@ Hasil lengkap ada di [berkas verifikasi](../experiments/natural-20261225-fixture
 ## Batas saat ini
 
 - Pilihan pada demo dibuat generator sintetis, jadi tidak mengatakan apa pun tentang perilaku model.
-- Dua uji LLM pendek sudah dijalankan: [pertama](../experiments/natural-llm-20261225-live/hasil.md) dan [kedua](../experiments/natural-llm-2-20261225-live/hasil.md). Uji kedua gagal pada dua ambang. Batas 160 karakter untuk catatan membuang keputusan yang sah, dan urutan daftar tindakan tampak ikut membentuk pilihan.
+- Tiga uji LLM pendek sudah dijalankan: [pertama](../experiments/natural-llm-20261225-live/hasil.md), [kedua](../experiments/natural-llm-2-20261225-live/hasil.md) dan [ketiga](../experiments/natural-llm-3-20261225-live/hasil.md). Uji ketiga gagal pada empat ambang, terutama karena pesan melebihi 160 karakter dan `drop` di lokasi penuh.
+- Jawaban model tidak tetap. Untuk sepuluh permintaan yang sama persis, lima menghasilkan jenis tindakan berbeda. Seed mengunci lingkungan, bukan pilihan model.
 - Kontrol posisi dan urutan opsi sudah tersedia, tetapi pengaruh urutan opsi baru bermakna saat diuji dengan LLM.
 - Laporan menunjukkan apa yang tersedia, apa yang terkirim dan apa yang terjadi. Motif tidak direkam dan tidak disimpulkan.
 - Petunjuk ringan (`gentle`), cabang, arsip sejarah dan kontak antardunia belum tersedia untuk dunia ini.

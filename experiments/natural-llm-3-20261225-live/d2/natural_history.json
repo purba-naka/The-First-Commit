@@ -1,0 +1,5076 @@
+{
+ "source": "live, deepseek-v4.1-flash-1214",
+ "privacy": "Berisi ID dan status saja. Teks tujuan, catatan dan pesan tetap di database run yang privat.",
+ "note": "",
+ "rows": [
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-000",
+   "cause_id": "d0001-act-00-010",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d001-o1",
+   "decision_id": "a01-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d001-obs",
+    "event_id": "d0001-observe-00-000",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-011",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "232c38436003d80d9ca3d9e1920993534f01858d251747a438675c28bb75d257"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-010",
+    "cause_id": "d0001-decide-00-011",
+    "from_decision": "a01-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a01-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a01-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-013"
+    },
+    {
+     "id": "a01-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-014"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a01-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 45
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 45,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:34.829830+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-001",
+   "cause_id": "d0001-act-00-002",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d001-o1",
+   "decision_id": "a02-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d001-obs",
+    "event_id": "d0001-observe-00-001",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-030",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "4e537a0a13982dae7d74119dc47594b53fa3455bc0b40d267e5f5e344473efe4"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-002",
+    "cause_id": "d0001-decide-00-030",
+    "from_decision": "a02-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a02-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a02-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-032"
+    },
+    {
+     "id": "a02-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a02-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-033"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a02-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 76
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 76,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:40.456875+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-002",
+   "cause_id": "d0001-act-00-005",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d001-o1",
+   "decision_id": "a03-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d001-obs",
+    "event_id": "d0001-observe-00-002",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-035",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "2f10e30e16bd3601cc3a354fc2c6d11715d5b9138f17e3d8d7857b2c3c6dd116"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-005",
+    "cause_id": "d0001-decide-00-035",
+    "from_decision": "a03-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a03-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a03-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-037"
+    },
+    {
+     "id": "a03-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a03-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-038"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a03-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 91
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 91,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:41.545874+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-003",
+   "cause_id": "d0001-act-00-011",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d001-o1",
+   "decision_id": "a04-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d001-obs",
+    "event_id": "d0001-observe-00-003",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-000",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "900ccfab4c03b44e5997f34bb3d3b75a2445ee0c1fc2fb1f7f775ecb367e16c3"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-011",
+    "cause_id": "d0001-decide-00-000",
+    "from_decision": "a04-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a04-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a04-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-002"
+    },
+    {
+     "id": "a04-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a04-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-003"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a04-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 43
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 43,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:31.382308+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-004",
+   "cause_id": "d0001-act-00-004",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d001-o1",
+   "decision_id": "a05-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d001-obs",
+    "event_id": "d0001-observe-00-004",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-004",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "79338057e1c8bb736370f5bfa7b036067546e61b967457cc26c2fcc599cfca7b"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-004",
+    "cause_id": "d0001-decide-00-004",
+    "from_decision": "a05-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a05-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a05-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-006"
+    },
+    {
+     "id": "a05-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a05-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-007"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a05-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 62
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 62,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:32.674767+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-005",
+   "cause_id": "d0001-act-00-001",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d001-o1",
+   "decision_id": "a06-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d001-obs",
+    "event_id": "d0001-observe-00-005",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-015",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "ecb6494a29195f4fc8efeda23313018dd2301178af0cdfc8874fd30167d69933"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-001",
+    "cause_id": "d0001-decide-00-015",
+    "from_decision": "a06-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a06-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a06-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-017"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a06-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 93
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 93,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:35.813004+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-006",
+   "cause_id": "d0001-act-00-003",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d001-o1",
+   "decision_id": "a07-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d001-obs",
+    "event_id": "d0001-observe-00-006",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-022",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "075d2e25e8350970f1c8a2bf816b1600a10f4d2acde993e3edea3897bbc70da0"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-003",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a07-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a07-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a07-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-024"
+    },
+    {
+     "id": "a07-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a07-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-025"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a07-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 54
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 54,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:38.362348+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-007",
+   "cause_id": "d0001-act-00-009",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d001-o1",
+   "decision_id": "a08-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d001-obs",
+    "event_id": "d0001-observe-00-007",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-026",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "02ddf94b7b1faeccd5fd397cb7ce77063d86c4e17021eb0adecec66a73af6184"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-009",
+    "cause_id": "d0001-decide-00-026",
+    "from_decision": "a08-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a08-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a08-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-028"
+    },
+    {
+     "id": "a08-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a08-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-029"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a08-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 50
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 50,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:39.340681+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-008",
+   "cause_id": "d0001-act-00-006",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d001-o1",
+   "decision_id": "a09-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d001-obs",
+    "event_id": "d0001-observe-00-008",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-008",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "3f32584b1e85eb4f8ee5341d3398c167d84182d9981305870ea8d2774874cf79"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-006",
+    "cause_id": "d0001-decide-00-008",
+    "from_decision": "a09-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a09-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a09-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-010"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a09-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 32
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 32,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:33.706852+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0001-close-00-009",
+   "cause_id": "d0001-act-00-007",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d001-o1",
+   "decision_id": "a10-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d001-obs",
+    "event_id": "d0001-observe-00-009",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-018",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "3826dd0d782cd90abe5f3f05223fecc3f11158902f051e461689b225badc6237"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-007",
+    "cause_id": "d0001-decide-00-018",
+    "from_decision": "a10-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a10-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a10-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-020"
+    },
+    {
+     "id": "a10-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a10-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-021"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a10-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 501,
+     "cost_ae": 75
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 75,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:37.215162+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-000",
+   "cause_id": "d0002-act-00-013",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d002-o1",
+   "decision_id": "a01-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d002-obs",
+    "event_id": "d0002-observe-00-000",
+    "available": [
+     "a01-g001",
+     "a01-n001",
+     "d0001-act-00-010"
+    ],
+    "observed": [
+     "a01-g001",
+     "a01-n001",
+     "d0001-act-00-010"
+    ],
+    "sent": [
+     "a01-g001",
+     "a01-n001",
+     "d0001-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a01-g001",
+     "a01-n001",
+     "d0001-act-00-010"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-015",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "7ea0c956e899cffb979a6236083c4741cd8ad2ae64156391faf64d4b20e0ba83"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-013",
+    "cause_id": "d0002-decide-00-015",
+    "from_decision": "a01-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a01-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-017"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a01-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 527,
+     "cost_ae": 59
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 59,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:48.094756+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-001",
+   "cause_id": "d0002-act-00-004",
+   "agent_id": "a02",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a02-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a02-d002-obs",
+    "event_id": "d0002-observe-00-001",
+    "available": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "a02-p001"
+    ],
+    "observed": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "a02-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0002-act-00-004",
+    "cause_id": "d0001-decide-00-034",
+    "from_decision": "a02-d001",
+    "plan_id": "a02-p001",
+    "step": 0,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-002",
+   "cause_id": "d0002-act-00-002",
+   "agent_id": "a03",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a03-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a03-d002-obs",
+    "event_id": "d0002-observe-00-002",
+    "available": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "a03-p001"
+    ],
+    "observed": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "a03-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0002-act-00-002",
+    "cause_id": "d0001-decide-00-039",
+    "from_decision": "a03-d001",
+    "plan_id": "a03-p001",
+    "step": 0,
+    "kind": "observe",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-003",
+   "cause_id": "d0002-act-00-007",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d002-o1",
+   "decision_id": "a04-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d002-obs",
+    "event_id": "d0002-observe-00-003",
+    "available": [
+     "a04-g001",
+     "a04-n001",
+     "d0001-act-00-011"
+    ],
+    "observed": [
+     "a04-g001",
+     "a04-n001",
+     "d0001-act-00-011"
+    ],
+    "sent": [
+     "a04-g001",
+     "a04-n001",
+     "d0001-act-00-011"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a04-g001",
+     "a04-n001",
+     "d0001-act-00-011"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-018",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "b3cce07f861a14531c3c6feda44ea423b8f49562c0b743affb92dd717358282e"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-007",
+    "cause_id": "d0002-decide-00-018",
+    "from_decision": "a04-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a04-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a04-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-020"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a04-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 526,
+     "cost_ae": 120
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 120,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:49.253105+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-004",
+   "cause_id": "d0002-act-00-003",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d002-o1",
+   "decision_id": "a05-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d002-obs",
+    "event_id": "d0002-observe-00-004",
+    "available": [
+     "a05-g001",
+     "a05-n001",
+     "d0001-act-00-004"
+    ],
+    "observed": [
+     "a05-g001",
+     "a05-n001",
+     "d0001-act-00-004"
+    ],
+    "sent": [
+     "a05-g001",
+     "a05-n001",
+     "d0001-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a05-g001",
+     "a05-n001",
+     "d0001-act-00-004"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-000",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "afdaee7a8df8f33c786edcac63b5b9b99e53a875a2cbd20d9c264cec43dfa53b"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-003",
+    "cause_id": "d0002-decide-00-000",
+    "from_decision": "a05-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a05-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a05-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-002"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a05-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 530,
+     "cost_ae": 57
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 57,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:42.450129+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-005",
+   "cause_id": "d0002-act-00-010",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d002-o1",
+   "decision_id": "a06-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d002-obs",
+    "event_id": "d0002-observe-00-005",
+    "available": [
+     "pesan-a10-d001",
+     "a06-n001",
+     "d0001-act-00-001"
+    ],
+    "observed": [
+     "pesan-a10-d001",
+     "a06-n001",
+     "d0001-act-00-001"
+    ],
+    "sent": [
+     "pesan-a10-d001",
+     "a06-n001",
+     "d0001-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a10-d001",
+     "a06-n001",
+     "d0001-act-00-001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-021",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "2060a62ad2192da2cc0477004778672965cd662c6d3a7c9c9ba84476070fa463"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-010",
+    "cause_id": "d0002-decide-00-021",
+    "from_decision": "a06-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a06-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a06-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-023"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a06-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 530,
+     "cost_ae": 84
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 84,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:50.447480+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-006",
+   "cause_id": "d0002-act-00-009",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d002-o1",
+   "decision_id": "a07-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d002-obs",
+    "event_id": "d0002-observe-00-006",
+    "available": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003"
+    ],
+    "observed": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003"
+    ],
+    "sent": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-012",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "aeedf717f03eee22c109dfed3a3b82456c8db13ccd19b5254b46bd0c497bd808"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-009",
+    "cause_id": "d0002-decide-00-012",
+    "from_decision": "a07-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a07-n001",
+     "op": "correct",
+     "revision": 2,
+     "decision_id": "a07-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-014"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a07-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 532,
+     "cost_ae": 72
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 72,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:47.114130+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-007",
+   "cause_id": "d0002-act-00-012",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d002-o1",
+   "decision_id": "a08-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d002-obs",
+    "event_id": "d0002-observe-00-007",
+    "available": [
+     "a08-g001",
+     "a08-n001",
+     "d0001-act-00-009"
+    ],
+    "observed": [
+     "a08-g001",
+     "a08-n001",
+     "d0001-act-00-009"
+    ],
+    "sent": [
+     "a08-g001",
+     "a08-n001",
+     "d0001-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "a08-n001",
+     "d0001-act-00-009"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-009",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "af905eb9ab8a9f7db4176afa10e3fc252574316c94717c04724b0896364ec051"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-012",
+    "cause_id": "d0002-decide-00-009",
+    "from_decision": "a08-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "observe",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a08-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a08-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-011"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a08-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 529,
+     "cost_ae": 95
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 95,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:45.768525+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-008",
+   "cause_id": "d0002-act-00-001",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d002-o1",
+   "decision_id": "a09-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d002-obs",
+    "event_id": "d0002-observe-00-008",
+    "available": [
+     "a09-n001",
+     "d0001-act-00-006"
+    ],
+    "observed": [
+     "a09-n001",
+     "d0001-act-00-006"
+    ],
+    "sent": [
+     "a09-n001",
+     "d0001-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a09-n001",
+     "d0001-act-00-006"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-003",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "699f5dcd77a621bab94450ede1a02d31bfa427bc99345bc9a07632dcd8120e1d"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-001",
+    "cause_id": "d0002-decide-00-003",
+    "from_decision": "a09-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a09-n001",
+     "op": "correct",
+     "revision": 2,
+     "decision_id": "a09-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-005"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a09-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 516,
+     "cost_ae": 101
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 101,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:43.780467+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0002-close-00-009",
+   "cause_id": "d0002-act-00-005",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d002-o1",
+   "decision_id": "a10-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d002-obs",
+    "event_id": "d0002-observe-00-009",
+    "available": [
+     "a10-g001",
+     "a10-n001",
+     "d0001-act-00-007"
+    ],
+    "observed": [
+     "a10-g001",
+     "a10-n001",
+     "d0001-act-00-007"
+    ],
+    "sent": [
+     "a10-g001",
+     "a10-n001",
+     "d0001-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a10-g001",
+     "a10-n001",
+     "d0001-act-00-007"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-006",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "fca7cfe8ee6dec349badaaaa5563159942136658af0ae106aadc1dd1eaa7d53e"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-005",
+    "cause_id": "d0002-decide-00-006",
+    "from_decision": "a10-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a10-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a10-d002",
+     "sources": [],
+     "event_id": "d0002-decide-00-008"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a10-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 530,
+     "cost_ae": 80
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 80,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:44.840896+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-000",
+   "cause_id": "d0003-act-00-008",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d003-o1",
+   "decision_id": "a01-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d003-obs",
+    "event_id": "d0003-observe-00-000",
+    "available": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "d0001-act-00-010",
+     "d0002-act-00-013"
+    ],
+    "observed": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "d0001-act-00-010",
+     "d0002-act-00-013"
+    ],
+    "sent": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "d0001-act-00-010",
+     "d0002-act-00-013"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "d0001-act-00-010",
+     "d0002-act-00-013"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-008",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "a277fb9a48cb1141e40c119eace6c9f5330e0d3df8506aee80480559fb1455bb"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-008",
+    "cause_id": "d0003-decide-00-008",
+    "from_decision": "a01-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "failed",
+    "reason": "bawaan_penuh",
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a01-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-010"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a01-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 547,
+     "cost_ae": 75
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 75,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:54.908453+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-001",
+   "cause_id": "d0003-act-00-005",
+   "agent_id": "a02",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a02-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a02-d003-obs",
+    "event_id": "d0003-observe-00-001",
+    "available": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "a02-p001"
+    ],
+    "observed": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "a02-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0003-act-00-005",
+    "cause_id": "d0001-decide-00-034",
+    "from_decision": "a02-d001",
+    "plan_id": "a02-p001",
+    "step": 1,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-002",
+   "cause_id": "d0003-act-00-006",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d003-o1",
+   "decision_id": "a03-d003",
+   "prior_decision_id": "a03-d001",
+   "request_outcome": "invalid",
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [
+    "message_received"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d003-obs",
+    "event_id": "d0003-observe-00-002",
+    "available": [
+     "pesan-a04-d002",
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "a03-p001"
+    ],
+    "observed": [
+     "pesan-a04-d002",
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "a03-p001"
+    ],
+    "sent": [
+     "pesan-a04-d002",
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "a03-p001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a04-d002",
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "a03-p001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-013",
+    "source": "api",
+    "valid": false,
+    "reason": "string_too_long",
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "88df26b384b3a43494a677f261fcb55e9c8d3226f17ad0a847cbdac113ba6455"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-006",
+    "cause_id": "d0001-decide-00-039",
+    "from_decision": "a03-d001",
+    "plan_id": "a03-p001",
+    "step": 1,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {
+     "place_id": "l0"
+    }
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a03-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 563,
+     "cost_ae": 99
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 99,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:57.223149+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-003",
+   "cause_id": "d0003-act-00-001",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d003-o1",
+   "decision_id": "a04-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d003-obs",
+    "event_id": "d0003-observe-00-003",
+    "available": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "d0001-act-00-011",
+     "d0002-act-00-007"
+    ],
+    "observed": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "d0001-act-00-011",
+     "d0002-act-00-007"
+    ],
+    "sent": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "d0001-act-00-011",
+     "d0002-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "d0001-act-00-011",
+     "d0002-act-00-007"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-018",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "63294b54c4b7a5834bd8796139731b738feda6c94939e6fdc96d3c8c36b0b70a"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-001",
+    "cause_id": "d0003-decide-00-018",
+    "from_decision": "a04-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "observe",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a04-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a04-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-020"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a04-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 544,
+     "cost_ae": 67
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 67,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:59.044199+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-004",
+   "cause_id": "d0003-decide-00-011",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d003-o1",
+   "decision_id": "a05-d003",
+   "prior_decision_id": null,
+   "request_outcome": "invalid",
+   "action_source": "none",
+   "day_status": "invalid",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d003-obs",
+    "event_id": "d0003-observe-00-004",
+    "available": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "observed": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "sent": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-011",
+    "source": "api",
+    "valid": false,
+    "reason": "string_too_long",
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "5b8448fe7c31239296230af10bc6ce353aa89581116550151cf1247f54b1c73e"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a05-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 548,
+     "cost_ae": 95
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 95,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:55.954462+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-005",
+   "cause_id": "d0003-act-00-002",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d003-o1",
+   "decision_id": "a06-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d003-obs",
+    "event_id": "d0003-observe-00-005",
+    "available": [
+     "pesan-a10-d002",
+     "a06-n001",
+     "a06-n002",
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "observed": [
+     "pesan-a10-d002",
+     "a06-n001",
+     "a06-n002",
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "sent": [
+     "pesan-a10-d002",
+     "a06-n001",
+     "a06-n002",
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a10-d002",
+     "a06-n001",
+     "a06-n002",
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-021",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "ec28ec0c62fd7cc5723c5b1fff8d2659df502ea702dfe159f9d3e47e851fc8c3"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-002",
+    "cause_id": "d0003-decide-00-021",
+    "from_decision": "a06-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "fiber": 1
+     },
+     "stock": {
+      "fiber": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a06-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a06-d003",
+     "sources": [
+      "pesan-a10-d002"
+     ],
+     "event_id": "d0003-decide-00-023"
+    },
+    {
+     "id": "a06-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a06-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-024"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a06-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 548,
+     "cost_ae": 91
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 91,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:00.397496+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-006",
+   "cause_id": "d0003-act-00-004",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d003-o1",
+   "decision_id": "a07-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d003-obs",
+    "event_id": "d0003-observe-00-006",
+    "available": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003",
+     "d0002-act-00-009"
+    ],
+    "observed": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003",
+     "d0002-act-00-009"
+    ],
+    "sent": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003",
+     "d0002-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a07-g001",
+     "a07-n001",
+     "d0001-act-00-003",
+     "d0002-act-00-009"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-015",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "8b4f2ff011f2dc537c646457630e57c0a2cfc2f4e066d61e4eace48a98d5d688"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-004",
+    "cause_id": "d0003-decide-00-015",
+    "from_decision": "a07-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "drop",
+    "status": "failed",
+    "reason": "lokasi_penuh",
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a07-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a07-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-017"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a07-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 539,
+     "cost_ae": 114
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 114,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:58.145681+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-007",
+   "cause_id": "d0003-act-00-003",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d003-o1",
+   "decision_id": "a08-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d003-obs",
+    "event_id": "d0003-observe-00-007",
+    "available": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "d0001-act-00-009",
+     "d0002-act-00-012"
+    ],
+    "observed": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "d0001-act-00-009",
+     "d0002-act-00-012"
+    ],
+    "sent": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "d0001-act-00-009",
+     "d0002-act-00-012"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "d0001-act-00-009",
+     "d0002-act-00-012"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-000",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "045e28066e9f1ef8d1a6deaead418b4d1be08bad0eeb0f1339fe597382bc5bc0"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-003",
+    "cause_id": "d0003-decide-00-000",
+    "from_decision": "a08-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a08-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a08-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-002"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a08-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 549,
+     "cost_ae": 117
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 117,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:51.293101+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-008",
+   "cause_id": "d0003-act-00-007",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d003-o1",
+   "decision_id": "a09-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d003-obs",
+    "event_id": "d0003-observe-00-008",
+    "available": [
+     "a09-n001",
+     "d0001-act-00-006",
+     "d0002-act-00-001"
+    ],
+    "observed": [
+     "a09-n001",
+     "d0001-act-00-006",
+     "d0002-act-00-001"
+    ],
+    "sent": [
+     "a09-n001",
+     "d0001-act-00-006",
+     "d0002-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a09-n001",
+     "d0001-act-00-006",
+     "d0002-act-00-001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-005",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "15e05abc010dc27339213167e7004f8545a83df2e1ed4d367bf619fa3821984c"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-007",
+    "cause_id": "d0003-decide-00-005",
+    "from_decision": "a09-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "drop",
+    "status": "failed",
+    "reason": "lokasi_penuh",
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a09-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a09-d003",
+     "sources": [],
+     "event_id": "d0003-decide-00-007"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a09-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 522,
+     "cost_ae": 95
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 95,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:53.790716+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0003-close-00-009",
+   "cause_id": "d0003-decide-00-003",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d003-o1",
+   "decision_id": "a10-d003",
+   "prior_decision_id": null,
+   "request_outcome": "invalid",
+   "action_source": "none",
+   "day_status": "invalid",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d003-obs",
+    "event_id": "d0003-observe-00-009",
+    "available": [
+     "pesan-a06-d002",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "observed": [
+     "pesan-a06-d002",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "sent": [
+     "pesan-a06-d002",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a06-d002",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-003",
+    "source": "api",
+    "valid": false,
+    "reason": "string_too_long",
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "d5263b31c09df60c7636b1e6285ececcb5cdb44d5ca425ccc94b46505421f673"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a10-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 564,
+     "cost_ae": 110
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 110,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:40:52.792912+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-000",
+   "cause_id": "d0004-act-00-007",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d004-o1",
+   "decision_id": "a01-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d004-obs",
+    "event_id": "d0004-observe-00-000",
+    "available": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008"
+    ],
+    "observed": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008"
+    ],
+    "sent": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-017",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "e2cff94b3e4dc631680c63e5c72281a3e0bea11233d48c07df88ab99b0a695b1"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-007",
+    "cause_id": "d0004-decide-00-017",
+    "from_decision": "a01-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "drop",
+    "status": "failed",
+    "reason": "lokasi_penuh",
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a01-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-019"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a01-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 569,
+     "cost_ae": 72
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 72,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:07.612180+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-001",
+   "cause_id": "d0004-act-00-008",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d004-o1",
+   "decision_id": "a02-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [
+    "review_day"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d004-obs",
+    "event_id": "d0004-observe-00-001",
+    "available": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "a02-p001"
+    ],
+    "observed": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "a02-p001"
+    ],
+    "sent": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "a02-p001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a02-g001",
+     "a02-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "a02-p001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a03",
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-020",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "0eb0af56ab1ee2e910bb847c19c58d54e4d9625727128bc77f0656f8cccd7ab6"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-008",
+    "cause_id": "d0004-decide-00-020",
+    "from_decision": "a02-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "place_id": "l1"
+    }
+   },
+   "personal": [
+    {
+     "id": "a02-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a02-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-023"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a02-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 551,
+     "cost_ae": 119
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 119,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:08.431391+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-002",
+   "cause_id": "d0004-act-00-003",
+   "agent_id": "a03",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a03-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a03-d004-obs",
+    "event_id": "d0004-observe-00-002",
+    "available": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "a03-p001"
+    ],
+    "observed": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "a03-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a02",
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0004-act-00-003",
+    "cause_id": "d0001-decide-00-039",
+    "from_decision": "a03-d001",
+    "plan_id": "a03-p001",
+    "step": 2,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-003",
+   "cause_id": "d0004-act-00-006",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d004-o1",
+   "decision_id": "a04-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d004-obs",
+    "event_id": "d0004-observe-00-003",
+    "available": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001"
+    ],
+    "observed": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001"
+    ],
+    "sent": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": []
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-000",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "fe3596f4ddae26bd571245871ffe4c4c2902c6be98af6f22ada3e342b126f80c"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-006",
+    "cause_id": "d0004-decide-00-000",
+    "from_decision": "a04-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "failed",
+    "reason": "penerima_tidak_hadir",
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a04-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a04-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-002"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a04-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 560,
+     "cost_ae": 126
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 126,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:01.552966+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-004",
+   "cause_id": "d0004-act-00-004",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d004-o1",
+   "decision_id": "a05-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d004-obs",
+    "event_id": "d0004-observe-00-004",
+    "available": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "observed": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "sent": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "d0001-act-00-004",
+     "d0002-act-00-003"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a02",
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-008",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "2198d1d5c939bb27560ae3955e8db94fca20db667cb9bd39e0b9ec5b2973a5a4"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-004",
+    "cause_id": "d0004-decide-00-008",
+    "from_decision": "a05-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a05-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a05-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-010"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a05-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 550,
+     "cost_ae": 88
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 88,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:03.815189+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-005",
+   "cause_id": "d0004-act-00-011",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d004-o1",
+   "decision_id": "a06-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d004-obs",
+    "event_id": "d0004-observe-00-005",
+    "available": [
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002"
+    ],
+    "observed": [
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002"
+    ],
+    "sent": [
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-011",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "ba0bb97858db1ec70966bdeca89a112e87b7da5a8581eeb27657e7adda29ff8a"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-011",
+    "cause_id": "d0004-decide-00-011",
+    "from_decision": "a06-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a06-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a06-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-013"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a06-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 565,
+     "cost_ae": 147
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 147,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:05.142334+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-006",
+   "cause_id": "d0004-act-00-001",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d004-o1",
+   "decision_id": "a07-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d004-obs",
+    "event_id": "d0004-observe-00-006",
+    "available": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004"
+    ],
+    "observed": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004"
+    ],
+    "sent": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-024",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "63435a253cc8329bd652b1f0f4cbe67295c3d158e25a64b9823580348c3932c0"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-001",
+    "cause_id": "d0004-decide-00-024",
+    "from_decision": "a07-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "carrying": {
+      "water": -1
+     },
+     "used": {
+      "water": 1
+     },
+     "place_id": "l3"
+    }
+   },
+   "personal": [
+    {
+     "id": "a07-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a07-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-026"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a07-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 560,
+     "cost_ae": 88
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 88,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:09.568458+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-007",
+   "cause_id": "d0004-act-00-002",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d004-o1",
+   "decision_id": "a08-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d004-obs",
+    "event_id": "d0004-observe-00-007",
+    "available": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003"
+    ],
+    "observed": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003"
+    ],
+    "sent": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-027",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "bc0f5d1185b15792187c913f40c590a38b8c06f51145ae6172cac71d4a560af7"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-002",
+    "cause_id": "d0004-decide-00-027",
+    "from_decision": "a08-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {
+     "place_id": "l3"
+    }
+   },
+   "personal": [
+    {
+     "id": "a08-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a08-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-029"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a08-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 566,
+     "cost_ae": 80
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 80,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:10.566046+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-008",
+   "cause_id": "d0004-act-00-013",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d004-o1",
+   "decision_id": "a09-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d004-obs",
+    "event_id": "d0004-observe-00-008",
+    "available": [
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007"
+    ],
+    "observed": [
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007"
+    ],
+    "sent": [
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-003",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "665412b16040361ff828991250d5230adfbf4ea53cef367dc0547ae979d06211"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-013",
+    "cause_id": "d0004-decide-00-003",
+    "from_decision": "a09-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a09-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a09-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-005"
+    },
+    {
+     "id": "a09-n002",
+     "op": "correct",
+     "revision": 2,
+     "decision_id": "a09-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-006"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a09-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 542,
+     "cost_ae": 171
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 171,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:02.879200+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0004-close-00-009",
+   "cause_id": "d0004-act-00-009",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d004-o1",
+   "decision_id": "a10-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d004-obs",
+    "event_id": "d0004-observe-00-009",
+    "available": [
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "observed": [
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "sent": [
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "d0001-act-00-007",
+     "d0002-act-00-005"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-014",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "cbab722e9de8d9107663b9497ab7036b9f1a5af99d42a07b1972417544a53570"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-009",
+    "cause_id": "d0004-decide-00-014",
+    "from_decision": "a10-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a10-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a10-d004",
+     "sources": [],
+     "event_id": "d0004-decide-00-016"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a10-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 549,
+     "cost_ae": 93
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 93,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:06.134193+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-000",
+   "cause_id": "d0005-act-00-002",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d005-o1",
+   "decision_id": "a01-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d005-obs",
+    "event_id": "d0005-observe-00-000",
+    "available": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "a01-n004",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008",
+     "d0004-act-00-007"
+    ],
+    "observed": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "a01-n004",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008",
+     "d0004-act-00-007"
+    ],
+    "sent": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "a01-n004",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008",
+     "d0004-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a01-g001",
+     "a01-n001",
+     "a01-n002",
+     "a01-n003",
+     "a01-n004",
+     "d0001-act-00-010",
+     "d0002-act-00-013",
+     "d0003-act-00-008",
+     "d0004-act-00-007"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-004",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "f3fa0e42ff590298c8c035de3b33d9aedc8a3c9f593a9afcd185df20a84be101"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-002",
+    "cause_id": "d0005-decide-00-004",
+    "from_decision": "a01-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {
+     "place_id": "l2"
+    }
+   },
+   "personal": [
+    {
+     "id": "a01-n005",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-006"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a01-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 589,
+     "cost_ae": 91
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 91,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:12.763993+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-001",
+   "cause_id": "d0005-decide-00-016",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d005-o1",
+   "decision_id": "a02-d005",
+   "prior_decision_id": null,
+   "request_outcome": "invalid",
+   "action_source": "none",
+   "day_status": "invalid",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d005-obs",
+    "event_id": "d0005-observe-00-001",
+    "available": [
+     "pesan-a05-d004",
+     "a02-g001",
+     "a02-n001",
+     "a02-n002",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "d0004-act-00-008"
+    ],
+    "observed": [
+     "pesan-a05-d004",
+     "a02-g001",
+     "a02-n001",
+     "a02-n002",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "d0004-act-00-008"
+    ],
+    "sent": [
+     "pesan-a05-d004",
+     "a02-g001",
+     "a02-n001",
+     "a02-n002",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "d0004-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a05-d004",
+     "a02-g001",
+     "a02-n001",
+     "a02-n002",
+     "d0001-act-00-002",
+     "d0002-act-00-004",
+     "d0003-act-00-005",
+     "d0004-act-00-008"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-016",
+    "source": "api",
+    "valid": false,
+    "reason": "string_too_long",
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "b1a23488fe17e8da49b9e79e28eb372eb3d9c70284b51487017072c1e65a3c4c"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a02-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 574,
+     "cost_ae": 98
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 98,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:17.593919+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-002",
+   "cause_id": "d0005-act-00-001",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d005-o1",
+   "decision_id": "a03-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [
+    "local_change"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d005-obs",
+    "event_id": "d0005-observe-00-002",
+    "available": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "d0004-act-00-003",
+     "a03-p001"
+    ],
+    "observed": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "d0004-act-00-003",
+     "a03-p001"
+    ],
+    "sent": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "d0004-act-00-003",
+     "a03-p001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a03-g001",
+     "a03-n001",
+     "d0001-act-00-005",
+     "d0002-act-00-002",
+     "d0003-act-00-006",
+     "d0004-act-00-003",
+     "a03-p001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-009",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "4b9010e3bde4ddeec0d7347fcf8974fd39416e87882d308d0eafcea30990919f"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-001",
+    "cause_id": "d0005-decide-00-009",
+    "from_decision": "a03-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {
+     "place_id": "l1"
+    }
+   },
+   "personal": [
+    {
+     "id": "a03-n002",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a03-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-012"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a03-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 555,
+     "cost_ae": 68
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 68,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:15.029458+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-003",
+   "cause_id": "d0005-act-00-009",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d005-o1",
+   "decision_id": "a04-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d005-obs",
+    "event_id": "d0005-observe-00-003",
+    "available": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "a04-n004",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001",
+     "d0004-act-00-006"
+    ],
+    "observed": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "a04-n004",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001",
+     "d0004-act-00-006"
+    ],
+    "sent": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "a04-n004",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001",
+     "d0004-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a04-g001",
+     "a04-n001",
+     "a04-n002",
+     "a04-n003",
+     "a04-n004",
+     "d0001-act-00-011",
+     "d0002-act-00-007",
+     "d0003-act-00-001",
+     "d0004-act-00-006"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": []
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-013",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "d5649c7c16f658520de5204b6511c339baf7c13ff8dccaf672c15aa83b9a76eb"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-009",
+    "cause_id": "d0005-decide-00-013",
+    "from_decision": "a04-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "move",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {
+     "place_id": "l0"
+    }
+   },
+   "personal": [
+    {
+     "id": "a04-n005",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a04-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-015"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a04-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 580,
+     "cost_ae": 85
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 85,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:16.154806+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-004",
+   "cause_id": "d0005-act-00-007",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d005-o1",
+   "decision_id": "a05-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d005-obs",
+    "event_id": "d0005-observe-00-004",
+    "available": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "a05-n003",
+     "d0001-act-00-004",
+     "d0002-act-00-003",
+     "d0004-act-00-004"
+    ],
+    "observed": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "a05-n003",
+     "d0001-act-00-004",
+     "d0002-act-00-003",
+     "d0004-act-00-004"
+    ],
+    "sent": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "a05-n003",
+     "d0001-act-00-004",
+     "d0002-act-00-003",
+     "d0004-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a05-g001",
+     "a05-n001",
+     "a05-n002",
+     "a05-n003",
+     "d0001-act-00-004",
+     "d0002-act-00-003",
+     "d0004-act-00-004"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-021",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "51fe926f266a0e3b2051bfddcb34b2abb453f0d83bfe1be373647aae3fd91c57"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-007",
+    "cause_id": "d0005-decide-00-021",
+    "from_decision": "a05-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "observe",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a05-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a05-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-023"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a05-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 565,
+     "cost_ae": 84
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 84,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:19.784853+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-005",
+   "cause_id": "d0005-decide-00-007",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d005-o1",
+   "decision_id": "a06-d005",
+   "prior_decision_id": null,
+   "request_outcome": "invalid",
+   "action_source": "none",
+   "day_status": "invalid",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d005-obs",
+    "event_id": "d0005-observe-00-005",
+    "available": [
+     "pesan-a10-d004",
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "a06-n004",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002",
+     "d0004-act-00-011"
+    ],
+    "observed": [
+     "pesan-a10-d004",
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "a06-n004",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002",
+     "d0004-act-00-011"
+    ],
+    "sent": [
+     "pesan-a10-d004",
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "a06-n004",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002",
+     "d0004-act-00-011"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a10-d004",
+     "a06-g001",
+     "a06-n001",
+     "a06-n002",
+     "a06-n003",
+     "a06-n004",
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0003-act-00-002",
+     "d0004-act-00-011"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a07",
+     "a08",
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-007",
+    "source": "api",
+    "valid": false,
+    "reason": "string_too_long",
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "78b800c7c8903a4b5cffd009c33386112166887a1fcb715c6089c8a2d730758a"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a06-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 606,
+     "cost_ae": 123
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 123,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:14.101601+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-006",
+   "cause_id": "d0005-act-00-008",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d005-o1",
+   "decision_id": "a07-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d005-obs",
+    "event_id": "d0005-observe-00-006",
+    "available": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "a07-n003",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004",
+     "d0004-act-00-001"
+    ],
+    "observed": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "a07-n003",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004",
+     "d0004-act-00-001"
+    ],
+    "sent": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "a07-n003",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004",
+     "d0004-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a07-g001",
+     "a07-n001",
+     "a07-n002",
+     "a07-n003",
+     "d0001-act-00-003",
+     "d0002-act-00-009",
+     "d0003-act-00-004",
+     "d0004-act-00-001"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06",
+     "a08",
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-027",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "9c957655cfd86c6864c53e92b59f7f19b9d3fe4420ad3e196b592c6882160e49"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-008",
+    "cause_id": "d0005-decide-00-027",
+    "from_decision": "a07-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [
+    {
+     "id": "a07-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a07-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-029"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a07-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 589,
+     "cost_ae": 142
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 142,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:21.798609+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-007",
+   "cause_id": "d0005-act-00-003",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d005-o1",
+   "decision_id": "a08-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d005-obs",
+    "event_id": "d0005-observe-00-007",
+    "available": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "a08-n004",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003",
+     "d0004-act-00-002"
+    ],
+    "observed": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "a08-n004",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003",
+     "d0004-act-00-002"
+    ],
+    "sent": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "a08-n004",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003",
+     "d0004-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "a08-n001",
+     "a08-n002",
+     "a08-n003",
+     "a08-n004",
+     "d0001-act-00-009",
+     "d0002-act-00-012",
+     "d0003-act-00-003",
+     "d0004-act-00-002"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06",
+     "a07",
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-024",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "20123562593c65dbc8a71e9353531831130d9abae6c6ac850ce900fa366afd99"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-003",
+    "cause_id": "d0005-decide-00-024",
+    "from_decision": "a08-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "observe",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a08-n005",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a08-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-026"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a08-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 589,
+     "cost_ae": 79
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 79,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:20.524351+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-008",
+   "cause_id": "d0005-act-00-006",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d005-o1",
+   "decision_id": "a09-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [
+    "local_change"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d005-obs",
+    "event_id": "d0005-observe-00-008",
+    "available": [
+     "a09-g001",
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007",
+     "d0004-act-00-013",
+     "a09-p004"
+    ],
+    "observed": [
+     "a09-g001",
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007",
+     "d0004-act-00-013",
+     "a09-p004"
+    ],
+    "sent": [
+     "a09-g001",
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007",
+     "d0004-act-00-013",
+     "a09-p004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a09-g001",
+     "a09-n001",
+     "a09-n002",
+     "d0001-act-00-006",
+     "d0002-act-00-001",
+     "d0003-act-00-007",
+     "d0004-act-00-013",
+     "a09-p004"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": []
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-000",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "37d7b0a8a79f4df7264ee8be2d9cc3668fd192441d3e17e47350131c76e4dbbd"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-006",
+    "cause_id": "d0005-decide-00-000",
+    "from_decision": "a09-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a09-n003",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a09-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-003"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a09-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 578,
+     "cost_ae": 81
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 81,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:11.755783+00:00",
+     "basis": "metering"
+    }
+   }
+  },
+  {
+   "run_id": "20261225T154030302057Z-natural-s45",
+   "world_id": "natural-s45-837876db",
+   "event_id": "d0005-close-00-009",
+   "cause_id": "d0005-act-00-004",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d005-o1",
+   "decision_id": "a10-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d005-obs",
+    "event_id": "d0005-observe-00-009",
+    "available": [
+     "pesan-a06-d004",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "a10-n003",
+     "d0001-act-00-007",
+     "d0002-act-00-005",
+     "d0004-act-00-009"
+    ],
+    "observed": [
+     "pesan-a06-d004",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "a10-n003",
+     "d0001-act-00-007",
+     "d0002-act-00-005",
+     "d0004-act-00-009"
+    ],
+    "sent": [
+     "pesan-a06-d004",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "a10-n003",
+     "d0001-act-00-007",
+     "d0002-act-00-005",
+     "d0004-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a06-d004",
+     "a10-g001",
+     "a10-n001",
+     "a10-n002",
+     "a10-n003",
+     "d0001-act-00-007",
+     "d0002-act-00-005",
+     "d0004-act-00-009"
+    ],
+    "prompt_version": "alam-id-3",
+    "present": [
+     "a06",
+     "a07",
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-018",
+    "source": "api",
+    "valid": true,
+    "reason": null,
+    "model_version": "deepseek-v4.1-flash-1214",
+    "body_sha256": "67dabd56eef8016e532f93ead82b98aaaad7287e443d3ab303f5497a86ca6a2c"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-004",
+    "cause_id": "d0005-decide-00-018",
+    "from_decision": "a10-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a10-n004",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a10-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-020"
+    }
+   ],
+   "cost": {
+    "attempt_id": "20261225T154030302057Z-natural-s45/a10-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 585,
+     "cost_ae": 137
+    },
+    "now": {
+     "status": "settled",
+     "final_ae": 137,
+     "held_ae": 0,
+     "updated_at": "2026-12-25T15:41:18.702990+00:00",
+     "basis": "metering"
+    }
+   }
+  }
+ ]
+}
