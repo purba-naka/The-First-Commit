@@ -272,7 +272,9 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         ledger.allocate(cycle_id, "run", manifest.run_id, run_cap, parent=world, max_calls=settings.run_cap_calls)
         for agent_id in BEINGS:
             ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
-        transport = NaturalTransport(access.client, settings.price, config.option_order, manifest.prompt_version)
+        transport = NaturalTransport(
+            access.client, settings.price, config.option_order, manifest.prompt_version, config.seed
+        )
         return Gateway(transport, ledger, manifest, access.pool)
     except BaseException:
         ledger.close()

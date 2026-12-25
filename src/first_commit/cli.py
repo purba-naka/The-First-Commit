@@ -131,7 +131,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--seconds-per-day", type=float, default=0.0)
     run.add_argument("--api-agents", help="khusus laboratory, mode live: rumah tangga yang memakai API, bawaan h01")
     run.add_argument("--prompt", choices=NATURAL_PROMPTS, help=f"khusus natural, bawaan {NATURAL_PROMPT}")
-    run.add_argument("--option-order", choices=["baku", "terbalik"], help="khusus natural: urutan daftar tindakan di prompt")
+    run.add_argument(
+        "--option-order", choices=["baku", "terbalik", "undi"],
+        help="khusus natural: urutan daftar tindakan di prompt, bawaannya diundi per individu per hari",
+    )
     run.add_argument("--no-observer", action="store_true", help="natural: jangan menulis laporan harian selama dunia berjalan")
     run.add_argument(
         "--strategy", choices=["planned", "daily", "chosen"],
@@ -332,7 +335,7 @@ def _run_natural(args: argparse.Namespace) -> None:
         seconds_per_day=args.seconds_per_day,
         mode=args.mode,
         energy_ae=energy,
-        option_order=args.option_order or "baku",
+        option_order=args.option_order,
     )
     run_id = f"{clock.utcnow():%Y%m%dT%H%M%S%f}Z-natural-s{config.seed}"
     observer = None if args.no_observer else daily_observer(args.runs_dir / run_id)

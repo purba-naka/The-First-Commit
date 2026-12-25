@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import Field, TypeAdapter, field_validator
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, field_validator
+from pydantic_core import PydanticCustomError
 
 from ..models import Outcome, QueueItem, Strict, Usage
 
-NATURAL_RULES = "natural-1"
+NATURAL_RULES = "natural-2"
 NATURAL_SCHEMA = 1
 NATURAL_PHASES = ("open", "observe", "turns", "decide", "act", "close")
 THINGS = ("water", "fiber")
@@ -16,11 +17,22 @@ BEINGS = tuple(f"a{i:02d}" for i in range(1, 11))
 CARRY_LIMIT = 4
 MARK_DAYS = 7
 MAX_TEXT = 160
+OWN_TEXT = {"natural-1": 160, "natural-2": 320}
 
 Thing = Literal["water", "fiber"]
 ReviewEvent = Literal["message_received", "local_change"]
 GoalStatus = Literal["active", "paused", "completed", "abandoned"]
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
+
+
+def _own_limit(value: str, info: ValidationInfo) -> str:
+    limit = (info.context or {}).get("own_text", OWN_TEXT[NATURAL_RULES])
+    if len(value) > limit:
+        raise PydanticCustomError("string_too_long", "paling banyak {limit} karakter", {"limit": limit})
+    return value
+
+
+OwnText = Annotated[str, Field(min_length=1), AfterValidator(_own_limit)]
 Sources = Annotated[list[str], Field(max_length=5)]
 
 
@@ -94,7 +106,7 @@ ACTION_KINDS = ("observe", "no_op", "move", "take", "drop", "leave_mark", "say",
 
 class CreateGoal(Strict):
     op: Literal["create"]
-    text: ShortText
+    text: OwnText
     sources: Sources = []
 
 
@@ -102,7 +114,7 @@ class ReviseGoal(Strict):
     op: Literal["revise"]
     goal_id: str = Field(max_length=20)
     revision: int = Field(ge=1)
-    text: ShortText
+    text: OwnText
     sources: Sources = []
 
 
@@ -118,14 +130,14 @@ GoalChange = Annotated[CreateGoal | ReviseGoal | MoveGoal, Field(discriminator="
 
 class WriteNote(Strict):
     op: Literal["write"]
-    text: ShortText
+    text: OwnText
     sources: Sources = []
 
 
 class CorrectNote(Strict):
     op: Literal["correct"]
     note_id: str = Field(max_length=20)
-    text: ShortText
+    text: OwnText
     sources: Sources = []
 
 
@@ -379,7 +391,7 @@ class NaturalConfig(Strict):
     energy_ae: int = Field(default=100_000, ge=0, le=6_000_000)
     model_id: str | None = None
     placement: Literal["baku", "kontrol"] = "baku"
-    option_order: Literal["baku", "terbalik"] = "baku"
+    option_order: Literal["baku", "terbalik", "undi"] | None = None
 
 
 class NaturalManifest(Strict):

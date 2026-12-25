@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .natural_types import ACTION_KINDS, CARRY_LIMIT, MAX_TEXT, NaturalObservation
+from ..rng import SplitMix64
+from .natural_types import ACTION_KINDS, CARRY_LIMIT, MAX_TEXT, OWN_TEXT, NaturalObservation
 
-NATURAL_PROMPT = "alam-id-2"
-NATURAL_PROMPTS = ("alam-id-1", "alam-id-2")
+NATURAL_PROMPT = "alam-id-3"
+RULES_OF_PROMPT = {"alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2"}
+NATURAL_PROMPTS = tuple(RULES_OF_PROMPT)
 NATURAL_MAX_OUTPUT = 700
 
 _BASE = """\
@@ -26,7 +28,12 @@ Balas hanya dengan satu objek JSON berisi tiga kunci: "action", "goal_changes", 
 - goal_changes: daftar, boleh kosong. Bentuk isinya {{"op":"create","text":TEKS}}, {{"op":"revise","goal_id":ID,"revision":REVISI,"text":TEKS}}, atau {{"op":OP,"goal_id":ID,"revision":REVISI}} dengan OP salah satu dari pause, resume, complete, abandon. REVISI adalah revisi yang kamu lihat sekarang.
 - memory_note: null, {{"op":"write","text":TEKS}}, {{"op":"correct","note_id":ID,"text":TEKS}}, atau {{"op":"retract","note_id":ID}}.
 - sources boleh ditambahkan pada tujuan atau catatan, berisi daftar ID yang pernah kamu lihat.
-- TEKS paling banyak {text} karakter."""
+- {limits}"""
+_ONE_LIMIT = f"TEKS paling banyak {MAX_TEXT} karakter."
+_TWO_LIMITS = (
+    f"TEKS pada say dan leave_mark paling banyak {MAX_TEXT} karakter. TEKS pada tujuan dan catatan paling banyak "
+    f"{OWN_TEXT['natural-2']} karakter."
+)
 
 _ACTIONS = {
     "observe": "observe: mengamati. Tidak mengubah apa pun.",
@@ -57,6 +64,21 @@ _CLEARER = {
         "review_after_days boleh berisi 1 sampai 7."
     ),
 }
+
+
+_FULL = {
+    "drop": (
+        "drop: taruh satu unit milikmu di lokasimu. item water atau fiber. Dapat diambil siapa pun mulai besok. Gagal bila "
+        "stock barang itu di lokasimu sudah sama dengan capacity."
+    ),
+}
+_TEXTS = {"alam-id-1": _ACTIONS, "alam-id-2": _ACTIONS | _CLEARER, "alam-id-3": _ACTIONS | _CLEARER | _FULL}
+
+
+def option_list(order: str, seed: int, obs: NaturalObservation) -> list[str]:
+    if order == "undi":
+        return SplitMix64.from_seed(seed, f"opsi:{obs.agent_id}:{obs.day}").shuffled(ACTION_KINDS)
+    return list(ACTION_KINDS if order == "baku" else reversed(ACTION_KINDS))
 
 
 def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
@@ -97,15 +119,14 @@ def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
 
 
 def build_natural_messages(
-    obs: NaturalObservation, option_order: str = "baku", version: str = NATURAL_PROMPT
+    obs: NaturalObservation, option_order: str = "baku", version: str = NATURAL_PROMPT, seed: int = 0
 ) -> list[dict[str, str]]:
     if version not in NATURAL_PROMPTS:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
-    texts = _ACTIONS if version == "alam-id-1" else _ACTIONS | _CLEARER
-    kinds = ACTION_KINDS if option_order == "baku" else tuple(reversed(ACTION_KINDS))
-    actions = "\n".join(f"- {texts[kind]}" for kind in kinds)
+    actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs))
+    limits = _ONE_LIMIT if RULES_OF_PROMPT[version] == "natural-1" else _TWO_LIMITS
     return [
-        {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, text=MAX_TEXT)},
+        {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, limits=limits)},
         {"role": "user", "content": json.dumps(_visible(obs, version), ensure_ascii=False, separators=(",", ":"))},
     ]
 

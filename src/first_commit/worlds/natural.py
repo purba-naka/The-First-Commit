@@ -22,6 +22,7 @@ from ..psyche import (
 )
 from ..reducer import EventGap, ReducerError
 from ..rng import SplitMix64
+from .natural_prompt import RULES_OF_PROMPT
 from .natural_types import (
     ACTION,
     BEINGS,
@@ -119,9 +120,12 @@ def build_natural_manifest(
 ) -> NaturalManifest:
     if (config.mode == "fixture") != (fixture is not None):
         raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
+    rules = RULES_OF_PROMPT[provider["prompt_version"]]
+    order = config.option_order or ("undi" if rules == "natural-2" else "baku")
+    config = config.model_copy(update={"option_order": order})
     content = {
         "world_kind": "natural",
-        "rules": NaturalManifest.model_fields["rules_version"].default,
+        "rules": rules,
         "config": config.model_dump(mode="json", exclude={"seconds_per_day", "allow_paid_calls"}),
         "fixture": fixture and fixture.model_dump(mode="json"),
         **provider,
@@ -134,6 +138,7 @@ def build_natural_manifest(
         run_id=run_id,
         world_id=f"natural-s{config.seed}-{seal[:8]}",
         created_at=created_at,
+        rules_version=rules,
         config=config,
         fixture=fixture,
         audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % config.days},
@@ -351,7 +356,7 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
     shown = result.context.items_loaded if result.context else []
     if outcome == "ok":
         try:
-            decision = parse_decision(result.decision)
+            decision = parse_decision(result.decision, ctx.manifest.rules_version)
             _check_world(state, being, decision)
             max_days = ctx.manifest.config.max_plan_days
             if isinstance(decision.action, SetPlan) and len(decision.action.steps) > max_days:

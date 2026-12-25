@@ -13,6 +13,8 @@ from .worlds.natural_types import (
     BEINGS,
     CARRY_LIMIT,
     MAX_TEXT,
+    NATURAL_RULES,
+    OWN_TEXT,
     Fact,
     Goal,
     GoalVersion,
@@ -29,9 +31,9 @@ WIDEST = "\U0001f30a"
 
 
 def fullest_observation() -> NaturalObservation:
-    text, decision = WIDEST * MAX_TEXT, "a10-d9999"
-    goal = GoalVersion(revision=999, text=text, status="active", day=9999, origin_decision_id=decision)
-    note = NoteVersion(revision=999, text=text, day=9999, origin_decision_id=decision)
+    text, own, decision = WIDEST * MAX_TEXT, WIDEST * OWN_TEXT[NATURAL_RULES], "a10-d9999"
+    goal = GoalVersion(revision=999, text=own, status="active", day=9999, origin_decision_id=decision)
+    note = NoteVersion(revision=999, text=own, day=9999, origin_decision_id=decision)
     step = {"kind": "move", "direction": -1, "steps": 1}
     names = [f"a10-x{i:06d}" for i in range(max(SHOWN.values()))]
     return NaturalObservation(

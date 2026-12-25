@@ -19,7 +19,7 @@ from first_commit.replay import replay
 from first_commit.runs import create_natural_run, open_store, reopen
 from first_commit.service import GatewayHost, RemoteAccess, close_log, open_log, serve
 from first_commit.settings import Settings
-from first_commit.worlds.natural_prompt import NATURAL_PROMPTS, build_natural_messages
+from first_commit.worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, build_natural_messages
 from first_commit.worlds.natural_types import ACTION_KINDS, NaturalConfig, NaturalObservation
 from helpers import FakeClock
 from natural_helpers import happened, housemates, make_natural, reply
@@ -295,13 +295,92 @@ def test_the_second_prompt_only_clarifies_plans_and_room():
     )
     engine.close()
     (old_rules, old_data), (new_rules, new_data) = (
-        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS
+        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS[:2]
     )
     changed = [new for old, new in zip(old_rules.splitlines(), new_rules.splitlines(), strict=True) if old != new]
     assert [line.split(":")[0] for line in changed] == ["- take", "- set_plan"]
     assert {**json.loads(old_data), "room_left": 2} == json.loads(new_data)
     with pytest.raises(ValueError, match="alam-id-9"):
         build_natural_messages(observation, version="alam-id-9")
+
+
+def test_the_third_prompt_only_adds_the_full_place_and_the_longer_limit():
+    engine = play(until=1)
+    observation = NaturalObservation.model_validate_json(
+        json.dumps(happened(engine, "observation_frozen", 1, "a01")[0])
+    )
+    engine.close()
+    (old_rules, old_data), (new_rules, new_data) = (
+        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS[1:]
+    )
+    changed = [(old, new) for old, new in zip(old_rules.splitlines(), new_rules.splitlines(), strict=True) if old != new]
+    assert [old.split(":")[0].split()[1] for old, _ in changed] == ["drop", "TEKS"]
+    assert changed[0][1].startswith(changed[0][0]) and "capacity" in changed[0][1]
+    assert "160" in changed[1][1] and "320" in changed[1][1] and old_data == new_data
+
+
+def long_note(size):
+    return {"op": "write", "text": "x" * size}
+
+
+@pytest.mark.parametrize(
+    ("prompt", "rules", "size", "valid"),
+    [
+        ("alam-id-2", "natural-1", 160, True),
+        ("alam-id-2", "natural-1", 161, False),
+        ("alam-id-3", "natural-2", 320, True),
+        ("alam-id-3", "natural-2", 321, False),
+    ],
+)
+def test_the_limit_of_own_words_belongs_to_the_rules_of_the_world(live, server, prompt, rules, size, valid):
+    server.default = completion(content={**QUIET, "goal_changes": [create("y" * size)], "memory_note": long_note(size)})
+    path, engine = live.start(days=1, prompt=prompt)
+    engine.run_until()
+    assert engine.manifest.rules_version == rules
+    assert {(p["valid"], p["reason"]) for p in happened(engine, "decision_made")} == {
+        (valid, None if valid else "string_too_long")
+    }
+    engine.close()
+    store = open_store(path, live.clock)
+    replay(store)
+    store.close()
+
+
+def test_words_for_others_keep_the_short_limit():
+    for action in ({"kind": "leave_mark", "text": "x" * 161}, {"kind": "say", "target_id": "a02", "text": "x" * 161}):
+        with pytest.raises(DecisionRefused, match="string_too_long"):
+            parse_decision(json.dumps({**QUIET, "action": action}))
+
+
+def listed(body):
+    lines = body["messages"][0]["content"].split("Tindakan:\n")[1].splitlines()[: len(ACTION_KINDS)]
+    return [line.split(":")[0].removeprefix("- ") for line in lines]
+
+
+def test_the_order_of_options_is_drawn_for_each_being_and_day_and_recorded(live, server):
+    _, first = live.start(days=4, name="satu")
+    first.run_until()
+    orders = [listed(body) for _, body, _ in server.posts]
+    assert orders == [p["context"]["options"] for p in happened(first, "decision_made")]
+    assert all(sorted(order) == sorted(ACTION_KINDS) for order in orders)
+    assert len({tuple(order) for order in orders}) == 40
+    places = [sum(order.index(kind) for order in orders) / 40 for kind in ACTION_KINDS]
+    assert all(2.5 < place < 6.5 for place in places)
+    replay(first.store)
+    first.close()
+    _, again = live.start(days=4, name="dua")
+    again.run_until()
+    assert [body for _, body, _ in server.posts[40:]] == [body for _, body, _ in server.posts[:40]]
+    again.close()
+
+
+def test_older_worlds_keep_the_fixed_order(live, server):
+    _, engine = live.start(days=1, prompt="alam-id-2")
+    engine.run_until()
+    assert {tuple(listed(body)) for _, body, _ in server.posts} == {tuple(ACTION_KINDS)}
+    assert engine.manifest.config.option_order == "baku"
+    assert all("options" not in p["context"] for p in happened(engine, "decision_made"))
+    engine.close()
 
 
 def test_a_run_keeps_the_prompt_it_started_with(live, server):
@@ -365,10 +444,10 @@ class Live:
         }
         return LiveAccess(Settings(**values), self.server.client(), self.ledger_path)
 
-    def start(self, access=None, name="alam", days=3, seed=42, **changes):
+    def start(self, access=None, name="alam", days=3, seed=42, prompt=NATURAL_PROMPT, **changes):
         config = NaturalConfig(mode="live", days=days, seed=seed, energy_ae=50_000)
         access = access or self.access(**changes)
-        return create_natural_run(self.runs, config, self.clock, None, access, name)
+        return create_natural_run(self.runs, config, self.clock, None, access, name, prompt_version=prompt)
 
 
 @pytest.fixture
@@ -522,7 +601,7 @@ def answering(server, plan):
 
 def held_run(live, server, **options):
     answering(server, {("a10", 1): {"drop": True, "body": {}}})
-    path, engine = live.start(days=4, **options)
+    path, engine = live.start(days=4, prompt="alam-id-2", **options)
     engine.run_until(1)
     attempt = next(a for a in engine.ledger.statement()["attempts"] if a["status"] == "unknown")
     assert (attempt["decision_id"], attempt["reserved_ae"]) == ("a10-d001", 492)

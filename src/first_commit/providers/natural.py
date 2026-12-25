@@ -7,7 +7,14 @@ from typing import Any
 
 from ..models import ContextTrace, TokenLimits, Usage
 from ..pricing import PriceVersion
-from ..worlds.natural_prompt import NATURAL_MAX_OUTPUT, NATURAL_PROMPT, build_natural_messages, carried_ids
+from ..worlds.natural_prompt import (
+    NATURAL_MAX_OUTPUT,
+    NATURAL_PROMPT,
+    RULES_OF_PROMPT,
+    build_natural_messages,
+    carried_ids,
+    option_list,
+)
 from ..worlds.natural_types import NaturalAnswer, NaturalFixture, NaturalObservation
 from . import DeliveryTimeout, NotSent, Reply
 from .cosmosin import ADAPTER_VERSION, TEMPLATE_OVERHEAD_TOKENS, CosmosinClient, interpret, request_key
@@ -32,8 +39,9 @@ class _NaturalBody:
     price: PriceVersion
     adapter_version = ADAPTER_VERSION
 
-    def __init__(self, price: PriceVersion, option_order: str, prompt_version: str):
+    def __init__(self, price: PriceVersion, option_order: str, prompt_version: str, seed: int):
         self.price = price
+        self._order_seed = seed
         self.prompt_version = prompt_version
         self._option_order = option_order
         self._final: tuple[NaturalObservation, bytes] | None = None
@@ -48,7 +56,9 @@ class _NaturalBody:
         if self._final is None or self._final[0] is not obs:
             payload = {
                 "model": self.price.model_id,
-                "messages": build_natural_messages(obs, self._option_order, self.prompt_version),
+                "messages": build_natural_messages(
+                    obs, self._option_order, self.prompt_version, self._order_seed
+                ),
                 "max_tokens": NATURAL_MAX_OUTPUT,
                 "response_format": {"type": "json_object"},
                 "stream": False,
@@ -72,6 +82,9 @@ class _NaturalBody:
             body_bytes=len(body),
             items_loaded=carried_ids(body),
             delivery=delivery,
+            options=None
+            if RULES_OF_PROMPT[self.prompt_version] == "natural-1"
+            else option_list(self._option_order, self._order_seed, obs),
         )
 
 
@@ -84,8 +97,9 @@ class NaturalTransport(_NaturalBody):
         price: PriceVersion,
         option_order: str = "baku",
         prompt_version: str = NATURAL_PROMPT,
+        seed: int = 0,
     ):
-        super().__init__(price, option_order, prompt_version)
+        super().__init__(price, option_order, prompt_version, seed)
         self.client = client
 
     def send(self, attempt_id: str, obs: NaturalObservation) -> Reply:
@@ -109,7 +123,7 @@ class NaturalFixtureTransport(_NaturalBody):
         option_order: str = "baku",
         prompt_version: str = NATURAL_PROMPT,
     ):
-        super().__init__(NATURAL_FIXTURE_PRICE, option_order, prompt_version)
+        super().__init__(NATURAL_FIXTURE_PRICE, option_order, prompt_version, seed)
         self._fixture = fixture
         self._answers = {(a.agent_id, a.day): a for a in fixture.answers}
         self._seed = seed
