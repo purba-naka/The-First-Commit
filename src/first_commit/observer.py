@@ -8,7 +8,7 @@ from typing import Any
 
 from .models import Event
 from .store import RunStore
-from .worlds.natural_types import NaturalManifest
+from .worlds.natural_types import ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
 REPORT = "report.json"
@@ -153,6 +153,23 @@ def _row(
     }
 
 
+def _tried(store: RunStore, rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    found: dict[str, dict[str, int]] = {}
+    for row in rows:
+        entry = store.journal_entry(row["decision_id"]) if row["request_outcome"] in ("ok", "invalid") else None
+        if entry is None or entry[1] is None or entry[1].decision is None:
+            continue
+        body = entry[1].decision
+        try:
+            kind = (json.loads(body) if isinstance(body, str) else body)["action"]["kind"]
+        except (ValueError, KeyError, TypeError):
+            kind = None
+        counts = found.setdefault(kind if kind in ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
+        counts["tried"] += 1
+        counts["valid"] += bool(row["decision"]["valid"])
+    return dict(sorted(found.items()))
+
+
 def _share(count: int, whole: int) -> dict[str, Any]:
     return {"count": count, "of": whole, "percent": round(100 * count / whole, 1) if whole else None}
 
@@ -218,6 +235,7 @@ def render_summary(summary: dict[str, Any]) -> str:
         f"{whole['local_blocks']} · jawaban tidak sah {whole['invalid_answers']}",
         f"konflik {whole['conflicts']} · aksi gagal {whole['failed_actions']} · perubahan tujuan {whole['goal_changes']} · "
         f"perubahan catatan {whole['note_changes']}",
+        f"sah/dicoba {' · '.join(f'{k} {v["valid"]}/{v["tried"]}' for k, v in summary.get('tried', {}).items()) or 'tidak ada'}",
         f"bacaan     {whole['reading']}",
         "",
         "individu  kesempatan  sah  diam  istirahat  tidur  rencana  tertunda  gangguan  konflik  tujuan  bertemu",
@@ -355,7 +373,7 @@ def render_day(
 def natural_report(store: RunStore, standing: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     manifest = store.manifest()
     rows = history(manifest, store.events(), standing)
-    return {"summary": summarize(manifest, rows), "rows": rows}
+    return {"summary": {**summarize(manifest, rows), "tried": _tried(store, rows)}, "rows": rows}
 
 
 def write_natural(path: Path, report: dict[str, Any], note: str = "") -> None:

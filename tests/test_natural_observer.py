@@ -92,6 +92,18 @@ def test_shares_name_both_numbers_and_an_empty_whole_is_not_zero_percent():
     assert "ditolak atau terfilter N/A" in text and "0%" not in text
 
 
+def test_failures_are_counted_per_kind_so_an_average_cannot_hide_them():
+    broken = {"action": {"kind": "set_plan", "steps": ["take"]}, "goal_changes": [], "memory_note": None}
+    answers = [reply(1, "a01", decision=broken), reply(1, "a02", decision="bukan json")]
+    answers += [reply(1, "a03", decision={**broken, "action": {"kind": "curi rahasia"}}), reply(1, "a04", NO_OP, outcome="refused")]
+    summary, _, _, _ = report_of(*answers, days=1)
+    assert summary["tried"] == {
+        "no_op": {"valid": 6, "tried": 6}, "set_plan": {"valid": 0, "tried": 1}, "tidak terbaca": {"valid": 0, "tried": 2},
+    }
+    text = render_summary(summary)
+    assert "set_plan 0/1" in text and "curi" not in text
+
+
 def test_a_lost_race_is_a_valid_choice_with_a_conflict():
     take = {"kind": "take", "item": "water"}
     summary, rows, _, _ = report_of(*(reply(day, who, take) for day in (1, 2) for who in ("a04", "a07")))

@@ -30,11 +30,11 @@ def natural_sampling(price: PriceVersion) -> dict[str, Any]:
 
 class _NaturalBody:
     price: PriceVersion
-    prompt_version = NATURAL_PROMPT
     adapter_version = ADAPTER_VERSION
 
-    def __init__(self, price: PriceVersion, option_order: str):
+    def __init__(self, price: PriceVersion, option_order: str, prompt_version: str):
         self.price = price
+        self.prompt_version = prompt_version
         self._option_order = option_order
         self._final: tuple[NaturalObservation, bytes] | None = None
 
@@ -48,7 +48,7 @@ class _NaturalBody:
         if self._final is None or self._final[0] is not obs:
             payload = {
                 "model": self.price.model_id,
-                "messages": build_natural_messages(obs, self._option_order),
+                "messages": build_natural_messages(obs, self._option_order, self.prompt_version),
                 "max_tokens": NATURAL_MAX_OUTPUT,
                 "response_format": {"type": "json_object"},
                 "stream": False,
@@ -78,8 +78,14 @@ class _NaturalBody:
 class NaturalTransport(_NaturalBody):
     source = "api"
 
-    def __init__(self, client: CosmosinClient, price: PriceVersion, option_order: str = "baku"):
-        super().__init__(price, option_order)
+    def __init__(
+        self,
+        client: CosmosinClient | None,
+        price: PriceVersion,
+        option_order: str = "baku",
+        prompt_version: str = NATURAL_PROMPT,
+    ):
+        super().__init__(price, option_order, prompt_version)
         self.client = client
 
     def send(self, attempt_id: str, obs: NaturalObservation) -> Reply:
@@ -95,8 +101,15 @@ class NaturalFixtureTransport(_NaturalBody):
     source = "fixture"
     adapter_version = FIXTURE_ADAPTER
 
-    def __init__(self, fixture: NaturalFixture, seed: int, share_ae: int, option_order: str = "baku"):
-        super().__init__(NATURAL_FIXTURE_PRICE, option_order)
+    def __init__(
+        self,
+        fixture: NaturalFixture,
+        seed: int,
+        share_ae: int,
+        option_order: str = "baku",
+        prompt_version: str = NATURAL_PROMPT,
+    ):
+        super().__init__(NATURAL_FIXTURE_PRICE, option_order, prompt_version)
         self._fixture = fixture
         self._answers = {(a.agent_id, a.day): a for a in fixture.answers}
         self._seed = seed

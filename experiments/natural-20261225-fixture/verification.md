@@ -57,7 +57,7 @@ Paket 05 dan 06 digabung karena mesin dan dunia barunya saling membutuhkan. Kode
 ```bash
 natural_runs="$(mktemp -d)"
 uv run --frozen first-commit run --runs-dir "$natural_runs" --world natural --guidance observe \
-  --mode fixture --fixtures natural_observe_demo --seed 42 --days 30 --seconds-per-day 0 --until 12
+  --mode fixture --fixtures natural_observe_demo --seed 42 --days 30 --seconds-per-day 0 --until 12 \n  --prompt alam-id-1
 uv run --frozen first-commit resume --runs-dir "$natural_runs"
 uv run --frozen first-commit report --runs-dir "$natural_runs" --agent a07 --day 3
 uv run --frozen first-commit replay --runs-dir "$natural_runs" --from-day 12 --offline
@@ -65,7 +65,7 @@ uv run --frozen first-commit natural-checks --to hasil-cek
 uv run --frozen python -m pytest -q
 ```
 
-Berkas di folder ini cukup untuk membaca riwayat, tetapi tidak untuk replay. Replay butuh `world.sqlite` di folder run, yang tidak masuk Git. Perintah di atas membuatnya lagi dengan ID dunia yang sama.
+Berkas di folder ini cukup untuk membaca riwayat, tetapi tidak untuk replay. Replay butuh `world.sqlite` di folder run, yang tidak masuk Git. Perintah di atas membuatnya lagi dengan ID dunia yang sama. `--prompt alam-id-1` diperlukan sejak versi 2 menjadi bawaan. Tanpa itu, kejadiannya serupa tetapi ID dunia dan ukuran permintaannya berbeda.
 
 ## Artefak
 

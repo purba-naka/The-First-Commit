@@ -5,7 +5,8 @@ from typing import Any
 
 from .natural_types import ACTION_KINDS, CARRY_LIMIT, MAX_TEXT, NaturalObservation
 
-NATURAL_PROMPT = "alam-id-1"
+NATURAL_PROMPT = "alam-id-2"
+NATURAL_PROMPTS = ("alam-id-1", "alam-id-2")
 NATURAL_MAX_OUTPUT = 700
 
 _BASE = """\
@@ -46,10 +47,21 @@ _ACTIONS = {
     ),
     "cancel_plan": "cancel_plan: akhiri rencanamu, sebut plan_id.",
 }
+_CLEARER = {
+    "take": "take: ambil satu unit dari lokasimu. item water atau fiber. Gagal bila room_left nol.",
+    "set_plan": (
+        "set_plan: simpan steps, daftar berisi 1 sampai 7 objek. Tiap objek memakai kunci kind dan parameter tindakan itu, "
+        "bentuknya sama seperti action. Jenis yang boleh di dalam steps hanya observe, no_op, move, take dan drop. Jenis lain "
+        "membuat seluruh keputusan tidak sah. Dijalankan satu per hari mulai besok dan berhenti bila satu langkah gagal. "
+        "review_on boleh berisi message_received dan local_change bila kamu ingin ditanya lagi saat itu terjadi. "
+        "review_after_days boleh berisi 1 sampai 7."
+    ),
+}
 
 
-def _visible(obs: NaturalObservation) -> dict[str, Any]:
+def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
     plan = obs.plan
+    room = {} if version == "alam-id-1" else {"room_left": CARRY_LIMIT - sum(obs.carrying.values())}
     return {
         "day": obs.day,
         "you": obs.agent_id,
@@ -61,6 +73,7 @@ def _visible(obs: NaturalObservation) -> dict[str, Any]:
             "present": [{"id": s.id, "resting": s.resting} for s in obs.present],
         },
         "carrying": obs.carrying,
+        **room,
         "energy_left": obs.energy_ae,
         "marks_from_others_or_you": [{"id": m.mark_id, "from": m.author, "day": m.day, "text": m.text} for m in obs.marks],
         "messages_from_others": [
@@ -83,12 +96,17 @@ def _visible(obs: NaturalObservation) -> dict[str, Any]:
     }
 
 
-def build_natural_messages(obs: NaturalObservation, option_order: str = "baku") -> list[dict[str, str]]:
+def build_natural_messages(
+    obs: NaturalObservation, option_order: str = "baku", version: str = NATURAL_PROMPT
+) -> list[dict[str, str]]:
+    if version not in NATURAL_PROMPTS:
+        raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
+    texts = _ACTIONS if version == "alam-id-1" else _ACTIONS | _CLEARER
     kinds = ACTION_KINDS if option_order == "baku" else tuple(reversed(ACTION_KINDS))
-    actions = "\n".join(f"- {_ACTIONS[kind]}" for kind in kinds)
+    actions = "\n".join(f"- {texts[kind]}" for kind in kinds)
     return [
         {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, text=MAX_TEXT)},
-        {"role": "user", "content": json.dumps(_visible(obs), ensure_ascii=False, separators=(",", ":"))},
+        {"role": "user", "content": json.dumps(_visible(obs, version), ensure_ascii=False, separators=(",", ":"))},
     ]
 
 

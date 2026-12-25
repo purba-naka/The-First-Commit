@@ -773,7 +773,9 @@ class NaturalRules:
             if config.mode != "fixture":
                 raise ValueError("run live hanya dapat dilanjutkan lewat gateway live")
             engine.ledger = natural_ledger(engine.ledger_path, manifest, engine.clock)
-            transport = NaturalFixtureTransport(manifest.fixture, config.seed, quota(config), config.option_order)
+            transport = NaturalFixtureTransport(
+                manifest.fixture, config.seed, quota(config), config.option_order, manifest.prompt_version
+            )
             provider = Gateway(transport, engine.ledger, manifest)
         return Mind(provider, engine.store)
 

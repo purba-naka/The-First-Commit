@@ -36,6 +36,7 @@ Pasar Fajar tetap ada sebagai dunia `laboratory`. Dunia `natural` berbagi mesin 
 | Ditutup | `refused`, `filtered`, `local_block` dan `unknown` tidak pernah dikirim ulang | Sama dengan aturan Lab |
 | Sumber tujuan dan catatan | Hanya ID yang pernah masuk permintaan pemilik, termasuk hari ini | Individu tidak bisa merujuk hal yang tidak pernah dilihatnya |
 | Batas konteks | 8 tujuan, 10 catatan, 8 kejadian, 5 pesan, 8 tanda. Sisanya tercatat di `left_out` | Biaya terburuk bisa dihitung sebelum mengirim |
+| Versi prompt | `alam-id-2` bawaan, `alam-id-1` tetap tersedia lewat `--prompt`. Run yang dilanjutkan memakai versi asalnya | Versi 1 tidak menjelaskan bentuk langkah rencana, sehingga semua `set_plan` dari LLM gagal |
 | Pengamat | Membaca database baca-saja setelah hari di-commit | Kegagalannya tidak bisa menyentuh dunia |
 | Versi model berubah di tengah run | Jawaban dibuang dan pengiriman berhenti | Satu model tetap untuk seluruh populasi |
 

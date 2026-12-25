@@ -106,6 +106,7 @@ def test_natural_starts_without_purpose_and_without_lab_defaults():
         (["--world", "natural", "--guidance", "experiment"], "pakai observe"),
         (["--world", "laboratory", "--guidance", "observe"], "pakai experiment"),
         (["--world", "laboratory", "--no-observer"], "hanya untuk dunia natural"),
+        (["--prompt", "alam-id-1", "--option-order", "baku"], "--prompt, --option-order hanya untuk dunia natural"),
         (["--world", "wisata"], "tidak dikenal, pilihannya laboratory, natural"),
         (["--world", "natural", "--mode", "live"], "belum siap"),
         (["--world", "natural", "--mode", "live", "--fixtures", "natural_quiet"], "respons contoh"),

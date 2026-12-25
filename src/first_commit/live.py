@@ -27,7 +27,7 @@ from .senate import energy_shares
 from .settings import Settings
 from .worlds import NATURAL
 from .worlds.natural import quota
-from .worlds.natural_prompt import NATURAL_PROMPT
+from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS
 from .worlds.natural_types import BEINGS, NaturalManifest
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
@@ -232,13 +232,15 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         raise
 
 
-def describe_provider(model_id: str | None) -> dict[str, Any]:
+def describe_provider(model_id: str | None, prompt_version: str = NATURAL_PROMPT) -> dict[str, Any]:
+    if prompt_version not in NATURAL_PROMPTS:
+        raise ValueError(f"prompt {prompt_version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     if model_id is None:
         price, adapter = NATURAL_FIXTURE_PRICE, FIXTURE_ADAPTER
     else:
         price, adapter = load_catalog()[model_id], ADAPTER_VERSION
     return {
-        "prompt_version": NATURAL_PROMPT,
+        "prompt_version": prompt_version,
         "adapter_version": adapter,
         "provider_id": price.provider_id,
         "pricing_version": price.pricing_version,
@@ -252,7 +254,7 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
     if settings.model != config.model_id:
         raise LiveNotReady(f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}")
-    now = describe_provider(config.model_id)
+    now = describe_provider(config.model_id, manifest.prompt_version)
     if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:
         raise LiveNotReady(f"batas eksperimen: {', '.join(changed)} berubah sejak dunia dibuat, tidak ada kiriman baru")
     run_cap = _ae(settings.run_cap_usd)
@@ -270,7 +272,7 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         ledger.allocate(cycle_id, "run", manifest.run_id, run_cap, parent=world, max_calls=settings.run_cap_calls)
         for agent_id in BEINGS:
             ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
-        transport = NaturalTransport(access.client, settings.price, config.option_order)
+        transport = NaturalTransport(access.client, settings.price, config.option_order, manifest.prompt_version)
         return Gateway(transport, ledger, manifest, access.pool)
     except BaseException:
         ledger.close()

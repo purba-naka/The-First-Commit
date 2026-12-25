@@ -74,6 +74,7 @@ from .trials import (
     save_state,
 )
 from .worlds import LABORATORY, NATURAL, SUPPORTED, UnsupportedWorld
+from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS
 from .worlds.natural_types import NaturalConfig
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
@@ -129,6 +130,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--until", type=int, help="berhenti setelah hari ini tanpa menutup dunia")
     run.add_argument("--seconds-per-day", type=float, default=0.0)
     run.add_argument("--api-agents", help="khusus laboratory, mode live: rumah tangga yang memakai API, bawaan h01")
+    run.add_argument("--prompt", choices=NATURAL_PROMPTS, help=f"khusus natural, bawaan {NATURAL_PROMPT}")
+    run.add_argument("--option-order", choices=["baku", "terbalik"], help="khusus natural: urutan daftar tindakan di prompt")
     run.add_argument("--no-observer", action="store_true", help="natural: jangan menulis laporan harian selama dunia berjalan")
     run.add_argument(
         "--strategy", choices=["planned", "daily", "chosen"],
@@ -307,8 +310,8 @@ def _choose_world(args: argparse.Namespace) -> None:
         if given:
             raise UnsupportedWorld(f"dunia natural menolak {', '.join(given)}, itu aturan laboratory")
         return
-    if args.no_observer:
-        raise UnsupportedWorld("--no-observer hanya untuk dunia natural")
+    if given := [f"--{name.replace('_', '-')}" for name in ("no_observer", "prompt", "option_order") if getattr(args, name)]:
+        raise UnsupportedWorld(f"{', '.join(given)} hanya untuk dunia natural")
     for name, value in LAB_DEFAULTS.items():
         if getattr(args, name) is None:
             setattr(args, name, value)
@@ -329,10 +332,13 @@ def _run_natural(args: argparse.Namespace) -> None:
         seconds_per_day=args.seconds_per_day,
         mode=args.mode,
         energy_ae=energy,
+        option_order=args.option_order or "baku",
     )
     run_id = f"{clock.utcnow():%Y%m%dT%H%M%S%f}Z-natural-s{config.seed}"
     observer = None if args.no_observer else daily_observer(args.runs_dir / run_id)
-    path, engine = create_natural_run(args.runs_dir, config, clock, fixture, access, run_id, observer)
+    path, engine = create_natural_run(
+        args.runs_dir, config, clock, fixture, access, run_id, observer, args.prompt or NATURAL_PROMPT
+    )
     print(f"run {path.name}")
     print(f"dunia {engine.manifest.world_id} · natural · observe · sumber {origin_label(engine.manifest)}")
     _advance(path, engine, args.until)

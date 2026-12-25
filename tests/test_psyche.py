@@ -18,7 +18,7 @@ from first_commit.replay import replay
 from first_commit.runs import create_natural_run, open_store, reopen
 from first_commit.service import GatewayHost, RemoteAccess, close_log, open_log, serve
 from first_commit.settings import Settings
-from first_commit.worlds.natural_prompt import build_natural_messages
+from first_commit.worlds.natural_prompt import NATURAL_PROMPTS, build_natural_messages
 from first_commit.worlds.natural_types import ACTION_KINDS, NaturalConfig, NaturalObservation
 from helpers import FakeClock
 from natural_helpers import happened, housemates, make_natural, reply
@@ -281,8 +281,38 @@ def test_the_prompt_offers_facts_and_no_direction():
         assert word not in lowered, word
     assert set(json.loads(user)) == {
         "day", "you", "place", "carrying", "energy_left", "marks_from_others_or_you", "messages_from_others", "your_goals",
-        "your_notes", "what_happened_to_you", "your_plan", "why_now",
+        "your_notes", "what_happened_to_you", "your_plan", "why_now", "room_left",
     }
+    engine.close()
+
+
+def test_the_second_prompt_only_clarifies_plans_and_room():
+    engine = play(until=1)
+    observation = NaturalObservation.model_validate_json(
+        json.dumps(happened(engine, "observation_frozen", 1, "a01")[0])
+    )
+    engine.close()
+    (old_rules, old_data), (new_rules, new_data) = (
+        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS
+    )
+    changed = [new for old, new in zip(old_rules.splitlines(), new_rules.splitlines(), strict=True) if old != new]
+    assert [line.split(":")[0] for line in changed] == ["- take", "- set_plan"]
+    assert {**json.loads(old_data), "room_left": 2} == json.loads(new_data)
+    with pytest.raises(ValueError, match="alam-id-9"):
+        build_natural_messages(observation, version="alam-id-9")
+
+
+def test_a_run_keeps_the_prompt_it_started_with(live, server):
+    config = NaturalConfig(mode="live", days=2, energy_ae=50_000)
+    path, engine = create_natural_run(
+        live.runs, config, live.clock, None, live.access(), "lama", prompt_version="alam-id-1"
+    )
+    engine.run_until(1)
+    engine.close()
+    engine = reopen(path, live.clock, live.access())
+    engine.run_until()
+    assert {p["prompt_version"] for p in happened(engine, "decision_made")} == {"alam-id-1"}
+    assert len(server.posts) == 20 and not any("room_left" in body["messages"][-1]["content"] for _, body, _ in server.posts)
     engine.close()
 
 
