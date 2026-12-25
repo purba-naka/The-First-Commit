@@ -4,10 +4,15 @@ import json
 from typing import Any
 
 from ..rng import SplitMix64
-from .natural_types import ACTION_KINDS, CARRY_LIMIT, MAX_TEXT, OWN_TEXT, NaturalObservation
+from .natural_types import ACTION_KINDS, CARRY_LIMIT, NaturalObservation
 
-NATURAL_PROMPT = "alam-id-3"
-RULES_OF_PROMPT = {"alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2"}
+NATURAL_PROMPT = "alam-id-4"
+RULES_OF_PROMPT = {
+    "alam-id-1": "natural-1",
+    "alam-id-2": "natural-1",
+    "alam-id-3": "natural-2",
+    "alam-id-4": "natural-3",
+}
 NATURAL_PROMPTS = tuple(RULES_OF_PROMPT)
 NATURAL_MAX_OUTPUT = 700
 
@@ -29,11 +34,15 @@ Balas hanya dengan satu objek JSON berisi tiga kunci: "action", "goal_changes", 
 - memory_note: null, {{"op":"write","text":TEKS}}, {{"op":"correct","note_id":ID,"text":TEKS}}, atau {{"op":"retract","note_id":ID}}.
 - sources boleh ditambahkan pada tujuan atau catatan, berisi daftar ID yang pernah kamu lihat.
 - {limits}"""
-_ONE_LIMIT = f"TEKS paling banyak {MAX_TEXT} karakter."
-_TWO_LIMITS = (
-    f"TEKS pada say dan leave_mark paling banyak {MAX_TEXT} karakter. TEKS pada tujuan dan catatan paling banyak "
-    f"{OWN_TEXT['natural-2']} karakter."
-)
+_LIMITS = {
+    "natural-1": "TEKS paling banyak 160 karakter.",
+    "natural-2": (
+        "TEKS pada say dan leave_mark paling banyak 160 karakter. TEKS pada tujuan dan catatan paling banyak 320 karakter."
+    ),
+    "natural-3": (
+        "TEKS pada leave_mark paling banyak 160 karakter, pada say 240 karakter, pada tujuan dan catatan 320 karakter."
+    ),
+}
 
 _ACTIONS = {
     "observe": "observe: mengamati. Tidak mengubah apa pun.",
@@ -73,6 +82,7 @@ _FULL = {
     ),
 }
 _TEXTS = {"alam-id-1": _ACTIONS, "alam-id-2": _ACTIONS | _CLEARER, "alam-id-3": _ACTIONS | _CLEARER | _FULL}
+_TEXTS["alam-id-4"] = _TEXTS["alam-id-3"]
 
 
 def option_list(order: str, seed: int, obs: NaturalObservation) -> list[str]:
@@ -124,9 +134,8 @@ def build_natural_messages(
     if version not in NATURAL_PROMPTS:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs))
-    limits = _ONE_LIMIT if RULES_OF_PROMPT[version] == "natural-1" else _TWO_LIMITS
     return [
-        {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, limits=limits)},
+        {"role": "system", "content": _BASE.format(carry=CARRY_LIMIT, actions=actions, limits=_LIMITS[RULES_OF_PROMPT[version]])},
         {"role": "user", "content": json.dumps(_visible(obs, version), ensure_ascii=False, separators=(",", ":"))},
     ]
 

@@ -311,7 +311,7 @@ def test_the_third_prompt_only_adds_the_full_place_and_the_longer_limit():
     )
     engine.close()
     (old_rules, old_data), (new_rules, new_data) = (
-        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS[1:]
+        [m["content"] for m in build_natural_messages(observation, version=version)] for version in NATURAL_PROMPTS[1:3]
     )
     changed = [(old, new) for old, new in zip(old_rules.splitlines(), new_rules.splitlines(), strict=True) if old != new]
     assert [old.split(":")[0].split()[1] for old, _ in changed] == ["drop", "TEKS"]
@@ -346,10 +346,46 @@ def test_the_limit_of_own_words_belongs_to_the_rules_of_the_world(live, server, 
     store.close()
 
 
-def test_words_for_others_keep_the_short_limit():
-    for action in ({"kind": "leave_mark", "text": "x" * 161}, {"kind": "say", "target_id": "a02", "text": "x" * 161}):
-        with pytest.raises(DecisionRefused, match="string_too_long"):
-            parse_decision(json.dumps({**QUIET, "action": action}))
+@pytest.mark.parametrize(
+    ("rules", "mark", "said", "own"), [("natural-1", 160, 160, 160), ("natural-2", 160, 160, 320), ("natural-3", 160, 240, 320)]
+)
+def test_every_kind_of_words_has_its_own_limit(rules, mark, said, own):
+    def answer(extra):
+        return {
+            "leave_mark": {**QUIET, "action": {"kind": "leave_mark", "text": "x" * (mark + extra)}},
+            "say": {**QUIET, "action": {"kind": "say", "target_id": "a02", "text": "x" * (said + extra)}},
+            "goal": {**QUIET, "goal_changes": [create("x" * (own + extra))]},
+            "note": {**QUIET, "memory_note": long_note(own + extra)},
+        }
+
+    for body in answer(0).values():
+        assert parse_decision(json.dumps(body), rules)
+    for body in answer(1).values():
+        with pytest.raises(DecisionRefused, match="^string_too_long$"):
+            parse_decision(json.dumps(body), rules)
+
+
+def test_the_fourth_prompt_only_changes_the_limit_of_messages():
+    engine = play(until=1)
+    observation = NaturalObservation.model_validate_json(
+        json.dumps(happened(engine, "observation_frozen", 1, "a01")[0])
+    )
+    engine.close()
+    old, new = (build_natural_messages(observation, version=version) for version in NATURAL_PROMPTS[2:])
+    lines = [m[0]["content"].splitlines() for m in (old, new)]
+    changed = [pair for pair in zip(*lines, strict=True) if pair[0] != pair[1]]
+    assert len(changed) == 1 and "say 240" in changed[0][1] and old[1] == new[1]
+
+
+def test_a_long_reply_reaches_its_reader_whole(live, server):
+    words = "k" * 240
+    said = completion(content={**QUIET, "action": {"kind": "say", "target_id": "a05", "text": words}})
+    answering(server, {("a10", 1): said})
+    _, engine = live.start(days=2, seed=NEIGHBOURS)
+    engine.run_until()
+    assert shown_to(server, "a05", 2)[0]["messages_from_others"][0]["text"] == words
+    replay(engine.store)
+    engine.close()
 
 
 def listed(body):

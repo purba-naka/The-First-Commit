@@ -4,11 +4,11 @@ import json
 from typing import Any
 
 from ..models import RULES_VERSION, Observation, RunManifest, Strict, WorldState
-from .natural_types import OWN_TEXT, NaturalManifest, NaturalObservation, NaturalState
+from .natural_types import TEXT_LIMITS, NaturalManifest, NaturalObservation, NaturalState
 
 LABORATORY = "laboratory"
 NATURAL = "natural"
-SUPPORTED = {LABORATORY: frozenset({RULES_VERSION}), NATURAL: frozenset(OWN_TEXT)}
+SUPPORTED = {LABORATORY: frozenset({RULES_VERSION}), NATURAL: frozenset(TEXT_LIMITS)}
 _TYPES: dict[str, tuple[type[Strict], type[Strict], type[Strict]]] = {
     LABORATORY: (RunManifest, WorldState, Observation),
     NATURAL: (NaturalManifest, NaturalState, NaturalObservation),

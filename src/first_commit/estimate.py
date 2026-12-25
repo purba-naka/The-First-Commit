@@ -14,7 +14,7 @@ from .worlds.natural_types import (
     CARRY_LIMIT,
     MAX_TEXT,
     NATURAL_RULES,
-    OWN_TEXT,
+    TEXT_LIMITS,
     Fact,
     Goal,
     GoalVersion,
@@ -31,7 +31,8 @@ WIDEST = "\U0001f30a"
 
 
 def fullest_observation() -> NaturalObservation:
-    text, own, decision = WIDEST * MAX_TEXT, WIDEST * OWN_TEXT[NATURAL_RULES], "a10-d9999"
+    text, decision, limits = WIDEST * MAX_TEXT, "a10-d9999", TEXT_LIMITS[NATURAL_RULES]
+    own, said = WIDEST * limits["own"], WIDEST * limits["say"]
     goal = GoalVersion(revision=999, text=own, status="active", day=9999, origin_decision_id=decision)
     note = NoteVersion(revision=999, text=own, day=9999, origin_decision_id=decision)
     step = {"kind": "move", "direction": -1, "steps": 1}
@@ -47,7 +48,7 @@ def fullest_observation() -> NaturalObservation:
         present=[Seen(id=name, resting=False) for name in BEINGS[:-1]],
         marks=[Mark(mark_id=f"tanda-a10-d{i:04d}", author="a10", place_id="l4", day=9999, text=text) for i in range(SHOWN["marks"])],
         messages=[
-            Message(message_id=f"pesan-a10-d{i:04d}", sender="a10", recipient="a10", day=9999, text=text)
+            Message(message_id=f"pesan-a10-d{i:04d}", sender="a10", recipient="a10", day=9999, text=said)
             for i in range(SHOWN["messages"])
         ],
         carrying={"water": CARRY_LIMIT, "fiber": CARRY_LIMIT},

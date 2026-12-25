@@ -121,7 +121,7 @@ def build_natural_manifest(
     if (config.mode == "fixture") != (fixture is not None):
         raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
     rules = RULES_OF_PROMPT[provider["prompt_version"]]
-    order = config.option_order or ("undi" if rules == "natural-2" else "baku")
+    order = config.option_order or ("baku" if rules == "natural-1" else "undi")
     config = config.model_copy(update={"option_order": order})
     content = {
         "world_kind": "natural",

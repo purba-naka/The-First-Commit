@@ -1,6 +1,6 @@
 # 14 · NATURAL · Individu tanpa misi
 
-**The First Commit · Natural Universe, aturan `natural-2`**  
+**The First Commit · Natural Universe, aturan `natural-3`**  
 [Master plan](../MASTER_PLAN.md) · [Safeguard](../SAFEGUARDS.md) · [Panduan operasi](../OPERATIONS.md) · [← Fase 13](13-god-mode.md)
 
 ## Pertanyaan
@@ -39,8 +39,8 @@ Pasar Fajar tetap ada sebagai dunia `laboratory`. Dunia `natural` berbagi mesin 
 | Tagihan terlambat | Selisihnya masuk ke sisa energi tepat sebelum pengamatan berikutnya, sebagai event `energy_corrected` | Prompt dan ledger harus menunjukkan angka yang sama. Replay membaca rekaman, bukan ledger |
 | Pesan dianggap terbaca | Hanya setelah ada jawaban, sah atau tidak | Permintaan yang ditolak batas laju, gangguan atau jatah tidak membuat isinya diketahui |
 | Teks baru dalam permintaan yang diblokir | Pesan, tanda, tujuan atau catatan yang pertama kali muncul di sana tidak dikirim lagi, dan tercatat di `left_out`. Tujuan dan catatan tetap tersimpan milik individu | Konten yang diblokir tidak boleh diteruskan ke permintaan lain |
-| Versi prompt | `alam-id-3` bawaan. Versi 1 dan 2 tetap tersedia lewat `--prompt`, dan run yang dilanjutkan memakai versi asalnya | Versi 1 tidak menjelaskan bentuk langkah rencana. Versi 2 tidak menyebut bahwa `drop` gagal bila lokasi penuh |
-| Batas teks | Pesan dan tanda 160 karakter. Tujuan dan catatan 320 di `natural-2`, 160 di `natural-1` | Batas pendek membuang keputusan yang isinya sah |
+| Versi prompt | `alam-id-4` bawaan. Versi 1 sampai 3 tetap tersedia lewat `--prompt`, dan run yang dilanjutkan memakai versi asalnya | Versi 1 tidak menjelaskan bentuk langkah rencana. Versi 2 tidak menyebut bahwa `drop` gagal bila lokasi penuh |
+| Batas teks | Tanda 160 karakter, pesan 240, tujuan dan catatan 320. `natural-2` memakai 160 untuk pesan, `natural-1` memakai 160 untuk semuanya | Batas pendek membuang keputusan yang isinya sah |
 | Urutan daftar tindakan | Diundi per individu per hari dari seed dan dicatat di setiap keputusan. Versi lama memakai urutan tetap | Posisi di daftar tidak boleh terus menguntungkan tindakan yang sama |
 | Pengamat | Membaca database baca-saja setelah hari di-commit | Kegagalannya tidak bisa menyentuh dunia |
 | Versi model berubah di tengah run | Jawaban dibuang dan pengiriman berhenti | Satu model tetap untuk seluruh populasi |

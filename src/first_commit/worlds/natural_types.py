@@ -7,7 +7,7 @@ from pydantic_core import PydanticCustomError
 
 from ..models import Outcome, QueueItem, Strict, Usage
 
-NATURAL_RULES = "natural-2"
+NATURAL_RULES = "natural-3"
 NATURAL_SCHEMA = 1
 NATURAL_PHASES = ("open", "observe", "turns", "decide", "act", "close")
 THINGS = ("water", "fiber")
@@ -17,7 +17,11 @@ BEINGS = tuple(f"a{i:02d}" for i in range(1, 11))
 CARRY_LIMIT = 4
 MARK_DAYS = 7
 MAX_TEXT = 160
-OWN_TEXT = {"natural-1": 160, "natural-2": 320}
+TEXT_LIMITS = {
+    "natural-1": {"say": MAX_TEXT, "own": MAX_TEXT},
+    "natural-2": {"say": MAX_TEXT, "own": 320},
+    "natural-3": {"say": 240, "own": 320},
+}
 
 Thing = Literal["water", "fiber"]
 ReviewEvent = Literal["message_received", "local_change"]
@@ -25,14 +29,18 @@ GoalStatus = Literal["active", "paused", "completed", "abandoned"]
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
 
 
-def _own_limit(value: str, info: ValidationInfo) -> str:
-    limit = (info.context or {}).get("own_text", OWN_TEXT[NATURAL_RULES])
-    if len(value) > limit:
-        raise PydanticCustomError("string_too_long", "paling banyak {limit} karakter", {"limit": limit})
-    return value
+def _within(kind: str) -> AfterValidator:
+    def check(value: str, info: ValidationInfo) -> str:
+        limit = (info.context or TEXT_LIMITS[NATURAL_RULES])[kind]
+        if len(value) > limit:
+            raise PydanticCustomError("string_too_long", "paling banyak {limit} karakter", {"limit": limit})
+        return value
+
+    return AfterValidator(check)
 
 
-OwnText = Annotated[str, Field(min_length=1), AfterValidator(_own_limit)]
+OwnText = Annotated[str, Field(min_length=1), _within("own")]
+SayText = Annotated[str, Field(min_length=1), _within("say")]
 Sources = Annotated[list[str], Field(max_length=5)]
 
 
@@ -75,7 +83,7 @@ class LeaveMark(Strict):
 class Say(Strict):
     kind: Literal["say"]
     target_id: str = Field(max_length=10)
-    text: ShortText
+    text: SayText
 
 
 class Rest(Strict):

@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from .sanitize import SECRET
 from .worlds.natural_types import (
     NATURAL_RULES,
-    OWN_TEXT,
+    TEXT_LIMITS,
     Being,
     CorrectNote,
     CreateGoal,
@@ -37,7 +37,7 @@ class DecisionRefused(ValueError):
 def parse_decision(body: Any, rules_version: str = NATURAL_RULES) -> Decision:
     read = Decision.model_validate_json if isinstance(body, str) else Decision.model_validate
     try:
-        decision = read(body, context={"own_text": OWN_TEXT[rules_version]})
+        decision = read(body, context=TEXT_LIMITS[rules_version])
     except ValidationError as error:
         raise DecisionRefused(",".join(sorted({e["type"] for e in error.errors()}))) from None
     for text in _texts(decision):
