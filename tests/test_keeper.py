@@ -8,7 +8,7 @@ from pydantic import SecretStr
 from fake_cosmosin import KEY, MODEL, FakeCosmosin, completion
 from first_commit.aether import Ledger
 from first_commit.cli import main
-from first_commit.keeper import STATUS, AlreadyKept, Keeper, only_keeper, read_status
+from first_commit.keeper import STATUS, AlreadyKept, Keeper, keep_profile, only_keeper, read_status
 from first_commit.live import LiveAccess
 from first_commit.observer import natural_report, render_day
 from first_commit.providers.cosmosin import request_key
@@ -252,13 +252,60 @@ def test_a_late_bill_is_settled_by_itself_before_the_next_day(server):
         ({"live": False}, "FIRST_COMMIT_LIVE=on"),
         ({"api_key": None}, "API_KEY"),
         ({"run_cap_usd": Decimal(4)}, "melebihi sisa induk"),
-        ({"run_cap_usd": Decimal(9)}, "pengaturan tidak sah: energy_ae"),
+        ({"run_cap_usd": Decimal(9)}, "batas satu dunia"),
+        ({"run_cap_calls": 9}, "kurang dari 10"),
     ],
 )
 def test_an_unready_server_waits_and_creates_no_request(server, changes, words):
     server.keeper(**changes).run(turns=2)
     assert server.fake.posts == [] and words in server.said[-1]
     assert not (server.runs / "dunia" / "world.sqlite").exists()
+
+
+def test_a_spent_call_quota_holds_the_world_instead_of_deferring_everyone(server):
+    keeper = server.keeper(minutes=1, run_cap_calls=15)
+    keeper.run(turns=1)
+    for _ in range(3):
+        server.clock.elapsed += 61
+        keeper.run(turns=1)
+    assert server.days() == 1 and len(server.fake.posts) == 10
+    assert "kuota panggilan" in server.said[-1] and "tersisa 5" in server.said[-1]
+    server.clock.elapsed += 30 * DAY
+    keeper.run(turns=1)
+    assert server.days() == 2 and len(server.fake.posts) == 20
+    store = server.store()
+    made = [e.payload for e in store.events() if e.kind == "decision_made"]
+    replay(store)
+    store.close()
+    assert {p["outcome"] for p in made} == {"ok"}
+
+
+def test_the_log_counts_requests_sent_and_tells_personal_from_system_holds(server):
+    keeper = server.keeper(minutes=1, run_cap_usd=Decimal("0.004"))
+    keeper.run(turns=1)
+    assert server.fake.posts == []
+    assert "hari 1 · kesempatan 10 · permintaan 0 · sah 0 · tertunda energi 10 · biaya 0" in server.said[-1]
+    assert "sistem" not in server.said[-1]
+
+
+@pytest.mark.parametrize(
+    ("minutes", "cycle", "world", "calls", "errors", "warnings"),
+    [
+        (60, 4, 2, 7_200, [], []),
+        (30, 8, 4, 14_400, [], []),
+        (30, 8, 4, 10_000, [], ["hari simulasi 1000"]),
+        (10, 24, 12, 43_200, ["batas satu dunia"], []),
+        (60, 4, 3, 7_200, [], ["60%"]),
+        (60, 4, 2, 9, ["kurang dari 10"], []),
+    ],
+)
+def test_a_keep_profile_is_checked_before_any_world_exists(minutes, cycle, world, calls, errors, warnings):
+    found = keep_profile(
+        Settings(cycle_cap_usd=Decimal(cycle), run_cap_usd=Decimal(world), run_cap_calls=calls, minutes_per_day=minutes)
+    )
+    assert found.days_per_cycle == 30 * 24 * 60 // minutes
+    for wanted, got in ((errors, found.errors), (warnings, found.warnings)):
+        assert len(got) == len(wanted) and all(w in g for w, g in zip(wanted, got))
 
 
 def test_the_kill_switch_a_pause_and_a_thin_day_hold_the_world(server):
@@ -387,7 +434,7 @@ def test_cli_keeps_shows_and_guards_a_world(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(Keeper, "run", lambda self, turns=None: original(self, 1))
     assert main(["keep", "--minutes-per-day", "1"]) == 0
-    assert "hari 1 · permintaan 10 · sah 10" in capsys.readouterr().out
+    assert "hari 1 · kesempatan 10 · permintaan 10 · sah 10" in capsys.readouterr().out
     assert main(["keep", "--status"]) == 0
     assert "dunia · hari 1" in capsys.readouterr().out
     assert main(["step-day", "--run", "dunia"]) == 1

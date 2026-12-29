@@ -24,15 +24,20 @@ sudo tfc report --run latihan
 2. Isi pengaturan dengan `sudo nano /etc/first-commit/env`. Berkas ini hanya bisa dibaca root dan layanan.
 3. Periksa. Perintah ini gratis: `sudo tfc preflight`.
 
-Biaya satu hari simulasi pada gladi resik sekitar 1.700 Æ ($0,0017) dan bisa naik seiring panjangnya catatan.
+Pada observasi 30 hari, satu permintaan rata-rata berbiaya 199 Æ setelah catatan individu terkumpul (hari 21–30). Satu hari simulasi memakai paling banyak 10 permintaan, jadi batas atasnya sekitar 2.000 Æ ($0,002) per hari simulasi. Perkiraan di bawah ini memakai batas atas itu. Biaya sebenarnya bisa lebih rendah bila individu tidur atau menjalankan rencana, dan bisa berbeda pada dunia yang lebih panjang.
 
-| Menit per hari simulasi | Hari simulasi per bulan | Perkiraan biaya per bulan | Batas siklus yang disarankan |
-|---:|---:|---:|---:|
-| 60 | 720 | $1,2 | $4 |
-| 30 | 1.440 | $2,5 | $8 |
-| 10 | 4.320 | $7,3 | $24 |
+| Menit per hari simulasi | Hari simulasi per siklus | Perkiraan biaya per siklus | `CYCLE_CAP_USD` | `RUN_CAP_USD` | `RUN_CAP_CALLS` |
+|---:|---:|---:|---:|---:|---:|
+| 60 | 720 | $1,43 | 4 | 2 | 7200 |
+| 30 | 1.440 | $2,87 | 8 | 4 | 14400 |
+| 10 | 4.320 | $8,60 | tidak didukung | | |
 
-Batas siklus dibuat longgar karena dunia hanya boleh memakai 60%, dan setiap permintaan menahan dana lebih besar daripada biaya akhirnya. `FIRST_COMMIT_RUN_CAP_USD` diisi setengah dari batas siklus. Yang benar-benar ditagih tetap biaya sebenarnya.
+Profil 10 menit tidak didukung. Batas satu dunia maksimal $6 (6.000.000 Æ), sedangkan biaya satu siklus bisa mencapai $8,60. Batas ini tidak dinaikkan otomatis.
+
+- `RUN_CAP_USD` adalah batas dunia per siklus. Isi setengah dari batas siklus, karena dunia hanya boleh memakai pool life, yaitu 60% batas siklus. Setiap permintaan menahan dana untuk biaya terburuk, kira-kira empat kali biaya akhirnya. Yang benar-benar ditagih tetap biaya sebenarnya.
+- `RUN_CAP_CALLS` adalah jumlah permintaan per siklus. Isi minimal `10 × hari simulasi per siklus`. Bila kuota habis sebelum siklus berakhir, penjaga menunggu sampai siklus berikutnya. Waktu dunia tidak berjalan, dan individu tidak dihitung tertunda.
+
+`sudo tfc preflight` menghitung profil ini dari pengaturanmu. Profil yang tidak mungkin berjalan ditolak sebelum dunia dibuat. Profil yang kuotanya akan habis di tengah siklus diberi peringatan.
 
 ## Mulai
 
@@ -66,7 +71,8 @@ Layanan boleh dimatikan kapan saja. Hari yang terpotong dilanjutkan, tanpa permi
 
 ## Yang dilakukan penjaga sendiri
 
-- Menunggu bila dana harian bersama kurang, provider tidak bisa dihubungi saat pemeriksaan, harga berubah, atau ada anomali biaya. Bila saldo satu individu tidak cukup untuk reservasi, hanya keputusannya yang tertunda.
+- Menunggu bila dana harian bersama kurang, kuota panggilan tidak cukup untuk 10 permintaan, provider tidak bisa dihubungi saat pemeriksaan, harga berubah, atau ada anomali biaya. Selama menunggu, waktu dunia tidak berjalan. Bila saldo satu individu tidak cukup untuk reservasi, hanya keputusannya yang tertunda.
+- Mencatat setiap hari dalam satu baris, misalnya `hari 12 · kesempatan 10 · permintaan 9 · sah 8 · tertunda energi 1 · biaya 1791 Æ`. `kesempatan` adalah giliran yang dibuka, `permintaan` adalah yang benar-benar dikirim, dan `tertunda energi` adalah individu yang saldonya kurang. Bila ada penolakan dari batas sistem, misalnya kuota habis di tengah hari, baris itu memuat `tertunda sistem`.
 - Mencari status biaya yang tertahan sebelum setiap hari baru. Pencarian ini gratis.
 - Membuka siklus biaya setiap 30 hari nyata. Penjaga menunggu kepastian tagihan siklus lama sebelum menetapkan tabungan.
 - Menyimpan backup setiap malam di `/var/backups/first-commit`, tujuh yang terbaru.

@@ -26,7 +26,7 @@ from .estimate import estimate_natural, render_estimate
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
-from .keeper import AlreadyKept, Keeper, read_status
+from .keeper import AlreadyKept, Keeper, keep_profile, read_status
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .load import load_test
@@ -792,7 +792,14 @@ def _preflight() -> None:
         print(f"spend limit ${limit['amount']} per {limit['period']}, sisa ${limit['remaining']}")
     else:
         print("PERINGATAN: key ini belum punya spend limit")
-    missing = access.settings.missing_for_live()
+    profile = keep_profile(access.settings)
+    print(
+        f"profil keep: {profile.minutes} menit per hari simulasi, {profile.days_per_cycle} hari simulasi per siklus, "
+        f"paling banyak {profile.days_per_cycle * 10} panggilan"
+    )
+    for warning in profile.warnings:
+        print(f"PERINGATAN: {warning}")
+    missing = access.settings.missing_for_live() + profile.errors
     print(f"belum siap live: {', '.join(missing)}" if missing else "siap live")
 
 

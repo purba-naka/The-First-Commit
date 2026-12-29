@@ -319,6 +319,7 @@ def test_cli_preflight_run_and_reconcile(live, server, monkeypatch, tmp_path, ca
     assert cli_module.main(["preflight"]) == 0
     text = capsys.readouterr().out
     assert "cocok dengan katalog" in text and "saldo $0.06" in text and "belum punya spend limit" in text
+    assert "profil keep" in text and "hari simulasi per siklus" in text
     assert server.posts == []
 
     assert cli_module.main(["run", "--mode", "live", "--api-agents", "nova", "--until", "3"]) == 0
