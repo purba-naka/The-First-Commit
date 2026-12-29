@@ -22,22 +22,39 @@ sudo tfc report --run latihan
 
 1. Buat kunci API baru khusus VPS di CosmosIn, dan pasang spend limit di sana. Catatan biaya di VPS dan di komputer lain tidak saling tahu.
 2. Isi pengaturan dengan `sudo nano /etc/first-commit/env`. Berkas ini hanya bisa dibaca root dan layanan.
-3. Periksa. Perintah ini gratis: `sudo tfc preflight`.
+3. Periksa. Perintah ini gratis: `sudo tfc preflight --keep`.
 
-Pada observasi 30 hari, satu permintaan rata-rata berbiaya 199 Æ setelah catatan individu terkumpul (hari 21–30). Satu hari simulasi memakai paling banyak 10 permintaan, jadi batas atasnya sekitar 2.000 Æ ($0,002) per hari simulasi. Perkiraan di bawah ini memakai batas atas itu. Biaya sebenarnya bisa lebih rendah bila individu tidur atau menjalankan rencana, dan bisa berbeda pada dunia yang lebih panjang.
+Pada observasi 30 hari, satu permintaan rata-rata berbiaya 199 Æ setelah catatan individu terkumpul (hari 21–30). Satu hari simulasi memakai paling banyak 10 permintaan, jadi perkiraannya sekitar 2.000 Æ ($0,002) per hari simulasi. Ini perkiraan, bukan batas: hari 21 pada observasi itu memakai 2.020 Æ. Batas yang benar-benar diberlakukan hanya `RUN_CAP_USD`, `CYCLE_CAP_USD` dan `RUN_CAP_CALLS`. Biaya juga bisa lebih rendah bila individu tidur atau menjalankan rencana, dan berbeda pada dunia yang lebih panjang atau varian prompt lain.
 
 | Menit per hari simulasi | Hari simulasi per siklus | Perkiraan biaya per siklus | `CYCLE_CAP_USD` | `RUN_CAP_USD` | `RUN_CAP_CALLS` |
 |---:|---:|---:|---:|---:|---:|
-| 60 | 720 | $1,43 | 4 | 2 | 7200 |
+| 60 (disarankan) | 720 | $1,43 | 4 | 2 | 7200 |
 | 30 | 1.440 | $2,87 | 8 | 4 | 14400 |
-| 10 | 4.320 | $8,60 | tidak didukung | | |
+| 10 | 4.320 | $8,60 | tidak disarankan | | |
 
-Profil 10 menit tidak didukung. Batas satu dunia maksimal $6 (6.000.000 Æ), sedangkan biaya satu siklus bisa mencapai $8,60. Batas ini tidak dinaikkan otomatis.
+Profil 10 menit tidak disarankan. Batas satu dunia maksimal $6 (6.000.000 Æ), sedangkan biaya satu siklus bisa mencapai $8,60, sehingga energi individu bisa habis sebelum siklus berakhir. `preflight --keep` memperingatkan hal ini. Batas dunia tidak dinaikkan otomatis.
 
 - `RUN_CAP_USD` adalah batas dunia per siklus. Isi setengah dari batas siklus, karena dunia hanya boleh memakai pool life, yaitu 60% batas siklus. Setiap permintaan menahan dana untuk biaya terburuk, kira-kira empat kali biaya akhirnya. Yang benar-benar ditagih tetap biaya sebenarnya.
 - `RUN_CAP_CALLS` adalah jumlah permintaan per siklus. Isi minimal `10 × hari simulasi per siklus`. Bila kuota habis sebelum siklus berakhir, penjaga menunggu sampai siklus berikutnya. Waktu dunia tidak berjalan, dan individu tidak dihitung tertunda.
 
-`sudo tfc preflight` menghitung profil ini dari pengaturanmu. Profil yang tidak mungkin berjalan ditolak sebelum dunia dibuat. Profil yang kuotanya akan habis di tengah siklus diberi peringatan.
+`sudo tfc preflight --keep` menghitung profil ini dari pengaturanmu. Profil yang tidak mungkin berjalan membuat perintah itu gagal (kode keluar 1) dan ditolak penjaga sebelum dunia dibuat. Profil yang kuotanya akan habis di tengah siklus diberi peringatan.
+
+## Varian dunia
+
+`FIRST_COMMIT_VARIANT` menentukan aturan dan prompt dunia **baru**. Dunia yang sudah ada tetap memakai yang tercatat di dalamnya.
+
+| Varian | Aturan, prompt | Isinya |
+|---|---|---|
+| `kontrol` | `natural-4`, `alam-id-5` | Pembanding |
+| `pelapukan` | `natural-5`, `alam-id-6` | Setiap pagi, setelah pemulihan, satu pasangan lokasi dan jenis barang diundi. Satu unit barang lama di sana hilang |
+| `panduan` | `natural-4`, `alam-id-7` | Panjang teks yang disarankan ditulis di samping catatan dan pesan. Batas penolakan tidak berubah |
+| `gabungan` (bawaan) | `natural-5`, `alam-id-8` | Pelapukan dan panduan panjang |
+
+Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pelapukan` dan `panduan` sebagai dunia yang berbeda.
+
+## Berhenti terjadwal
+
+Siklus biaya baru terbuka otomatis selama layanan hidup. Bila anggaranmu hanya untuk satu siklus, isi `FIRST_COMMIT_STOP_AT` dengan waktu berzona, misalnya `2027-01-31T00:00:00+00:00`. Sesudahnya penjaga tidak membuka hari baru. Tetap pasang spend limit di provider.
 
 ## Mulai
 
@@ -83,7 +100,7 @@ Backup tidak dienkripsi dan masih berada di VPS yang sama. Salin sesekali ke tem
 
 ## Tabungan energi
 
-Dunia baru yang dibuat dengan `keep` memakai `natural-4`, `alam-id-5` dan `refill=tabungan`. Dunia lama dengan `refill=siklus` tetap menerima jatah penuh di awal siklus tanpa membawa sisa.
+Dunia baru yang dibuat dengan `keep` memakai `refill=tabungan`, apa pun variannya. Dunia lama dengan `refill=siklus` tetap menerima jatah penuh di awal siklus tanpa membawa sisa.
 
 1. Saat berganti siklus, tiap individu membawa saldo sendiri, paling banyak sepersepuluh batas dunia. Kelebihan di atas batas tabungan tidak dibawa.
 2. Penjaga mengurangi batas dunia dengan total tabungan, lalu membagi sisanya rata ke sepuluh individu. Sisa pembagian di bawah 10 Æ tidak dialokasikan. Jika semua tabungan penuh, tidak ada jatah baru.

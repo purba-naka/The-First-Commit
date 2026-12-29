@@ -14,7 +14,7 @@ from .scenario import build_manifest
 from .store import RunStore
 from .worlds import NATURAL, require_laboratory
 from .worlds.natural import build_natural_manifest
-from .worlds.natural_prompt import NATURAL_PROMPT, SAVINGS_PROMPT
+from .worlds.natural_prompt import NATURAL_PROMPT, SAVINGS_PROMPT, SAVINGS_PROMPTS
 from .worlds.natural_types import NaturalConfig, NaturalFixture
 
 DB_NAME = "world.sqlite"
@@ -65,7 +65,7 @@ def create_natural_run(
     path = runs_dir / run_id
     if (path / DB_NAME).exists():
         raise FileExistsError(f"run {run_id} sudah ada")
-    if config.refill == "tabungan":
+    if config.refill == "tabungan" and prompt_version not in SAVINGS_PROMPTS:
         prompt_version = SAVINGS_PROMPT
     provider = describe_provider(model_id, prompt_version)
     manifest = build_natural_manifest(config, now.isoformat(), run_id, fixture, provider)

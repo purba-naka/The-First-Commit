@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
@@ -23,8 +25,17 @@ class Settings(BaseModel):
     run_cap_usd: Decimal = Field(default=Decimal("0.05"), gt=0)
     run_cap_calls: int = Field(default=5, ge=1)
     seed: int = 42
-    minutes_per_day: Decimal = Field(default=Decimal(60), gt=0)
+    minutes_per_day: Decimal = Field(default=Decimal(60), gt=0, allow_inf_nan=False)
+    variant: Literal["kontrol", "pelapukan", "panduan", "gabungan"] = "gabungan"
+    stop_at: datetime | None = None
     api_key: SecretStr | None = None
+
+    @field_validator("stop_at")
+    @classmethod
+    def _aware(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("tulis zona waktu, misalnya 2027-01-31T00:00:00+00:00")
+        return value
 
     @field_validator("model")
     @classmethod

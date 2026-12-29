@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from pydantic import ValidationError
 
 from .sanitize import SECRET
 from .worlds.natural_types import (
+    MAX_TEXT,
     NATURAL_RULES,
     TEXT_LIMITS,
     Being,
@@ -44,6 +46,37 @@ def parse_decision(body: Any, rules_version: str = NATURAL_RULES) -> Decision:
         if not text.strip() or not text.isprintable() or SECRET.search(text):
             raise DecisionRefused("teks_tidak_sah")
     return decision
+
+
+def text_violations(body: Any, rules_version: str) -> list[dict[str, Any]]:
+    limits, found = TEXT_LIMITS[rules_version], []
+    try:
+        data = json.loads(body) if isinstance(body, str) else body
+    except ValueError:
+        return found
+    if not isinstance(data, dict):
+        return found
+
+    def check(path: str, part: Any, limit: int) -> None:
+        text = part.get("text") if isinstance(part, dict) else None
+        if isinstance(text, str) and len(text) > limit:
+            found.append({"field": path, "length": len(text), "limit": limit})
+
+    action = data.get("action")
+    if isinstance(action, dict):
+        if action.get("kind") == "say":
+            check("action.text", action, limits["say"])
+        elif action.get("kind") == "leave_mark":
+            check("action.text", action, MAX_TEXT)
+        elif action.get("kind") == "set_plan" and isinstance(action.get("steps"), list):
+            for index, step in enumerate(action["steps"]):
+                if isinstance(step, dict) and step.get("kind") == "leave_mark":
+                    check(f"action.steps[{index}].text", step, MAX_TEXT)
+    if isinstance(data.get("goal_changes"), list):
+        for index, change in enumerate(data["goal_changes"]):
+            check(f"goal_changes[{index}].text", change, limits["own"])
+    check("memory_note.text", data.get("memory_note"), limits["own"])
+    return found
 
 
 def _texts(decision: Decision) -> list[str]:

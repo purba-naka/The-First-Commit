@@ -26,7 +26,7 @@ from .estimate import estimate_natural, render_estimate
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
-from .keeper import AlreadyKept, Keeper, keep_profile, read_status
+from .keeper import AlreadyKept, Keeper, keep_profile, read_status, valid_minutes
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .load import load_test
@@ -76,7 +76,7 @@ from .trials import (
     save_state,
 )
 from .worlds import LABORATORY, NATURAL, SUPPORTED, UnsupportedWorld
-from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS
+from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, VARIANTS
 from .worlds.natural_types import NaturalConfig
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
@@ -174,7 +174,8 @@ def build_parser() -> argparse.ArgumentParser:
     allow = commands.add_parser("allow-paid", help="buka kembali pengiriman berbayar")
     allow.add_argument("--note", help="catatan pemeriksaan untuk menutup semua anomali yang terbuka")
     commands.add_parser("models", help="daftar model, tarif dan status pengaturan .env")
-    commands.add_parser("preflight", help="cek key, saldo dan harga CosmosIn tanpa biaya")
+    preflight = commands.add_parser("preflight", help="cek key, saldo dan harga CosmosIn tanpa biaya")
+    preflight.add_argument("--keep", action="store_true", help="periksa juga profil dunia untuk keep, gagal bila mustahil")
     settle = commands.add_parser("reconcile", help="cocokkan biaya nyata yang masih tertahan")
     settle.add_argument("--decision", help="id keputusan, bila request id diisi manual")
     settle.add_argument("--not-billed", metavar="BUKTI", help="lepas dana tertahan karena provider tidak menagihnya")
@@ -270,7 +271,9 @@ def build_parser() -> argparse.ArgumentParser:
     keep.add_argument("--name", default="dunia")
     keep.add_argument("--mode", choices=["fixture", "live"], default="fixture")
     keep.add_argument("--seed", type=int, help="hanya dipakai saat dunia dibuat, bawaan dari pengaturan")
-    keep.add_argument("--minutes-per-day", type=float, help="menit nyata per hari simulasi, bawaan dari pengaturan")
+    keep.add_argument(
+        "--minutes-per-day", type=_positive_minutes, help="menit nyata per hari simulasi, bawaan dari pengaturan"
+    )
     keep.add_argument("--status", action="store_true", help="tampilkan keadaan terakhir lalu selesai")
     commands.add_parser("check", help="periksa ledger dan biaya tertahan sebelum mode live")
     commands.add_parser("gateway", help="jalankan proses terpisah yang memegang key dan ledger")
@@ -596,6 +599,12 @@ def _restore_backup(args: argparse.Namespace) -> None:
         print("mode live ditutup sampai ledger dicocokkan dengan provider, lihat first-commit check")
 
 
+def _positive_minutes(text: str) -> float:
+    if valid_minutes(text) is None:
+        raise argparse.ArgumentTypeError(f"harus angka lebih dari 0, bukan {text}")
+    return float(text)
+
+
 def _keep(args: argparse.Namespace) -> None:
     if args.status:
         found = read_status(args.runs_dir / args.name)
@@ -614,6 +623,7 @@ def _keep(args: argparse.Namespace) -> None:
         live_access if live else None,
         None if live else load_natural_fixture("natural_observe_demo"),
         log=lambda line: print(line, flush=True),
+        prompt_version=VARIANTS[settings.variant],
     )
     for name in ("SIGTERM", "SIGINT"):
         signal.signal(getattr(signal, name), keeper.stop)
@@ -778,7 +788,7 @@ def _models() -> None:
     print(f"belum siap live: {', '.join(missing)}" if missing else "pengaturan live lengkap")
 
 
-def _preflight() -> None:
+def _preflight(keep: bool) -> None:
     access = live_access()
     price = access.settings.price
     if price is None or access.settings.api_key is None:
@@ -792,15 +802,24 @@ def _preflight() -> None:
         print(f"spend limit ${limit['amount']} per {limit['period']}, sisa ${limit['remaining']}")
     else:
         print("PERINGATAN: key ini belum punya spend limit")
-    profile = keep_profile(access.settings)
-    print(
-        f"profil keep: {profile.minutes} menit per hari simulasi, {profile.days_per_cycle} hari simulasi per siklus, "
-        f"paling banyak {profile.days_per_cycle * 10} panggilan"
-    )
-    for warning in profile.warnings:
-        print(f"PERINGATAN: {warning}")
-    missing = access.settings.missing_for_live() + profile.errors
+    errors = []
+    if keep:
+        profile = keep_profile(access.settings)
+        errors, stop = profile.errors, access.settings.stop_at
+        print(
+            f"profil keep: {profile.minutes} menit per hari simulasi, {profile.days_per_cycle} hari simulasi per siklus, "
+            f"paling banyak {profile.days_per_cycle * 10} panggilan"
+        )
+        print(
+            f"varian dunia baru: {access.settings.variant} ({VARIANTS[access.settings.variant]}) · "
+            f"berhenti terjadwal: {f'{stop:%Y-%m-%d %H:%M} UTC' if stop else 'tidak ada'}"
+        )
+        for warning in profile.warnings:
+            print(f"PERINGATAN: {warning}")
+    missing = access.settings.missing_for_live() + errors
     print(f"belum siap live: {', '.join(missing)}" if missing else "siap live")
+    if errors:
+        raise ValueError(f"profil keep tidak sah: {'; '.join(errors)}")
 
 
 def _reconcile(args: argparse.Namespace) -> None:
@@ -1020,7 +1039,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "trial":
             _trial(args)
         elif args.command == "preflight":
-            _preflight()
+            _preflight(args.keep)
         elif args.command == "reconcile":
             _reconcile(args)
         elif args.command == "billing":

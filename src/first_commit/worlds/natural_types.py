@@ -22,6 +22,7 @@ TEXT_LIMITS = {
     "natural-2": {"say": MAX_TEXT, "own": 320},
     "natural-3": {"say": 240, "own": 320},
     "natural-4": {"say": 240, "own": 320},
+    "natural-5": {"say": 240, "own": 320},
 }
 
 Thing = Literal["water", "fiber"]
@@ -338,6 +339,7 @@ class Flow(Strict):
     start: int
     regrown: int = 0
     used: int = 0
+    decayed: int | None = None
 
 
 class NaturalState(Strict):

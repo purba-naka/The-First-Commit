@@ -119,8 +119,9 @@ def test_new_world_releases_only_on_real_days_and_replays_without_ledger(server)
     assert [s["energy_left"] for s in shown(server)] == [1666, 1565, 3333 - 202, 49_697 + 303 // 30]
     system = server.fake.posts[0][1]["messages"][0]["content"]
     assert all(word in system for word in ("24 jam", "30 hari", "tidur", "otomatis", "tabungan"))
+    assert all(word in system for word in ("barang dari kemarin", "120 karakter", "160 karakter"))
     store = server.store()
-    assert store.manifest().prompt_version == "alam-id-5"
+    assert (store.manifest().prompt_version, store.manifest().rules_version) == ("alam-id-8", "natural-5")
     releases = [e.payload for e in store.events() if e.kind == "energy_released"]
     assert [p["period"] for p in releases] == [1, 2, 1]
     assert releases[-1]["saved"]["a01"] == 49_697
@@ -251,7 +252,7 @@ def test_a_late_bill_is_settled_by_itself_before_the_next_day(server):
     [
         ({"live": False}, "FIRST_COMMIT_LIVE=on"),
         ({"api_key": None}, "API_KEY"),
-        ({"run_cap_usd": Decimal(4)}, "melebihi sisa induk"),
+        ({"run_cap_usd": Decimal(4)}, "melebihi batas siklus"),
         ({"run_cap_usd": Decimal(9)}, "batas satu dunia"),
         ({"run_cap_calls": 9}, "kurang dari 10"),
     ],
@@ -280,6 +281,60 @@ def test_a_spent_call_quota_holds_the_world_instead_of_deferring_everyone(server
     assert {p["outcome"] for p in made} == {"ok"}
 
 
+@pytest.mark.parametrize("minutes", [0, -1, float("inf"), float("nan"), "abc"])
+def test_a_day_length_that_is_not_positive_is_refused_everywhere(tmp_path, minutes, monkeypatch, capsys):
+    with pytest.raises(ValueError, match="lebih dari 0"):
+        Keeper(tmp_path, "dunia", 42, minutes, FakeClock(), None)
+    assert keep_profile(Settings(), minutes).errors[0].startswith("menit per hari simulasi harus")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        main(["keep", "--minutes-per-day", str(minutes)])
+    assert "lebih dari 0" in capsys.readouterr().err and not (tmp_path / "runs").exists()
+    with pytest.raises(ValueError):
+        Settings(minutes_per_day=Decimal("Infinity"))
+
+
+def test_a_paid_day_cut_short_finishes_without_new_quota_or_requests(server):
+    keeper = server.keeper(minutes=1, run_cap_calls=10)
+
+    def answer(body):
+        if len(server.fake.posts) == 4:
+            keeper.stop()
+
+    server.fake.answer = answer
+    keeper.run()
+    assert "dihentikan di tengah" in server.said[-1] and len(server.fake.posts) == 10
+    server.fake.answer = None
+    keeper = server.keeper(minutes=1)
+    keeper.run(turns=1)
+    assert server.days() == 1 and len(server.fake.posts) == 10
+    assert "hari 1 · kesempatan 10 · permintaan 10 · sah 10" in server.said[-1]
+    assert "biaya 1010 Æ" in server.said[-1] and "dilanjutkan setelah terputus" in server.said[-1]
+    server.clock.elapsed += 61
+    keeper.run(turns=1)
+    assert "menunggu kuota panggilan: tersisa 0 dari 10" in server.said[-1] and server.days() == 1
+    store = server.store()
+    replay(store)
+    store.close()
+
+
+def test_a_scheduled_stop_opens_no_new_day(server):
+    keeper = server.keeper(minutes=1)
+    keeper.run(turns=1)
+    server.clock.elapsed += 61
+    server.keeper(minutes=1, stop_at=server.clock.utcnow()).run(turns=1)
+    assert "berhenti terjadwal" in server.said[-1] and server.days() == 1 and len(server.fake.posts) == 10
+
+
+def test_the_control_world_keeps_its_rules_and_prompt(server):
+    keeper = Keeper(server.runs, "kontrol", 42, 1, server.clock, server.access, log=server.said.append, prompt_version="alam-id-5")
+    keeper.run(turns=1)
+    store = open_store(server.runs / "kontrol", server.clock)
+    manifest, decays = store.manifest(), [e for e in store.events() if e.kind == "decayed"]
+    store.close()
+    assert (manifest.rules_version, manifest.prompt_version, decays) == ("natural-4", "alam-id-5", [])
+
+
 def test_the_log_counts_requests_sent_and_tells_personal_from_system_holds(server):
     keeper = server.keeper(minutes=1, run_cap_usd=Decimal("0.004"))
     keeper.run(turns=1)
@@ -297,6 +352,8 @@ def test_the_log_counts_requests_sent_and_tells_personal_from_system_holds(serve
         (10, 24, 12, 43_200, ["batas satu dunia"], []),
         (60, 4, 3, 7_200, [], ["60%"]),
         (60, 4, 2, 9, ["kurang dari 10"], []),
+        (60, 1, 2, 7_200, ["batas siklus"], []),
+        (10, 12, 6, 43_200, [], ["perkiraan biaya"]),
     ],
 )
 def test_a_keep_profile_is_checked_before_any_world_exists(minutes, cycle, world, calls, errors, warnings):

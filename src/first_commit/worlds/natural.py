@@ -19,10 +19,11 @@ from ..psyche import (
     note_event,
     open_goals,
     parse_decision,
+    text_violations,
 )
 from ..reducer import EventGap, ReducerError
 from ..rng import SplitMix64
-from .natural_prompt import RULES_OF_PROMPT, SAVINGS_PROMPT
+from .natural_prompt import DECAY_RULES, RULES_OF_PROMPT, SAVINGS_PROMPTS
 from .natural_types import (
     ACTION,
     BEINGS,
@@ -71,6 +72,12 @@ FACTS_KEPT = 30
 WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
 ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
+MEASURED_RULES = frozenset({"natural-4", "natural-5"})
+DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
+
+
+def decay_pick(seed: int, day: int) -> tuple[str, str]:
+    return DECAY_PAIRS[SplitMix64.from_seed(seed, f"pelapukan:{day}").next() % len(DECAY_PAIRS)]
 
 
 class InvariantError(Exception):
@@ -122,7 +129,7 @@ def build_natural_manifest(
 ) -> NaturalManifest:
     if (config.mode == "fixture") != (fixture is not None):
         raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
-    if (config.refill == "tabungan") != (provider["prompt_version"] == SAVINGS_PROMPT):
+    if (config.refill == "tabungan") != (provider["prompt_version"] in SAVINGS_PROMPTS):
         raise ValueError("aturan tabungan dan prompt tidak sesuai")
     rules = RULES_OF_PROMPT[provider["prompt_version"]]
     order = config.option_order or ("baku" if rules == "natural-1" else "undi")
@@ -189,12 +196,17 @@ def _open(ctx: DayContext) -> None:
     ctx.emit("day_opened", {"day": day})
     for mark in [m for _, m in sorted(state.marks.items()) if m.day + MARK_DAYS < day]:
         ctx.emit("mark_expired", {"mark_id": mark.mark_id, "place_id": mark.place_id})
+    kept = {(place_id, thing): place.stock[thing] for place_id, place in state.places.items() for thing in THINGS}
     for place_id, place in state.places.items():
         for thing in THINGS:
             if place.waiting[thing]:
                 ctx.emit("drop_released", {"place_id": place_id, "item": thing, "qty": place.waiting[thing]})
             if place.stock[thing] < place.capacity[thing]:
                 ctx.emit("regrown", {"place_id": place_id, "item": thing, "qty": 1})
+    if ctx.manifest.rules_version in DECAY_RULES:
+        place_id, thing = decay_pick(ctx.manifest.config.seed, day)
+        qty = 1 if kept[(place_id, thing)] else 0
+        ctx.emit("decayed", {"place_id": place_id, "item": thing, "qty": qty, "kept": kept[(place_id, thing)]})
     for agent_id, being in state.beings.items():
         if being.resting_until is not None and being.resting_until <= day:
             ctx.emit("agent_woke", {"agent_id": agent_id, "decision_id": being.ruling_decision})
@@ -386,6 +398,11 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
             note = note_event(being, decision, decision_id, day, shown)
         except DecisionRefused as refused:
             outcome, reason, decision = "invalid", str(refused), None
+    rules = ctx.manifest.rules_version
+    measured = {}
+    if rules in MEASURED_RULES:
+        too_long = text_violations(result.decision, rules) if outcome == "invalid" else []
+        measured = {"too_long": too_long}
     attempt, context = result.attempt, result.context
     made = ctx.emit(
         "decision_made",
@@ -404,6 +421,7 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
             "closed": outcome in CLOSING_OUTCOMES,
             "prompt_version": context.prompt_version if context else None,
             "model_version": result.model_version,
+            **measured,
             "context": context and context.recorded(),
             "cost_ae": attempt.cost_ae or 0 if attempt else 0,
         },
@@ -577,7 +595,7 @@ def _close(ctx: DayContext) -> None:
             },
             cause_id=act.event_id if act else chosen.event_id if chosen else None,
         )
-    ctx.emit("day_closed", {"flow": {thing: state.flow[thing].model_dump() for thing in THINGS}})
+    ctx.emit("day_closed", {"flow": {thing: state.flow[thing].model_dump(exclude_none=True) for thing in THINGS}})
 
 
 PHASES: dict[str, Callable[[DayContext], None]] = {
@@ -604,7 +622,7 @@ def check_invariants(state: NaturalState) -> None:
             if place.stock[thing] < 0 or place.stock[thing] + place.waiting[thing] > place.capacity[thing]:
                 raise InvariantError(f"hari {state.day}: stok {thing} di {place.place_id} tidak sah")
     for thing, flow in state.flow.items():
-        if flow.start + flow.regrown - flow.used != total(state, thing):
+        if flow.start + flow.regrown - flow.used - (flow.decayed or 0) != total(state, thing):
             raise InvariantError(f"hari {state.day}: jumlah {thing} tidak seimbang")
 
 
@@ -627,6 +645,16 @@ def _drop_released(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 def _regrown(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.places[p["place_id"]].stock[p["item"]] += p["qty"]
     s.flow[p["item"]].regrown += p["qty"]
+
+
+def _decayed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    place, qty = s.places[p["place_id"]], p["qty"]
+    if qty not in (0, 1) or qty > p["kept"] or place.stock[p["item"]] < qty:
+        raise ValueError(f"pelapukan {p['place_id']} {p['item']} tidak sah")
+    place.stock[p["item"]] -= qty
+    for flow in s.flow.values():
+        flow.decayed = flow.decayed or 0
+    s.flow[p["item"]].decayed += qty
 
 
 def _agent_woke(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -808,6 +836,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "mark_expired": _mark_expired,
     "drop_released": _drop_released,
     "regrown": _regrown,
+    "decayed": _decayed,
     "agent_woke": _agent_woke,
     "message_delivered": _message_delivered,
     "observation_frozen": _observation_frozen,

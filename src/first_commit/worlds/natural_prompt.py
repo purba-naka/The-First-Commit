@@ -8,14 +8,23 @@ from .natural_types import ACTION_KINDS, CARRY_LIMIT, NaturalObservation
 
 NATURAL_PROMPT = "alam-id-4"
 SAVINGS_PROMPT = "alam-id-5"
+DECAY_PROMPT = "alam-id-6"
+GUIDED_PROMPT = "alam-id-7"
+BOTH_PROMPT = "alam-id-8"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
     "alam-id-3": "natural-2",
     "alam-id-4": "natural-3",
     SAVINGS_PROMPT: "natural-4",
+    DECAY_PROMPT: "natural-5",
+    GUIDED_PROMPT: "natural-4",
+    BOTH_PROMPT: "natural-5",
 }
-NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v != SAVINGS_PROMPT)
+SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT)
+VARIANTS = {"kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT}
+DECAY_RULES = frozenset({"natural-5"})
+NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v not in SAVINGS_PROMPTS)
 NATURAL_MAX_OUTPUT = 700
 
 _BASE = """\
@@ -86,7 +95,27 @@ _FULL = {
 _TEXTS = {"alam-id-1": _ACTIONS, "alam-id-2": _ACTIONS | _CLEARER, "alam-id-3": _ACTIONS | _CLEARER | _FULL}
 _TEXTS["alam-id-4"] = _TEXTS["alam-id-3"]
 _TEXTS[SAVINGS_PROMPT] = _TEXTS["alam-id-4"]
+_TEXTS[DECAY_PROMPT] = _TEXTS["alam-id-4"]
+_GUIDED_SAY = (
+    "say: kirim text ke satu individu yang hadir di lokasimu, sebut target_id. Dibaca paling cepat besok. "
+    "Panjang text yang disarankan paling banyak 120 karakter. Batasnya 240 karakter."
+)
+_TEXTS[GUIDED_PROMPT] = _TEXTS["alam-id-4"] | {"say": _GUIDED_SAY}
+_TEXTS[BOTH_PROMPT] = _TEXTS[GUIDED_PROMPT]
 _LIMITS["natural-4"] = _LIMITS["natural-3"]
+_LIMITS["natural-5"] = _LIMITS["natural-3"]
+_GUIDED_LIMITS = (
+    _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
+)
+_NOTE_LINE = (
+    '- memory_note: null, {{"op":"write","text":TEKS}}, {{"op":"correct","note_id":ID,"text":TEKS}}, '
+    'atau {{"op":"retract","note_id":ID}}.'
+)
+_GUIDED_NOTE_LINE = _NOTE_LINE + " Panjang TEKS catatan yang disarankan paling banyak 160 karakter. Batasnya 320 karakter."
+_DECAY = (
+    "\n- Setiap pagi, setelah pemulihan, satu pasangan lokasi dan jenis barang diundi. Bila pasangan itu masih "
+    "menyimpan barang dari kemarin, satu unitnya hilang. Barang yang baru tersedia pagi itu dan barang bawaan tidak hilang."
+)
 _ENERGY = (
     "- energy_left adalah energi saat pengamatan. Setiap keputusan baru memakai energi, termasuk keputusan untuk tidur. "
     "Selama tidur dan saat langkah rencana berjalan otomatis tidak ada biaya keputusan baru.\n"
@@ -145,9 +174,13 @@ def build_natural_messages(
     if version not in RULES_OF_PROMPT:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs))
-    system = _BASE.format(
-        carry=CARRY_LIMIT, actions=actions, limits=_LIMITS[RULES_OF_PROMPT[version]],
-        energy=f"\n{_ENERGY}" if version == SAVINGS_PROMPT else "",
+    guided = version in (GUIDED_PROMPT, BOTH_PROMPT)
+    base = _BASE.replace(_NOTE_LINE, _GUIDED_NOTE_LINE) if guided else _BASE
+    world = _DECAY if RULES_OF_PROMPT[version] in DECAY_RULES else ""
+    system = base.format(
+        carry=CARRY_LIMIT, actions=actions,
+        limits=_GUIDED_LIMITS if guided else _LIMITS[RULES_OF_PROMPT[version]],
+        energy=(f"\n{_ENERGY}" if version in SAVINGS_PROMPTS else "") + world,
     )
     return [
         {"role": "system", "content": system},

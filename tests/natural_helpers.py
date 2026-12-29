@@ -17,15 +17,16 @@ def scripted(*answers, generator="diam"):
     return NaturalFixture(fixture_id="uji", label="uji", generator=generator, answers=list(answers))
 
 
-def natural_manifest(fixture=None, run_id="natural-uji", **config):
+def natural_manifest(fixture=None, run_id="natural-uji", prompt=None, **config):
     fixture = fixture or load_natural_fixture("natural_observe_demo")
     created = FakeClock().utcnow().isoformat()
-    return build_natural_manifest(NaturalConfig(**config), created, run_id, fixture, describe_provider(None))
+    provider = describe_provider(None) if prompt is None else describe_provider(None, prompt)
+    return build_natural_manifest(NaturalConfig(**config), created, run_id, fixture, provider)
 
 
-def make_natural(*answers, path=":memory:", generator="diam", clock=None, observer=None, demo=False, **config):
+def make_natural(*answers, path=":memory:", generator="diam", clock=None, observer=None, demo=False, prompt=None, **config):
     clock = clock or FakeClock()
-    manifest = natural_manifest(None if demo else scripted(*answers, generator=generator), **config)
+    manifest = natural_manifest(None if demo else scripted(*answers, generator=generator), prompt=prompt, **config)
     return Engine.create(RunStore(path, clock), manifest, clock, observer=observer)
 
 

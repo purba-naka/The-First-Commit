@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,8 @@ from .observer import WINDOW_DAYS, daily_observer
 from .providers import DeliveryTimeout, NotSent
 from .runs import DB_NAME, create_natural_run, open_store, reopen
 from .settings import Settings
+from .store import RunStore
+from .worlds.natural_prompt import BOTH_PROMPT
 from .worlds.natural_types import BEINGS, NaturalConfig, NaturalFixture
 
 STATUS = "keeper.json"
@@ -35,6 +37,7 @@ LONGEST_NAP = 30
 CYCLE_MINUTES = 30 * 24 * 60
 LIFE_SHARE = Decimal("0.6")
 ENERGY_MAX_AE = next(m.le for m in NaturalConfig.model_fields["energy_ae"].metadata if getattr(m, "le", None))
+ESTIMATE_AE = 199
 
 
 @dataclass(frozen=True)
@@ -45,13 +48,28 @@ class KeepProfile:
     warnings: list[str] = field(default_factory=list)
 
 
-def keep_profile(settings: Settings, minutes: Decimal | float | None = None) -> KeepProfile:
-    minutes = Decimal(str(settings.minutes_per_day if minutes is None else minutes))
-    days = int(Decimal(CYCLE_MINUTES) / minutes)
-    found = KeepProfile(minutes, days)
-    population, world = len(BEINGS), settings.run_cap_usd
+def valid_minutes(value: Any) -> Decimal | None:
+    try:
+        minutes = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return minutes if minutes.is_finite() and minutes > 0 else None
+
+
+def keep_profile(settings: Settings, minutes: Any = None) -> KeepProfile:
+    raw = settings.minutes_per_day if minutes is None else minutes
+    checked = valid_minutes(raw)
+    if checked is None:
+        return KeepProfile(Decimal(0), 0, [f"menit per hari simulasi harus angka lebih dari 0, bukan {raw}"])
+    days = int(Decimal(CYCLE_MINUTES) / checked)
+    found = KeepProfile(checked, days)
+    population, world, cycle = len(BEINGS), settings.run_cap_usd, settings.cycle_cap_usd
     if world * 1_000_000 > ENERGY_MAX_AE:
         found.errors.append(f"batas dunia ${world} melebihi batas satu dunia ${Decimal(ENERGY_MAX_AE) / 1_000_000}")
+    if cycle is not None and world > cycle:
+        found.errors.append(f"batas dunia ${world} melebihi batas siklus ${cycle}")
+    elif cycle is not None and world > cycle * LIFE_SHARE:
+        found.warnings.append(f"batas dunia ${world} lebih dari 60% batas siklus ${cycle}, pool life lebih dulu habis")
     if settings.run_cap_calls < population:
         found.errors.append(f"kuota panggilan {settings.run_cap_calls} kurang dari {population}, satu hari pun tidak cukup")
     elif settings.run_cap_calls < population * days:
@@ -59,9 +77,11 @@ def keep_profile(settings: Settings, minutes: Decimal | float | None = None) -> 
             f"kuota panggilan cukup sampai sekitar hari simulasi {settings.run_cap_calls // population} "
             f"dari {days} per siklus, sesudahnya dunia menunggu siklus berikutnya"
         )
-    if settings.cycle_cap_usd is not None and world > settings.cycle_cap_usd * LIFE_SHARE:
+    estimate = Decimal(days * population * ESTIMATE_AE) / 1_000_000
+    if estimate > world:
         found.warnings.append(
-            f"batas dunia ${world} lebih dari 60% batas siklus ${settings.cycle_cap_usd}, pool life lebih dulu habis"
+            f"perkiraan biaya satu siklus ${estimate:.2f} ({ESTIMATE_AE} \u00c6 per permintaan dari observasi 30 hari) "
+            f"melebihi batas dunia ${world}, energi individu bisa habis sebelum siklus berakhir"
         )
     return found
 
@@ -95,6 +115,18 @@ def day_cost(events: list[Event]) -> int:
     return sum(p["reserved_ae"] if p["cost_ae"] is None else p["cost_ae"] for p in bills)
 
 
+def still_needed(store: RunStore) -> int:
+    pending = store.events(after=store.checkpoint().log_seq)
+    opened = next((e.payload for e in pending if e.kind == "turns_opened"), None)
+    if opened is None:
+        return len(BEINGS)
+    asked = {e.payload["decision_id"] for e in pending if e.kind == "decision_made"}
+    return sum(
+        t["eligible"] and t["decision_id"] not in asked and store.journal_entry(t["decision_id"]) is None
+        for t in opened["turns"]
+    )
+
+
 def read_status(path: Path) -> dict[str, Any]:
     file = path / STATUS
     return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
@@ -119,10 +151,13 @@ class Keeper:
         fixture: NaturalFixture | None = None,
         energy_ae: int = 6_000_000,
         log: Callable[[str], None] = print,
+        prompt_version: str = BOTH_PROMPT,
     ):
+        if valid_minutes(minutes_per_day) is None:
+            raise ValueError(f"menit per hari simulasi harus angka lebih dari 0, bukan {minutes_per_day}")
         self.runs_dir, self.path, self.name = runs_dir, runs_dir / name, name
         self.seed, self.interval = seed, timedelta(minutes=float(minutes_per_day))
-        self._minutes = minutes_per_day
+        self._minutes, self.prompt_version = minutes_per_day, prompt_version
         self.clock, self.open_access, self.fixture = clock, open_access, fixture
         self.energy_ae, self.log = energy_ae, log
         self.stopping = False
@@ -153,17 +188,20 @@ class Keeper:
             return Turn(RETRY_SECONDS, f"tertahan: {_safe_reason(error)}")
 
     def _hindrance(self) -> Turn | None:
-        if self.open_access and (errors := keep_profile(self.open_access().settings, self._minutes).errors):
+        settings = self.open_access().settings if self.open_access else None
+        if settings and (errors := keep_profile(settings, self._minutes).errors):
             return Turn(RETRY_SECONDS, f"tertahan: {'; '.join(errors)}")
-        last_cost = 0
+        last_cost, needed = 0, len(BEINGS)
         if (self.path / DB_NAME).is_file():
             store = open_store(self.path, self.clock)
             try:
                 if store.paused:
                     return Turn(RETRY_SECONDS, "dijeda operator")
-                last_cost = day_cost(store.recent(1))
+                last_cost, needed = day_cost(store.recent(1)), still_needed(store)
             finally:
                 store.close()
+        if needed and settings and settings.stop_at and self.clock.utcnow() >= settings.stop_at:
+            return Turn(RETRY_SECONDS, f"berhenti terjadwal sejak {settings.stop_at:%Y-%m-%d %H:%M} UTC")
         book = self._ledger_path()
         if not book.is_file():
             return None
@@ -174,6 +212,8 @@ class Keeper:
             cycle = ledger.current_cycle()
             if cycle is None:
                 return None
+            if not needed:
+                return None
             left = datetime.fromisoformat(cycle["ends_at"]) - self.clock.utcnow()
             if left < CYCLE_MARGIN:
                 return Turn(left.total_seconds() + 1, "menunggu siklus biaya berikutnya")
@@ -182,11 +222,11 @@ class Keeper:
             if room < need:
                 return Turn(RETRY_SECONDS, f"menunggu jatah harian, tersedia {room} Æ dari {need} Æ")
             calls = ledger.calls_left("run", self.name)
-            if calls is not None and calls < len(BEINGS):
+            if calls is not None and calls < needed:
                 ends = datetime.fromisoformat(cycle["ends_at"])
                 return Turn(
                     RETRY_SECONDS,
-                    f"menunggu kuota panggilan: tersisa {calls} dari {len(BEINGS)} untuk satu hari, "
+                    f"menunggu kuota panggilan: tersisa {calls} dari {needed} untuk satu hari, "
                     f"siklus berikutnya mulai {ends:%Y-%m-%d %H:%M} UTC",
                 )
         finally:
@@ -219,14 +259,18 @@ class Keeper:
         config = NaturalConfig(
             seed=self.seed, days=FOREVER_DAYS, mode="live" if access else "fixture", energy_ae=energy, refill="tabungan"
         )
-        _, engine = create_natural_run(self.runs_dir, config, self.clock, self.fixture, access, self.name, observer)
-        self.log(f"dunia baru {engine.manifest.world_id}, seed {self.seed}")
+        _, engine = create_natural_run(
+            self.runs_dir, config, self.clock, self.fixture, access, self.name, observer, self.prompt_version
+        )
+        manifest = engine.manifest
+        self.log(f"dunia baru {manifest.world_id}, seed {self.seed}, {manifest.rules_version} {manifest.prompt_version}")
         return engine
 
     def _live_one_day(self, now: datetime) -> Turn:
         engine = self._open()
         try:
-            before, day = engine.state.log_seq, engine.state.queue[0].day
+            before, day = engine.store.checkpoint().log_seq, engine.state.queue[0].day
+            resumed = " · dilanjutkan setelah terputus" if engine.state.log_seq > before else ""
             while engine.state.queue[0].day == day:
                 if self.stopping:
                     return Turn(0, f"hari {day} dihentikan di tengah, dilanjutkan saat hidup lagi")
@@ -248,7 +292,7 @@ class Keeper:
         return Turn(
             0,
             f"hari {day} · kesempatan {len(made)} · permintaan {sent} · sah {sum(p['valid'] for p in made)} · "
-            f"tertunda energi {personal}{system} · biaya {day_cost(events)} Æ{refilled}{problem}",
+            f"tertunda energi {personal}{system} · biaya {day_cost(events)} Æ{refilled}{resumed}{problem}",
         )
 
     def _note(self, turn: Turn) -> None:

@@ -27,7 +27,7 @@ from .senate import energy_shares
 from .settings import Settings
 from .worlds import NATURAL
 from .worlds.natural import quota
-from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, RULES_OF_PROMPT, SAVINGS_PROMPT
+from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, RULES_OF_PROMPT, SAVINGS_PROMPTS
 from .worlds.natural_types import BEINGS, NaturalManifest
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
@@ -254,7 +254,7 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
     if settings.model != config.model_id:
         raise LiveNotReady(f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}")
-    if (config.refill == "tabungan") != (manifest.prompt_version == SAVINGS_PROMPT):
+    if (config.refill == "tabungan") != (manifest.prompt_version in SAVINGS_PROMPTS):
         raise LiveNotReady("aturan tabungan dan prompt tidak sesuai")
     now = describe_provider(config.model_id, manifest.prompt_version)
     if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:

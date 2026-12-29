@@ -377,6 +377,34 @@ def test_the_fourth_prompt_only_changes_the_limit_of_messages():
     assert len(changed) == 1 and "say 240" in changed[0][1] and old[1] == new[1]
 
 
+def test_each_variant_prompt_adds_only_its_own_facts():
+    from difflib import ndiff
+
+    from first_commit.worlds.natural_prompt import BOTH_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, SAVINGS_PROMPT
+
+    engine = play(until=1)
+    observation = NaturalObservation.model_validate_json(
+        json.dumps(happened(engine, "observation_frozen", 1, "a01")[0])
+    )
+    engine.close()
+    built = {v: build_natural_messages(observation, version=v) for v in (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT)}
+    assert len({m[1]["content"] for m in built.values()}) == 1
+
+    def change(old, new):
+        diff = list(ndiff(built[old][0]["content"].splitlines(), built[new][0]["content"].splitlines()))
+        return [d[2:] for d in diff if d[:2] == "- "], [d[2:] for d in diff if d[:2] == "+ "]
+
+    gone, added = change(SAVINGS_PROMPT, DECAY_PROMPT)
+    assert gone == [] and len(added) == 1 and "barang dari kemarin" in added[0]
+    gone, added = change(SAVINGS_PROMPT, GUIDED_PROMPT)
+    assert len(gone) == len(added) == 3 and all(new.startswith(old) for old, new in zip(gone, added))
+    assert ["120 karakter" in a or "160 karakter" in a or "seluruh keputusan" in a for a in added] == [True] * 3
+    gone, added = change(GUIDED_PROMPT, BOTH_PROMPT)
+    assert gone == [] and len(added) == 1 and "barang dari kemarin" in added[0]
+    for text in (m[0]["content"] for m in built.values()):
+        assert not any(word in text.lower() for word in ("sebaiknya", "harus bekerja sama", "hadiah", "tujuanmu adalah"))
+
+
 def test_a_long_reply_reaches_its_reader_whole(live, server):
     words = "k" * 240
     said = completion(content={**QUIET, "action": {"kind": "say", "target_id": "a05", "text": words}})

@@ -313,13 +313,28 @@ def test_only_the_provider_client_may_open_the_network(live, server):
             __import__("urllib.request").request.urlopen(f"http://127.0.0.1:{server.server.server_port}/v1/credits")
 
 
+@pytest.mark.parametrize(
+    ("changes", "code", "words"),
+    [
+        ({"run_cap_calls": 7_200, "run_cap_usd": Decimal("0.5"), "live": False}, 0, "hari simulasi per siklus"),
+        ({"run_cap_calls": 7_200, "run_cap_usd": Decimal(2), "cycle_cap_usd": Decimal(1)}, 1, "melebihi batas siklus"),
+        ({}, 1, "kurang dari 10"),
+    ],
+)
+def test_preflight_for_keep_fails_only_on_impossible_profiles(live, server, monkeypatch, tmp_path, capsys, changes, code, words):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli_module, "live_access", lambda: live.access(**changes))
+    assert cli_module.main(["preflight", "--keep"]) == code
+    assert words in capsys.readouterr().out and server.posts == []
+
+
 def test_cli_preflight_run_and_reconcile(live, server, monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli_module, "live_access", live.access)
     assert cli_module.main(["preflight"]) == 0
     text = capsys.readouterr().out
     assert "cocok dengan katalog" in text and "saldo $0.06" in text and "belum punya spend limit" in text
-    assert "profil keep" in text and "hari simulasi per siklus" in text
+    assert "profil keep" not in text
     assert server.posts == []
 
     assert cli_module.main(["run", "--mode", "live", "--api-agents", "nova", "--until", "3"]) == 0

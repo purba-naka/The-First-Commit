@@ -36,5 +36,5 @@ echo
 echo "Terpasang. Langkah berikutnya:"
 echo "  1. Coba tanpa biaya : sudo tfc keep --mode fixture --name latihan --minutes-per-day 0.1"
 echo "  2. Isi pengaturan   : sudo nano $ATUR/env"
-echo "  3. Periksa          : sudo tfc preflight"
+echo "  3. Periksa          : sudo tfc preflight --keep"
 echo "  4. Mulai dunia      : sudo systemctl enable --now first-commit"
