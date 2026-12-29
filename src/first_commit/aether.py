@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS allocations (
     max_calls INTEGER,
     PRIMARY KEY (cycle_id, scope, owner)
 );
+CREATE TABLE IF NOT EXISTS savings (
+    cycle_id TEXT NOT NULL REFERENCES cycles,
+    world TEXT NOT NULL,
+    share_ae INTEGER NOT NULL CHECK (share_ae >= 0),
+    PRIMARY KEY (cycle_id, world)
+);
 CREATE TABLE IF NOT EXISTS price_versions (pricing_version TEXT PRIMARY KEY, body TEXT NOT NULL, added_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reservations (
     attempt_id TEXT PRIMARY KEY,
@@ -121,6 +127,7 @@ class AttemptKey:
     world_id: str
     run_id: str
     owner_id: str
+    billing_cycle: str | None = None
 
 
 class Ledger:
@@ -135,6 +142,7 @@ class Ledger:
         self._db.execute("PRAGMA synchronous=FULL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self._db.executescript(_SCHEMA)
+        self._has_savings = True
         self._db.execute("INSERT OR IGNORE INTO control VALUES ('kind', ?)", (kind,))
         stored = self._control("kind")
         if stored != kind:
@@ -259,8 +267,86 @@ class Ledger:
         ).fetchone()
         return row["spent"], row["calls"] or 0
 
+    def allocate_savings(self, cycle_id: str, world: str, agents: tuple[str, ...], cap: int) -> None:
+        owners = [f"{world}/{agent}" for agent in agents]
+        with self._transaction():
+            cycle = self.current_cycle()
+            parent = self._allocation(cycle_id, "world", world)
+            if not cycle or cycle["cycle_id"] != cycle_id or not parent or not 0 <= cap <= parent["limit_ae"]:
+                raise LedgerError("alokasi tabungan di luar batas dunia aktif")
+            if not owners or len(set(owners)) != len(owners):
+                raise LedgerError("pemilik tabungan tidak sah")
+            previous = self._db.execute(
+                "SELECT s.cycle_id FROM savings s JOIN cycles c USING (cycle_id) "
+                "WHERE s.world = ? AND c.ends_at <= ? ORDER BY c.ends_at DESC LIMIT 1",
+                (world, cycle["starts_at"]),
+            ).fetchone()
+            saved = dict.fromkeys(owners, 0)
+            if previous:
+                old = previous["cycle_id"]
+                if self._db.execute(
+                    "SELECT 1 FROM reservations WHERE cycle_id = ? AND world_id = ? "
+                    "AND status IN ('reserved', 'sent', 'unknown') LIMIT 1", (old, world)
+                ).fetchone():
+                    raise LedgerError("tabungan menunggu tagihan siklus sebelumnya")
+                for owner in owners:
+                    prior = self._allocation(old, "agent", owner)
+                    if prior is None:
+                        raise LedgerError(f"alokasi lama {owner} tidak tersedia")
+                    left = prior["limit_ae"] - self._spent(old, "agent", owner)[0]
+                    saved[owner] = min(cap // len(owners), max(0, left))
+            share = (cap - sum(saved.values())) // len(owners)
+            limits = {owner: amount + share for owner, amount in saved.items()}
+            existing = dict(self._db.execute(
+                "SELECT owner, limit_ae FROM allocations WHERE cycle_id = ? AND scope = 'agent' AND parent = ?",
+                (cycle_id, world),
+            ))
+            if existing:
+                if existing != limits or self._savings_share(cycle_id, world) != share:
+                    raise LedgerError("alokasi tabungan sudah ditetapkan dengan isi berbeda")
+                return
+            self._db.execute("INSERT INTO savings VALUES (?, ?, ?)", (cycle_id, world, share))
+            self._db.executemany(
+                "INSERT INTO allocations VALUES (?, 'agent', ?, ?, ?, NULL, NULL)",
+                [(cycle_id, owner, world, amount) for owner, amount in limits.items()],
+            )
+
+    def _savings_share(self, cycle_id: str, world: str) -> int | None:
+        if not self._has_savings:
+            return None
+        row = self._db.execute(
+            "SELECT share_ae FROM savings WHERE cycle_id = ? AND world = ?", (cycle_id, world)
+        ).fetchone()
+        return row[0] if row else None
+
+    def _period(self, cycle: sqlite3.Row) -> tuple[int, int]:
+        start = datetime.fromisoformat(cycle["starts_at"])
+        days = (datetime.fromisoformat(cycle["ends_at"]) - start).days
+        return min(days, (self.clock.utcnow() - start).days + 1), days
+
+    def savings(self, world: str) -> dict[str, Any]:
+        cycle = self.current_cycle()
+        if not cycle or (share := self._savings_share(cycle["cycle_id"], world)) is None:
+            raise LedgerError("jadwal tabungan tidak tersedia")
+        cycle_id = cycle["cycle_id"]
+        period, days = self._period(cycle)
+        saved, energy = {}, {}
+        for row in self._db.execute(
+            "SELECT owner, limit_ae FROM allocations WHERE cycle_id = ? AND scope = 'agent' AND parent = ?",
+            (cycle_id, world),
+        ):
+            owner = row["owner"]
+            agent = owner.removeprefix(f"{world}/")
+            saved[agent] = row["limit_ae"] - share
+            spent = self._spent(cycle_id, "agent", owner)[0]
+            energy[agent] = max(0, saved[agent] + share * period // days - spent)
+        return {"cycle_id": cycle_id, "period": period, "share_ae": share, "saved": saved, "energy": energy}
+
     def _released_limit(self, cycle: sqlite3.Row, allocation: sqlite3.Row) -> int:
         if allocation["scope"] == "agent":
+            if (share := self._savings_share(cycle["cycle_id"], allocation["parent"])) is not None:
+                period, days = self._period(cycle)
+                return allocation["limit_ae"] - share + share * period // days
             return allocation["limit_ae"] + self._transferred(cycle["cycle_id"], allocation["owner"])
         if allocation["daily_release_ae"] is None:
             return allocation["limit_ae"]
@@ -308,6 +394,8 @@ class Ledger:
             sides = [self._allocation(cycle["cycle_id"], "agent", owner) for owner in (giver, receiver)]
             if giver == receiver or None in sides or sides[0]["parent"] != sides[1]["parent"]:
                 raise LedgerError("realokasi hanya antar warga di dunia yang sama")
+            if self._savings_share(cycle["cycle_id"], sides[0]["parent"]) is not None:
+                raise LedgerError("tabungan individu tidak dapat dipindahkan")
             free = max(0, self.available("agent", giver))
             if amount_ae < 1 or (amount_ae > free and not allow_short):
                 raise LedgerError(f"{giver} tidak punya {amount_ae} Æ yang bebas")
@@ -378,6 +466,8 @@ class Ledger:
             cycle = self.current_cycle()
             if cycle is None:
                 raise Denied("tidak_ada_siklus")
+            if key.billing_cycle is not None and key.billing_cycle != cycle["cycle_id"]:
+                raise Denied("siklus_pengamatan_berakhir")
             try:
                 amount = max_cost_ae(price, limits)
             except PriceError:
@@ -601,15 +691,17 @@ class Ledger:
         ledger._db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
         ledger._db.row_factory = sqlite3.Row
         ledger.kind = ledger._control("kind")
+        ledger._has_savings = bool(ledger._db.execute("SELECT 1 FROM sqlite_master WHERE name = 'savings'").fetchone())
         return ledger
 
-    def standing(self, run_id: str) -> dict[str, dict[str, Any]]:
+    def standing(self, run_id: str, cycle_id: str | None = None) -> dict[str, dict[str, Any]]:
         latest = "SELECT {} FROM transitions t WHERE t.attempt_id = r.attempt_id ORDER BY t.seq DESC LIMIT 1"
         rows = self._db.execute(
             f"SELECT r.attempt_id, r.status, r.reserved_ae, s.actual_ae, ({latest.format('t.at')}) AS updated_at, "
             f"({latest.format('t.detail')}) AS basis "
-            "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? ORDER BY r.rowid",
-            (run_id,),
+            "FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? "
+            "AND (? IS NULL OR r.cycle_id = ?) ORDER BY r.rowid",
+            (run_id, cycle_id, cycle_id),
         )
         return {
             row["attempt_id"]: {

@@ -30,6 +30,23 @@ class Mind:
         self._charged: dict[str, tuple[str, str, int]] = {}
         self._read_to = 0
 
+    def savings(self, day: int) -> dict[str, Any] | None:
+        if recorded := getattr(self.provider, "recorded_savings", None):
+            return recorded(day)
+        return self.provider.savings()
+
+    def new_cycle(self, day: int, known: str | None, shares: dict[str, int]) -> dict[str, Any] | None:
+        if recorded := getattr(self.provider, "new_cycle", None):
+            return recorded(day)
+        cycle_id = self.provider.cycle()
+        if cycle_id is None or cycle_id == known:
+            return None
+        energy = dict(shares)
+        for attempt_id, charge in self.provider.charges().items():
+            agent_id = attempt_id.partition("-")[0]
+            energy[agent_id] = max(0, energy[agent_id] - charge)
+        return {"cycle_id": cycle_id, "energy": energy}
+
     def late_bills(self, day: int) -> list[dict[str, Any]]:
         if recorded := getattr(self.provider, "late_bills", None):
             return recorded(day)

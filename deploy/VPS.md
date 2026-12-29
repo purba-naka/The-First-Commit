@@ -1,0 +1,116 @@
+# Menjalankan dunia di VPS
+
+Untuk Ubuntu 24.04 dengan systemd. Dunia dimulai dari hari 0, hidup terus, dan maju satu hari simulasi setiap interval yang kamu pilih. Semua perintah di bawah dijalankan di VPS.
+
+## Pasang
+
+```bash
+sudo git clone https://github.com/purba-naka/The-First-Commit.git /opt/first-commit
+sudo bash /opt/first-commit/deploy/install.sh
+```
+
+Pemasangan tidak menyalakan mode berbayar. Coba dulu tanpa biaya, lalu hentikan dengan Ctrl+C:
+
+```bash
+sudo tfc keep --mode fixture --name latihan --minutes-per-day 0.1
+sudo tfc report --run latihan
+```
+
+`tfc` menjalankan `first-commit` sebagai pengguna layanan, dengan folder data yang benar.
+
+## Atur
+
+1. Buat kunci API baru khusus VPS di CosmosIn, dan pasang spend limit di sana. Catatan biaya di VPS dan di komputer lain tidak saling tahu.
+2. Isi pengaturan dengan `sudo nano /etc/first-commit/env`. Berkas ini hanya bisa dibaca root dan layanan.
+3. Periksa. Perintah ini gratis: `sudo tfc preflight`.
+
+Biaya satu hari simulasi pada gladi resik sekitar 1.700 Æ ($0,0017) dan bisa naik seiring panjangnya catatan.
+
+| Menit per hari simulasi | Hari simulasi per bulan | Perkiraan biaya per bulan | Batas siklus yang disarankan |
+|---:|---:|---:|---:|
+| 60 | 720 | $1,2 | $4 |
+| 30 | 1.440 | $2,5 | $8 |
+| 10 | 4.320 | $7,3 | $24 |
+
+Batas siklus dibuat longgar karena dunia hanya boleh memakai 60%, dan setiap permintaan menahan dana lebih besar daripada biaya akhirnya. `FIRST_COMMIT_RUN_CAP_USD` diisi setengah dari batas siklus. Yang benar-benar ditagih tetap biaya sebenarnya.
+
+## Mulai
+
+```bash
+sudo systemctl enable --now first-commit
+sudo journalctl -u first-commit -f
+```
+
+Seed, model, prompt, aturan dan jatah energi dikunci saat hari pertama dimulai. Mengubahnya berarti membuat dunia baru.
+
+## Mengamati
+
+```bash
+sudo tfc keep --status
+sudo tfc report --run dunia
+sudo tfc report --run dunia --agent a03 --day 12
+sudo tfc billing --live
+```
+
+Ringkasan `report` memuat 30 hari terakhir. Satu hari tertentu bisa dibuka kapan saja.
+
+## Menghentikan
+
+| Kebutuhan | Perintah |
+|---|---|
+| Jeda dunia, layanan tetap hidup | `sudo tfc pause --run dunia`, lepas dengan `sudo tfc resume --run dunia` |
+| Tutup semua pengiriman berbayar | `sudo tfc stop-paid --reason "alasan"`, buka dengan `sudo tfc allow-paid` |
+| Matikan layanan | `sudo systemctl stop first-commit` |
+
+Layanan boleh dimatikan kapan saja. Hari yang terpotong dilanjutkan, tanpa permintaan ganda. Hari yang terlewat selama mati tidak dikejar.
+
+## Yang dilakukan penjaga sendiri
+
+- Menunggu bila dana harian bersama kurang, provider tidak bisa dihubungi saat pemeriksaan, harga berubah, atau ada anomali biaya. Bila saldo satu individu tidak cukup untuk reservasi, hanya keputusannya yang tertunda.
+- Mencari status biaya yang tertahan sebelum setiap hari baru. Pencarian ini gratis.
+- Membuka siklus biaya setiap 30 hari nyata. Penjaga menunggu kepastian tagihan siklus lama sebelum menetapkan tabungan.
+- Menyimpan backup setiap malam di `/var/backups/first-commit`, tujuh yang terbaru.
+
+**Siklus baru terbuka otomatis.** Selama layanan hidup dan live menyala, biaya berlanjut setiap bulan sampai batas yang kamu isi. Matikan layanan bila tidak ingin lanjut.
+
+Backup tidak dienkripsi dan masih berada di VPS yang sama. Salin sesekali ke tempat lain.
+
+## Tabungan energi
+
+Dunia baru yang dibuat dengan `keep` memakai `natural-4`, `alam-id-5` dan `refill=tabungan`. Dunia lama dengan `refill=siklus` tetap menerima jatah penuh di awal siklus tanpa membawa sisa.
+
+1. Saat berganti siklus, tiap individu membawa saldo sendiri, paling banyak sepersepuluh batas dunia. Kelebihan di atas batas tabungan tidak dibawa.
+2. Penjaga mengurangi batas dunia dengan total tabungan, lalu membagi sisanya rata ke sepuluh individu. Sisa pembagian di bawah 10 Æ tidak dialokasikan. Jika semua tabungan penuh, tidak ada jatah baru.
+3. Bagian pertama tersedia di awal siklus. Setiap 24 jam nyata, bagian berikutnya tersedia. Pada periode ke-`n`, total jatah baru yang sudah tersedia adalah `jatah per individu × n ÷ 30`, dibulatkan ke bawah. Seluruh jatah tersedia pada periode ke-30.
+
+Contoh: dari batas dunia 100.000 Æ dan total tabungan 20.000 Æ, setiap individu mendapat jatah baru 8.000 Æ selama satu siklus. Pada periode pertama, individu yang membawa 3.000 Æ memiliki 3.266 Æ sebelum biaya. Yang tidak membawa tabungan memiliki 266 Æ.
+
+Saldo tidak menambah kesempatan mengambil keputusan. Batas harian bersama, batas dunia dan batas siklus tetap berlaku. Keputusan baru memakai energi. Saat tidur atau menjalankan langkah otomatis, individu tidak membeli keputusan baru.
+
+## Memperbarui
+
+```bash
+cd /opt/first-commit && sudo git pull && sudo bash deploy/install.sh
+```
+
+Penjaga tetap memakai versi prompt yang tercatat saat dunia dibuat. Jika versi itu tidak tersedia lagi, atau adapter atau tarif model tidak cocok, penjaga menunggu dan menyebut alasannya. Perbarui juga layanan gateway terpisah bila kamu memakainya. Tabungan membutuhkan protokol 5.
+
+## Memulihkan
+
+Pulihkan ke folder kosong, bukan di atas data yang ada:
+
+```bash
+sudo systemctl stop first-commit
+sudo mv /var/lib/first-commit /var/lib/first-commit.lama
+sudo install -d -m 0700 -o firstcommit -g firstcommit /var/lib/first-commit
+sudo tfc restore-backup --from /var/backups/first-commit/NAMA
+sudo tfc check
+```
+
+Setelah dipulihkan, mode live tertutup sampai biaya dicocokkan. Langkahnya ada di [OPERATIONS.md](../OPERATIONS.md#backup-dan-pemulihan). Jangan memakai ledger lama bila yang terbaru masih ada di `/var/lib/first-commit.lama/private/`.
+
+## Batas
+
+- Satu dunia per server, sepuluh individu, satu model.
+- Pada uji sintetis dengan catatan panjang, dunia berumur 400 hari butuh sekitar 4 detik per hari simulasi dan 0,37 MB per hari. Waktu ini terus naik, jadi interval di bawah 30 menit tidak disarankan untuk dunia yang ingin hidup lebih dari beberapa bulan.
+- Belum ada tampilan web. Pengamatan lewat terminal.

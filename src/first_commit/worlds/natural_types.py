@@ -21,6 +21,7 @@ TEXT_LIMITS = {
     "natural-1": {"say": MAX_TEXT, "own": MAX_TEXT},
     "natural-2": {"say": MAX_TEXT, "own": 320},
     "natural-3": {"say": 240, "own": 320},
+    "natural-4": {"say": 240, "own": 320},
 }
 
 Thing = Literal["water", "fiber"]
@@ -330,6 +331,7 @@ class NaturalObservation(Strict):
     plan: StandingPlan | None
     left_out: list[str] = []
     why_now: dict[str, list[str]] = {}
+    billing_cycle: str | None = None
 
 
 class Flow(Strict):
@@ -358,6 +360,9 @@ class NaturalState(Strict):
     flow: dict[Thing, Flow] = {}
     closed: dict[str, Outcome] = {}
     corrected: dict[str, int] = {}
+    cycle_id: str | None = None
+    energy_period: int = 0
+    savings_cap_ae: int | None = None
 
 
 class NaturalItem(QueueItem):
@@ -400,6 +405,7 @@ class NaturalConfig(Strict):
     model_id: str | None = None
     placement: Literal["baku", "kontrol"] = "baku"
     option_order: Literal["baku", "terbalik", "undi"] | None = None
+    refill: Literal["siklus", "tabungan"] | None = None
 
 
 class NaturalManifest(Strict):

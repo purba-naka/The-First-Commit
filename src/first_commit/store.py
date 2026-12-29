@@ -193,6 +193,18 @@ class RunStore:
         rows = self._db.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq", (after,))
         return [Event.model_validate_json(body) for (body,) in rows]
 
+    def recent(self, days: int) -> list[Event]:
+        row = self._db.execute(
+            "SELECT log_seq FROM checkpoints WHERE day >= (SELECT MAX(day) FROM checkpoints) - ? ORDER BY day LIMIT 1",
+            (days,),
+        ).fetchone()
+        return self.events(after=row[0] if row else 0)
+
+    def thin_checkpoints(self, keep_days: int, every: int) -> int:
+        return self._db.execute(
+            "DELETE FROM checkpoints WHERE day % ? != 0 AND day < (SELECT MAX(day) FROM checkpoints) - ?", (every, keep_days)
+        ).rowcount
+
     def opening(self) -> WorldState | NaturalState:
         row = self._db.execute("SELECT body FROM checkpoints ORDER BY day LIMIT 1").fetchone()
         if row is None:

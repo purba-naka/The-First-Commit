@@ -956,6 +956,29 @@ def test_crash_after_sending_does_not_ask_twice(live, server, monkeypatch):
     engine.close()
 
 
+def test_daily_savings_through_the_separate_gateway(live, server):
+    log, ready, door = open_log(live.root / "log" / "gateway.log"), threading.Event(), live.root / "pintu.json"
+    host = GatewayHost(live.access(run_cap_usd=Decimal("0.5")), live.clock, log)
+    thread = threading.Thread(target=serve, args=(host, door, lambda address: ready.set(), True), daemon=True)
+    thread.start()
+    assert ready.wait(10)
+    remote = RemoteAccess(door)
+    config = NaturalConfig(mode="live", days=2, energy_ae=500_000, refill="tabungan")
+    _, engine = create_natural_run(live.runs, config, live.clock, access=remote, run_id="harian")
+    try:
+        engine.step_day()
+        live.clock.elapsed += 86_400
+        engine.step_day()
+        assert [r["period"] for r in happened(engine, "energy_released")] == [1, 2]
+        assert shown_to(server, "a01", 1)[0]["energy_left"] == 1666
+        replay(engine.store)
+    finally:
+        engine.close()
+        remote.close()
+        thread.join(10)
+        close_log(log)
+
+
 def test_the_separate_gateway_gives_the_same_natural_world(live, server):
     _, engine = live.start(name="langsung", days=3)
     engine.run_until()

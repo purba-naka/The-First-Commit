@@ -28,7 +28,7 @@ DOOR = Path("private") / "gateway.json"
 LOG = Path("private") / "logs" / "gateway.log"
 LOG_BYTES = 1_000_000
 LOG_FILES = 5
-PROTOCOL = 3
+PROTOCOL = 5
 
 
 class GatewayRefused(ValueError):
@@ -107,8 +107,8 @@ class GatewayHost:
             ledger = self._provider({**request, "mind": "rencana"}).ledger
             getattr(ledger, op)(*request["args"])
             return {}
-        if op == "charges":
-            return {"charges": self._provider({**request, "mind": "rencana"}).charges()}
+        if op in ("charges", "cycle", "savings"):
+            return {op: getattr(self._provider({**request, "mind": "rencana"}), op)()}
         if op not in ("handles", "decide", "lost"):
             raise GatewayRefused(f"perintah {op} tidak dikenal")
         provider, decision_id = self._provider(request), request["decision_id"]
@@ -212,13 +212,22 @@ class RemoteGateway:
         self._access, self._run_id, self._mind = access, run_id, mind
         self.ledger = RemoteLedger(access, run_id)
 
-    def charges(self) -> dict[str, int]:
+    def _books(self, op: str) -> Any:
         if self._access.lost:
-            return {}
+            return None
         try:
-            return self._access.ask("charges", run_id=self._run_id)["charges"]
+            return self._access.ask(op, run_id=self._run_id)[op]
         except GatewayMissing:
-            return {}
+            return None
+
+    def savings(self) -> dict[str, Any]:
+        return self._access.ask("savings", run_id=self._run_id)["savings"]
+
+    def cycle(self) -> str | None:
+        return self._books("cycle")
+
+    def charges(self) -> dict[str, int]:
+        return self._books("charges") or {}
 
     def portraits(self) -> RemoteGateway:
         return RemoteGateway(self._access, self._run_id, "jati")

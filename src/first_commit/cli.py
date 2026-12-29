@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import signal
 import sqlite3
 import sys
 from decimal import Decimal
@@ -25,6 +26,7 @@ from .estimate import estimate_natural, render_estimate
 from .experiment import ExperimentStopped, create_design, run_experiment
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
+from .keeper import AlreadyKept, Keeper, read_status
 from .lineage import create_lineage_design, render_family, run_lineage
 from .live import LIVE_LEDGER, LiveAccess, account, reconcile, verify_price
 from .load import load_test
@@ -92,6 +94,7 @@ FAILURES = (
     ReplayMismatch,
     ExperimentStopped,
     TrialPostponed,
+    AlreadyKept,
     sqlite3.Error,
 )
 
@@ -262,6 +265,13 @@ def build_parser() -> argparse.ArgumentParser:
     guess.add_argument("--seconds-per-day", type=float, default=600)
     guess.add_argument("--run-cap-usd", type=Decimal)
     guess.add_argument("--max-calls", type=int)
+    keep = commands.add_parser("keep", help="jaga satu dunia natural agar hidup terus, untuk server")
+    keep.add_argument("--runs-dir", type=Path, default=Path("runs"))
+    keep.add_argument("--name", default="dunia")
+    keep.add_argument("--mode", choices=["fixture", "live"], default="fixture")
+    keep.add_argument("--seed", type=int, help="hanya dipakai saat dunia dibuat, bawaan dari pengaturan")
+    keep.add_argument("--minutes-per-day", type=float, help="menit nyata per hari simulasi, bawaan dari pengaturan")
+    keep.add_argument("--status", action="store_true", help="tampilkan keadaan terakhir lalu selesai")
     commands.add_parser("check", help="periksa ledger dan biaya tertahan sebelum mode live")
     commands.add_parser("gateway", help="jalankan proses terpisah yang memegang key dan ledger")
     histories = commands.add_parser("timelines", help="bandingkan empat cabang dari masa lalu yang sama")
@@ -586,6 +596,31 @@ def _restore_backup(args: argparse.Namespace) -> None:
         print("mode live ditutup sampai ledger dicocokkan dengan provider, lihat first-commit check")
 
 
+def _keep(args: argparse.Namespace) -> None:
+    if args.status:
+        found = read_status(args.runs_dir / args.name)
+        if not found:
+            raise LookupError(f"dunia {args.name} belum pernah dijaga di {args.runs_dir}")
+        print(f"{args.name} · hari {found.get('day', 0)} · {found.get('note', 'belum ada catatan')}")
+        print(f"dicatat {found.get('noted_at', '-')} · hari berikutnya {found.get('next_at', '-')}")
+        return
+    settings, live = load_settings(), args.mode == "live"
+    keeper = Keeper(
+        args.runs_dir,
+        args.name,
+        settings.seed if args.seed is None else args.seed,
+        float(settings.minutes_per_day) if args.minutes_per_day is None else args.minutes_per_day,
+        SystemClock(),
+        live_access if live else None,
+        None if live else load_natural_fixture("natural_observe_demo"),
+        log=lambda line: print(line, flush=True),
+    )
+    for name in ("SIGTERM", "SIGINT"):
+        signal.signal(getattr(signal, name), keeper.stop)
+    keeper.run()
+    print("penjaga berhenti", flush=True)
+
+
 def _estimate(args: argparse.Namespace) -> None:
     settings = load_settings()
     model = args.model or settings.model
@@ -865,7 +900,13 @@ def _existing(args: argparse.Namespace) -> None:
     live = store.manifest().config.mode == "live"
     if args.command == "resume":
         store.paused = False
+    kept = natural and store.manifest().config.refill
     store.close()
+    if kept and args.command == "resume":
+        print(f"jeda {path.name} dilepas, hari berikutnya dijalankan oleh keep")
+        return
+    if kept:
+        raise ValueError(f"{path.name} dijalankan oleh keep, perintah {args.command} tidak berlaku")
     observer = daily_observer(path) if natural else None
     engine = reopen(path, clock, engine_access(args) if live else None, observer)
     if args.command in ("resume", "run-until"):
@@ -931,6 +972,8 @@ def main(argv: list[str] | None = None) -> int:
             changed = [name for name, r in found["same"].items() if r["differences"]]
             print(f"pengamat {'MENGUBAH dunia pada ' + ', '.join(changed) if changed else 'tidak mengubah dunia'}")
             print(f"hasil: {args.to / 'bias_checks.md'}")
+        elif args.command == "keep":
+            _keep(args)
         elif args.command == "estimate":
             _estimate(args)
         elif args.command == "load-test":

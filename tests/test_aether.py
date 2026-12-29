@@ -218,6 +218,67 @@ def test_daily_release_follows_real_time_only(path, clock):
     book.close()
 
 
+def savings_cycle(book, cycle, cap=30_002):
+    book.open_cycle(cycle, book.clock.utcnow(), 30, cap)
+    book.allocate(cycle, "pool", "life", cap)
+    book.allocate(cycle, "world", "w1", cap)
+    book.allocate(cycle, "run", "r1", cap, parent="w1")
+    book.allocate_savings(cycle, "w1", ("h01", "h02"), cap)
+
+
+def test_savings_are_funded_before_equal_daily_shares(path, clock):
+    book = Ledger(path, "fixture", clock)
+    savings_cycle(book, "c1")
+    assert book.available("agent", "w1/h01") == 500
+    with pytest.raises(Denied, match="saldo_agent"):
+        send(book, "too_soon", COST_700)
+    clock.elapsed += 86_399
+    assert book.available("agent", "w1/h01") == 500
+    clock.elapsed += 1
+    send(book, "spent", COST_700)
+    book.settle("spent", USED_450, "bill")
+    assert book.available("agent", "w1/h01") == 550
+    clock.elapsed += 28 * 86_400
+    assert book.available("agent", "w1/h01") == 15_001 - 450
+    clock.elapsed += 86_400
+    savings_cycle(book, "c2")
+    snapshot = book.savings("w1")
+    assert snapshot["saved"] == {"h01": 14_551, "h02": 15_001}
+    assert snapshot["share_ae"] == 225
+    assert snapshot["energy"] == {"h01": 14_558, "h02": 15_008}
+    assert book.available("agent", "w1/h01") == 14_558
+    book.close()
+    book = Ledger(path, "fixture", clock)
+    savings_cycle(book, "c2")
+    assert book.savings("w1") == snapshot
+    clock.elapsed += 29 * 86_400
+    assert sum(book.savings("w1")["energy"].values()) == 30_002
+    clock.elapsed += 86_400
+    savings_cycle(book, "c3")
+    assert book.savings("w1")["saved"] == {"h01": 14_776, "h02": 15_001}
+    assert book.savings("w1")["share_ae"] == 112
+    assert book.audit() == []
+    book.close()
+
+
+def test_savings_wait_for_old_bills_and_full_savings_leave_no_new_money(path, clock):
+    book = Ledger(path, "fixture", clock)
+    savings_cycle(book, "c1")
+    clock.elapsed += 86_400
+    send(book, "uncertain", COST_700)
+    book.hold("uncertain", "timeout")
+    clock.elapsed += 30 * 86_400
+    with pytest.raises(LedgerError, match="tagihan"):
+        savings_cycle(book, "c2")
+    assert book.available("agent", "w1/h01") == 0
+    book.release("uncertain", "tidak ditagih")
+    savings_cycle(book, "c2")
+    assert book.savings("w1")["share_ae"] == 0
+    assert book.savings("w1")["energy"] == {"h01": 15_001, "h02": 15_001}
+    assert book.audit() == []
+    book.close()
+
+
 def test_call_limit_per_run(path, clock):
     book = Ledger(path, "fixture", clock)
     fund(book, cap=6000, max_calls=1)

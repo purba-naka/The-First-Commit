@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup The First Commit
+
+[Service]
+Type=oneshot
+User=firstcommit
+Group=firstcommit
+WorkingDirectory=/var/lib/first-commit
+Environment=FIRST_COMMIT_ENV_FILE=/etc/first-commit/env PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/bin/bash /opt/first-commit/deploy/backup.sh
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/first-commit /var/backups/first-commit
+ProtectHome=yes
+PrivateTmp=yes

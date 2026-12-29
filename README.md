@@ -79,6 +79,10 @@ Mode live mati secara bawaan dan bisa menagih uang nyata. Sebelum memakainya, ba
 uv run --frozen first-commit estimate --days 30
 ```
 
+## Server
+
+`first-commit keep` menjaga satu dunia natural agar hidup terus: satu hari simulasi per interval, berhenti menunggu bila jatah kurang, dan mengisi ulang energi setiap siklus biaya. Cara memasangnya di Ubuntu ada di [deploy/VPS.md](deploy/VPS.md).
+
 ## Dokumen
 
 - [OPERATIONS.md](OPERATIONS.md): menjalankan, menghentikan, backup dan pemulihan.

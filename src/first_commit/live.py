@@ -27,7 +27,7 @@ from .senate import energy_shares
 from .settings import Settings
 from .worlds import NATURAL
 from .worlds.natural import quota
-from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS
+from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, RULES_OF_PROMPT, SAVINGS_PROMPT
 from .worlds.natural_types import BEINGS, NaturalManifest
 
 LIVE_LEDGER = Path("private") / "billing.sqlite"
@@ -233,7 +233,7 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
 
 
 def describe_provider(model_id: str | None, prompt_version: str = NATURAL_PROMPT) -> dict[str, Any]:
-    if prompt_version not in NATURAL_PROMPTS:
+    if prompt_version not in RULES_OF_PROMPT:
         raise ValueError(f"prompt {prompt_version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     if model_id is None:
         price, adapter = NATURAL_FIXTURE_PRICE, FIXTURE_ADAPTER
@@ -254,6 +254,8 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
     if settings.model != config.model_id:
         raise LiveNotReady(f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}")
+    if (config.refill == "tabungan") != (manifest.prompt_version == SAVINGS_PROMPT):
+        raise LiveNotReady("aturan tabungan dan prompt tidak sesuai")
     now = describe_provider(config.model_id, manifest.prompt_version)
     if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:
         raise LiveNotReady(f"batas eksperimen: {', '.join(changed)} berubah sejak dunia dibuat, tidak ada kiriman baru")
@@ -266,12 +268,16 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         if problems := ledger.audit():
             raise LiveNotReady(f"ledger tidak konsisten: {'; '.join(problems[:3])}")
         cycle_id, world = ensure_live_cycle(access, ledger, clock), manifest.world_id
-        if ledger.funded_elsewhere(world, cycle_id):
+        if not config.refill and ledger.funded_elsewhere(world, cycle_id):
             raise LiveNotReady("batas eksperimen: siklus biaya berganti sejak dunia dibuat")
         ledger.allocate(cycle_id, "world", world, run_cap)
         ledger.allocate(cycle_id, "run", manifest.run_id, run_cap, parent=world, max_calls=settings.run_cap_calls)
-        for agent_id in BEINGS:
-            ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
+        if config.refill == "tabungan":
+            ledger.recover(manifest.run_id)
+            ledger.allocate_savings(cycle_id, world, BEINGS, config.energy_ae)
+        else:
+            for agent_id in BEINGS:
+                ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
         transport = NaturalTransport(
             access.client, settings.price, config.option_order, manifest.prompt_version, config.seed
         )
