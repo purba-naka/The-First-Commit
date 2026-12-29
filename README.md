@@ -60,7 +60,7 @@ Individu yang kehabisan jatah berstatus tertunda. Itu tidak pernah dihitung seba
 | `fork`, `compare`, `chronicle`, `pair`, `laws`, `family`, `stories`, `contracts` | ya | ditolak sebelum ada yang berubah |
 | Skenario, kebijakan, strategi, routing, skill, memori otomatis, kelahiran | ya | ditolak sebelum run dibuat |
 | `--guidance gentle` | tidak | belum tersedia |
-| `--mode live` | ya, dengan izin | ya, dengan izin. Baru [tiga uji pendek](experiments/natural-llm-3-20261225-live/hasil.md) |
+| `--mode live` | ya, dengan izin | ya, dengan izin. Baru [tiga uji pendek](experiments/natural-llm-3-20261225-live/hasil.md) dan [satu observasi 30 hari](experiments/natural-observasi-30-live/hasil.md) |
 
 ## Tes
 

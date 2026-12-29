@@ -50,7 +50,7 @@ uv run first-commit natural-checks --to hasil-cek
 - Tagihan yang baru pasti setelah `reconcile` mengubah sisa energi individu mulai pengamatan berikutnya. Perubahannya tercatat sebagai `energy_corrected`, dan hari yang sudah lewat tidak ditulis ulang.
 - `terkirim` berarti permintaan sampai ke provider. `diproses` berarti ada bukti model membacanya. Saat provider membatasi laju, pesan tetap di kotak masuk sampai benar-benar dijawab.
 - `report` menampilkan satu individu dan satu hari yang diundi dari seed sebelum run dimulai. Mulai audit dari sana supaya tidak memilih cerita yang menarik saja.
-- Dunia ini sudah dicoba dengan LLM dalam tiga uji pendek, 264 permintaan dan 20.524 Æ. [Uji terakhir](experiments/natural-llm-3-20261225-live/hasil.md) belum memenuhi semua ambang, jadi observasi 30 hari belum disarankan.
+- Dunia ini sudah dicoba dengan LLM dalam tiga uji pendek, 264 permintaan dan 20.524 Æ, lalu [satu observasi 30 hari](experiments/natural-observasi-30-live/hasil.md), 255 permintaan dan 43.662 Æ. Observasi itu tidak memenuhi dua dari tiga syarat kelayakan: jawaban sah 88,2%, dan energi individu habis mulai hari 25.
 
 Sebelum observasi berbayar:
 

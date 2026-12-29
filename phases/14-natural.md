@@ -62,6 +62,7 @@ Hasil lengkap ada di [berkas verifikasi](../experiments/natural-20261225-fixture
 
 - Pilihan pada demo dibuat generator sintetis, jadi tidak mengatakan apa pun tentang perilaku model.
 - Tiga uji LLM pendek sudah dijalankan: [pertama](../experiments/natural-llm-20261225-live/hasil.md), [kedua](../experiments/natural-llm-2-20261225-live/hasil.md) dan [ketiga](../experiments/natural-llm-3-20261225-live/hasil.md). Uji ketiga gagal pada empat ambang, terutama karena pesan melebihi 160 karakter dan `drop` di lokasi penuh.
+- [Observasi 30 hari](../experiments/natural-observasi-30-live/hasil.md) dengan `natural-3` dan `alam-id-4`: biaya dan replay cocok, tetapi jawaban sah 88,2% dan 12,1% kesempatan tertunda karena energi individu habis mulai hari 25. Dunia menjadi penuh sekitar hari 10.
 - Jawaban model tidak tetap. Untuk sepuluh permintaan yang sama persis, lima menghasilkan jenis tindakan berbeda. Seed mengunci lingkungan, bukan pilihan model.
 - Kontrol posisi dan urutan opsi sudah tersedia, tetapi pengaruh urutan opsi baru bermakna saat diuji dengan LLM.
 - Laporan menunjukkan apa yang tersedia, apa yang terkirim dan apa yang terjadi. Motif tidak direkam dan tidak disimpulkan.
