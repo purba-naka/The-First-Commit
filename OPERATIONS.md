@@ -127,6 +127,19 @@ Langkah membuka live lagi setelah pemulihan:
 
 Jangan mengganti ledger dengan salinan yang lebih lama hanya karena dunianya dikembalikan ke hari yang lebih awal. Ledger terbaru selalu yang benar.
 
+### Ledger hilang atau tertinggal
+
+Jurnal setiap dunia live di `runs/` mencatat permintaan yang sudah dikirim. Bila salah satunya tidak ada di ledger, ledger dianggap hilang, kosong atau tertinggal:
+
+- tidak ada kiriman baru, juga untuk dunia lain dan siklus baru;
+- `check` dan `preflight --keep` menyebut jumlah permintaan yang hilang;
+- `backup` ditolak, jadi backup lama yang masih utuh tidak tergeser;
+- `restore-backup` tetap memulihkan data, tetapi memberi peringatan.
+
+Jalan keluarnya hanya memulihkan ledger yang sesuai. Tidak ada perintah untuk melewati pemeriksaan ini.
+
+Pemeriksaan ini tidak bisa mendeteksi ledger dan dunia yang sama-sama dikembalikan ke keadaan lama (misalnya snapshot seluruh server), folder dunia yang ikut terhapus, atau biaya di luar dunia `runs/`. Untuk itu pegangannya tetap spend limit API key di CosmosIn.
+
 Setelah program mati mendadak, cukup jalankan `resume`. Permintaan yang statusnya tidak pasti ditahan dan tidak dikirim ulang.
 
 ### Kembali ke versi program lama

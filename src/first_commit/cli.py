@@ -4,7 +4,9 @@ import argparse
 import signal
 import sqlite3
 import sys
+from dataclasses import replace
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -104,8 +106,12 @@ def live_access() -> LiveAccess:
     return LiveAccess.from_settings(load_settings())
 
 
+def live_access_for(runs_dir: Path) -> LiveAccess:
+    return replace(live_access(), runs_dir=runs_dir)
+
+
 def engine_access(args: argparse.Namespace) -> LiveAccess | RemoteAccess:
-    return RemoteAccess() if args.via_gateway else live_access()
+    return RemoteAccess() if args.via_gateway else live_access_for(args.runs_dir)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -602,6 +608,8 @@ def _restore_backup(args: argparse.Namespace) -> None:
         for name, count in found["partial"].items():
             print(f"PARSIAL: {count} keputusan berbayar di {name} tidak punya jawaban. Tidak dikirim ulang, akan tercatat unknown")
         print("mode live ditutup sampai ledger dicocokkan dengan provider, lihat first-commit check")
+    if found["gap"]:
+        print(f"PERINGATAN: {found['gap']}")
 
 
 def _day_length(text: str) -> float:
@@ -626,7 +634,7 @@ def _keep(args: argparse.Namespace) -> None:
         settings.seed if args.seed is None else args.seed,
         float(settings.minutes_per_day) if args.minutes_per_day is None else args.minutes_per_day,
         SystemClock(),
-        live_access if live else None,
+        partial(live_access_for, args.runs_dir) if live else None,
         None if live else load_natural_fixture("natural_observe_demo"),
         log=lambda line: print(line, flush=True),
         prompt_version=VARIANTS[settings.variant],
@@ -795,7 +803,7 @@ def _models() -> None:
 
 
 def _preflight(args: argparse.Namespace) -> int:
-    access = live_access()
+    access = live_access_for(args.runs_dir)
     price = access.settings.price
     if price is None or access.settings.api_key is None:
         raise ValueError(f"belum siap: {', '.join(access.settings.missing_for_live())}")

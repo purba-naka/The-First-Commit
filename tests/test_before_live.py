@@ -332,7 +332,7 @@ def test_r5_a_bill_missing_from_the_ledger_is_not_ignored(server):
         db.execute(f"DELETE FROM {table} WHERE attempt_id LIKE '%/a01-d001-a1'")
     db.commit()
     db.close()
-    assert "a01-d001 tercatat di dunia tetapi tidak ada di ledger" in keep(server) and server.days() == 0
+    assert "1 permintaan dunia tidak ada di ledger" in keep(server) and server.days() == 0
 
 
 # R1

@@ -18,7 +18,7 @@ from .backup import Busy, work_lock
 from .chronos import LEDGER_NAME, Engine
 from .clock import Clock
 from .gateway import Gateway, NoTransport
-from .live import LiveAccess, LiveNotReady, natural_mismatch, reconcile
+from .live import LiveAccess, LiveNotReady, billing_gaps, natural_mismatch, reconcile
 from .models import Event
 from .observer import WINDOW_DAYS, daily_observer
 from .providers import DeliveryTimeout, NotSent
@@ -198,7 +198,9 @@ def outlook(access: LiveAccess, runs_dir: Path, name: str | None, clock: Clock) 
         found.notes.append(f"{name} belum ada, akan dibuat dari hari 0")
     if settings.stop_at and now >= settings.stop_at and needed:
         found.held.append(f"jadwal berhenti sudah lewat sejak {utc(settings.stop_at)}")
-    if access.ledger_path.is_file():
+    if gap := billing_gaps(access.ledger_path, runs_dir):
+        found.wrong.append(gap)
+    elif access.ledger_path.is_file():
         _check_ledger(found, access, name, manifest, needed, last_cost, clock)
     return found
 
@@ -301,6 +303,8 @@ class Keeper:
 
     def _turn(self) -> Turn:
         now, last_cost, needed = self.clock.utcnow(), 0, len(BEINGS)
+        if self.open_access and (gap := billing_gaps(self.open_access().ledger_path, self.runs_dir)):
+            return Turn(RETRY_SECONDS, f"tertahan: {gap}")
         if (self.path / DB_NAME).is_file():
             store = open_store(self.path, self.clock)
             try:

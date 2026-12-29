@@ -22,6 +22,7 @@ from .providers.cosmosin import (
     request_key,
 )
 from .providers.natural import FIXTURE_ADAPTER, NATURAL_FIXTURE_PRICE, NaturalTransport, natural_sampling
+from .guard import describe, unrecorded
 from .routing import RULE, RoutedProvider
 from .senate import energy_shares
 from .settings import Settings
@@ -45,6 +46,7 @@ class LiveAccess:
     client: CosmosinClient
     ledger_path: Path = LIVE_LEDGER
     pool: str = "life"
+    runs_dir: Path | None = None
 
     @classmethod
     def from_settings(cls, settings: Settings) -> LiveAccess:
@@ -87,7 +89,14 @@ def _ae(usd: Decimal) -> int:
     return int(usd * 1_000_000)
 
 
+def billing_gaps(ledger_path: Path, runs_dir: Path | None = None) -> str | None:
+    found = unrecorded({ledger_path.parent.parent / "runs", runs_dir} - {None}, ledger_path)
+    return describe(found) if found else None
+
+
 def ensure_live_cycle(access: LiveAccess, ledger: Ledger, clock: Clock) -> str:
+    if gap := billing_gaps(access.ledger_path, access.runs_dir):
+        raise LiveNotReady(gap)
     cap = _ae(access.settings.cycle_cap_usd)
     cycle = ledger.current_cycle()
     if cycle is None:

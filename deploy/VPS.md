@@ -147,6 +147,7 @@ Setelah dipulihkan, mode live tertutup sampai biaya dicocokkan. Langkahnya ada d
 
 ## Batas
 
+- Ledger yang hilang atau tertinggal dari jurnal dunia menghentikan kiriman dan backup, lihat [OPERATIONS.md](../OPERATIONS.md#ledger-hilang-atau-tertinggal). Snapshot server yang mengembalikan keduanya sekaligus tidak terdeteksi, jadi spend limit di CosmosIn tetap wajib.
 - Satu dunia per server, sepuluh individu, satu model.
 - Pada uji sintetis dengan catatan panjang, dunia berumur 400 hari butuh sekitar 4 detik per hari simulasi dan 0,37 MB per hari. Waktu ini terus naik, jadi interval di bawah 30 menit tidak disarankan untuk dunia yang ingin hidup lebih dari beberapa bulan.
 - Belum ada tampilan web. Pengamatan lewat terminal.

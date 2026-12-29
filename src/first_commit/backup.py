@@ -11,6 +11,7 @@ from typing import Any
 
 from .aether import Ledger
 from .clock import Clock
+from .guard import describe, unrecorded
 from .models import SCHEMA_VERSION, Strict
 
 INDEX = "backup.json"
@@ -136,6 +137,8 @@ def create_backup(
         )
         (stage / INDEX).write_text(index.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
         check_backup(stage)
+        if gaps := unrecorded([stage / "runs"], stage / LEDGER):
+            raise BackupRejected(f"{describe(gaps)}. Backup tidak dibuat")
         if target.exists():
             target.rmdir()
         stage.rename(target)
@@ -201,15 +204,22 @@ def restore_backup(source: Path, runs_dir: Path, ledger: Path, clock: Clock) -> 
             book.mark_restored(f"backup {index.created_at}" + (f" (parsial: {lost})" if lost else ""))
         finally:
             book.close()
+    gaps = unrecorded([runs_dir], ledger)
     return {
-        "runs": len(runs), "ledger": LEDGER in targets, "pending": waiting, "problems": problems, "partial": partial
+        "runs": len(runs), "ledger": LEDGER in targets, "pending": waiting, "problems": problems, "partial": partial,
+        "gap": describe(gaps) if gaps else None,
     }
 
 
-def readiness(ledger: Path, clock: Clock) -> dict[str, Any]:
+def readiness(ledger: Path, clock: Clock, runs_dir: Path | None = None) -> dict[str, Any]:
+    gaps = unrecorded({ledger.parent.parent / "runs", runs_dir} - {None}, ledger)
+    missing = [describe(gaps)] if gaps else []
     if not ledger.is_file():
-        return {"ready": True, "reasons": []}
-    book = Ledger(ledger, "live", clock)
+        return {"ready": not missing, "reasons": missing}
+    try:
+        book = Ledger(ledger, "live", clock)
+    except sqlite3.DatabaseError:
+        return {"ready": False, "reasons": [*missing, "ledger rusak, tidak terbaca"]}
     try:
         statement = book.statement()
         reasons = [f"audit: {problem}" for problem in book.audit()]
@@ -221,6 +231,7 @@ def readiness(ledger: Path, clock: Clock) -> dict[str, Any]:
                 reasons.append(f"anomali {a['anomaly_id']} terbuka: {a['kind']}{partial}")
         if book.stop_reason:
             reasons.append(f"pengiriman berhenti: {book.stop_reason}")
+        reasons += missing
         return {"ready": not reasons, "reasons": reasons}
     finally:
         book.close()
