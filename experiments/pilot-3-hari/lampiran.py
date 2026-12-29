@@ -27,6 +27,15 @@ PROBLEMS = {
     "tanpa_bukti": "status akhir tidak didukung riwayat ledger",
     "ganda_dunia": "ganda di event dunia",
 }
+IDENTITY = ("salah_run", "salah_identitas")
+SHARES = {
+    "teratribusi": "teratribusi ke hari dan individu, hari dinilai",
+    "luar": "teratribusi, di luar hari dinilai",
+    "identitas": "identitas bermasalah, tidak dibebankan ke individu mana pun",
+    "ganda_dunia": "ganda di event dunia",
+    "ganda_ledger": "ganda di ledger",
+    "tak_terpetakan": "tanpa pasangan di dunia",
+}
 
 
 class Unreadable(Exception):
@@ -70,6 +79,18 @@ def load_ledger(path: Path) -> tuple[str, dict[str, dict]]:
     return kind, rows
 
 
+def control_total(path: Path, run: str) -> tuple[int, int]:
+    """Jumlah transaksi dan biaya final satu run, langsung dari ledger tanpa melihat hasil pencocokan."""
+    db = connect(path)
+    try:
+        return tuple(db.execute(
+            "SELECT COUNT(*), COALESCE(SUM((SELECT s.actual_ae FROM settlements s WHERE s.attempt_id = r.attempt_id)), 0) "
+            "FROM reservations r WHERE r.run_id = ?", (run,)
+        ).fetchone())
+    finally:
+        db.close()
+
+
 def proven(row: dict) -> bool:
     """Riwayat ledger harus memuat ketidakpastian, lalu berakhir pada status dan nominal yang sama dengan tabel."""
     history = row["history"]
@@ -81,13 +102,13 @@ def proven(row: dict) -> bool:
     return bool(last["detail"]) if row["status"] == "released" else row["actual_ae"] is not None
 
 
-def classify(run: str, world: str, events: list[tuple[dict, str]], ledger: dict[str, dict]) -> tuple[list[dict], list[dict]]:
-    """Satu baris per ID permintaan di dunia, lalu baris ledger run ini yang tidak dikenal dunia."""
+def classify(run: str, world: str, events: list[tuple[dict, str]], ledger: dict[str, dict]) -> list[dict]:
+    """Satu baris per ID permintaan di dunia. row hanya terisi bila seluruh identitasnya cocok."""
     seen: dict[str, list[tuple[dict, str]]] = defaultdict(list)
     for event, at in events:
         if event["kind"] == "attempt_recorded":
             seen[event["payload"]["attempt_id"]].append((event, at))
-    used, found = set(), []
+    found = []
     for attempt, entries in seen.items():
         event, at = entries[0]
         p, lid = event["payload"], f"{run}/{attempt}"
@@ -97,18 +118,22 @@ def classify(run: str, world: str, events: list[tuple[dict, str]], ledger: dict[
             if r["world_id"] == world and r["attempt_id"].rpartition("/")[2] == attempt
             and (r["run_id"] != run or not r["attempt_id"].startswith(f"{run}/"))
         ]
+        wrong = [
+            label for name, expected, label in (
+                ("run_id", run, "run"), ("world_id", world, "dunia"),
+                ("decision_id", p["decision_id"], "keputusan"), ("owner_id", f"{world}/{p['owner_id']}", "individu"),
+            ) if row and row[name] != expected
+        ]
         item = {
             "id": lid, "day": event["day"], "agent": p["owner_id"], "decision": p["decision_id"], "at": at,
             "then": p["billing_status"], "historical": p["cost_ae"], "reserved": p["reserved_ae"],
-            "count": len(entries), "row": row if row and (
-                row["run_id"], row["world_id"], row["decision_id"], row["owner_id"]
-            ) == (run, world, p["decision_id"], f"{world}/{p['owner_id']}") else None,
-            "elsewhere": elsewhere or ([row] if row else []),
+            "count": len(entries), "row": None if wrong else row, "wrong": wrong, "elsewhere": [row] if row else elsewhere,
         }
         if len(entries) > 1:
             item["kind"] = "ganda_dunia"
         elif item["row"] is None:
-            item["kind"] = "salah_run" if row or elsewhere else "hilang"
+            here = any(r["run_id"] == run for r in item["elsewhere"])
+            item["kind"] = "salah_identitas" if here else "salah_run" if item["elsewhere"] else "hilang"
         else:
             status, final, then = row["status"], row["actual_ae"], p["cost_ae"]
             if then is not None:
@@ -119,15 +144,39 @@ def classify(run: str, world: str, events: list[tuple[dict, str]], ledger: dict[
                 item["kind"] = "tanpa_bukti"
             else:
                 item["kind"] = "susulan_dibayar" if status == "settled" else "dibebaskan"
-        used |= {r["attempt_id"] for r in ([row] if row else []) + elsewhere}
         found.append(item)
-    decisions = {i["decision"] for i in found}
-    extra = [
-        {**r, "kind": "ganda_ledger" if r["decision_id"] in decisions else "tak_terpetakan"}
-        for lid, r in ledger.items()
-        if lid not in used and (r["run_id"] == run or lid.startswith(f"{run}/"))
-    ]
-    return found, extra
+    return found
+
+
+def shares(run: str, items: list[dict], ledger: dict[str, dict], days: int) -> dict[str, list[dict]]:
+    """Setiap transaksi ledger milik run ini masuk tepat satu golongan, dimulai dari ledger dan bukan dari pasangan."""
+    pair, decisions = {i["id"]: i for i in items}, {i["decision"] for i in items}
+    suspect = {r["attempt_id"] for i in items if i["row"] is None for r in i["elsewhere"]}
+    found = {name: [] for name in SHARES}
+    for lid, r in ledger.items():
+        if r["run_id"] != run:
+            continue
+        item = pair.get(lid)
+        if lid in suspect:
+            name = "identitas"
+        elif item is None:
+            name = "ganda_ledger" if r["decision_id"] in decisions else "tak_terpetakan"
+        elif not 1 <= item["day"] <= days:
+            name = "luar"
+        else:
+            name = "ganda_dunia" if item["kind"] == "ganda_dunia" else "teratribusi"
+        found[name].append(r)
+    return found
+
+
+def moved_rows(run: str, items: list[dict], ledger: dict[str, dict]) -> list[dict]:
+    """Transaksi run ini yang tercatat dengan run_id lain. Tidak masuk total run ini."""
+    ids = {r["attempt_id"] for i in items if i["kind"] == "salah_run" for r in i["elsewhere"]}
+    return [r for lid, r in ledger.items() if r["run_id"] != run and (lid in ids or lid.startswith(f"{run}/"))]
+
+
+def total_of(rows: list[dict]) -> int:
+    return sum(r["actual_ae"] or 0 for r in rows)
 
 
 def final_of(item: dict) -> int:
@@ -138,7 +187,8 @@ def money(ae: int) -> str:
     return f"{ae} Æ (${ae / 1_000_000:.6f})"
 
 
-def costs(run: str, kind: str, items: list[dict], extra: list[dict], days: int) -> list[str]:
+def costs(run: str, kind: str, items: list[dict], ledger: dict[str, dict], control: tuple[int, int], days: int) -> list[str]:
+    parts, moved = shares(run, items, ledger, days), moved_rows(run, items, ledger)
     inside = [i for i in items if 1 <= i["day"] <= days]
     outside = [i for i in items if not 1 <= i["day"] <= days]
     by = defaultdict(list)
@@ -170,14 +220,16 @@ def costs(run: str, kind: str, items: list[dict], extra: list[dict], days: int) 
 
     lines.append("3. Masalah pencocokan per ID")
     for name, label in PROBLEMS.items():
-        lines.append(f"   {label}: {len(by[name])}")
-        for i in by[name]:
+        rows = [i for i in inside if i["kind"] == name or (name == "salah_run" and i["kind"] in IDENTITY)]
+        lines.append(f"   {label}: {len(rows)}")
+        for i in rows:
             row, other = i["row"], ", ".join(f"{r['attempt_id']} (run {r['run_id']}, {r['owner_id']})" for r in i["elsewhere"])
+            if i["kind"] == "salah_identitas":
+                other += f", final {total_of(i['elsewhere'])} Æ, tidak cocok: {', '.join(i['wrong']) or 'ID'}"
             ledger_text = f"{row['status']} {row['actual_ae'] if row['actual_ae'] is not None else '-'} Æ" if row else other or "tidak ada"
             then = "belum diketahui" if i["historical"] is None else f"{i['historical']} Æ"
             lines.append(f"     {i['id']} hari {i['day']}: dunia {then} ×{i['count']}, ledger {ledger_text}")
-    double = [r for r in extra if r["kind"] == "ganda_ledger"]
-    loose = [r for r in extra if r["kind"] == "tak_terpetakan"]
+    double, loose = parts["ganda_ledger"], parts["tak_terpetakan"]
     for label, rows in (("ganda di ledger (keputusan sama, ID lain)", double), ("di ledger tetapi belum dapat dipetakan ke hari", loose)):
         lines.append(f"   {label}: {len(rows)}, final {sum(r['actual_ae'] or 0 for r in rows)} Æ")
         lines += [f"     {r['attempt_id']}: {r['status']} {r['actual_ae'] if r['actual_ae'] is not None else '-'} Æ" for r in rows]
@@ -189,7 +241,7 @@ def costs(run: str, kind: str, items: list[dict], extra: list[dict], days: int) 
     final = sum(final_of(i) for i in unique)
     history = sum(i["historical"] for i in known)
     explained = sum(final_of(i) for i in paid)
-    loose_ids = [i for i in unique if i["kind"] in ("berbeda", "hilang", "salah_run", "tanpa_bukti")]
+    loose_ids = [i for i in unique if i["kind"] in ("berbeda", "hilang", "tanpa_bukti", *IDENTITY)]
     gaps = [final_of(i) - (i["historical"] or 0) for i in loose_ids]
     lines.append(f"   ledger final hari 1..{days}: {money(final)}")
     lines.append(f"   dunia saat dicatat: {money(history)}")
@@ -201,12 +253,26 @@ def costs(run: str, kind: str, items: list[dict], extra: list[dict], days: int) 
     )
     if by["ganda_dunia"]:
         lines.append(f"   ganda di event dunia tidak dimasukkan ke angka di atas: {len(by['ganda_dunia'])} ID")
-    ledger_run = sum(r["actual_ae"] or 0 for r in [*(i["row"] for i in items if i["row"]), *extra])
-    parts = final + sum(final_of(i) for i in by["ganda_dunia"]) + outside_final + sum(r["actual_ae"] or 0 for r in extra)
+    number, total = control
+    lines.append(f"   seluruh run {run} di ledger: {money(total)} = hari dinilai + golongan lain di bawah ({number} transaksi, dihitung langsung dari ledger)")
+    for name, label in SHARES.items():
+        rows = parts[name]
+        waiting = sum(r["reserved_ae"] for r in rows if r["status"] in HANGING)
+        lines.append(
+            f"     {label}: {len(rows)} transaksi, {total_of(rows)} Æ" + (f", ditambah {waiting} Æ ditahan yang belum pasti" if waiting else "")
+        )
+    count, amount = sum(map(len, parts.values())), sum(map(total_of, parts.values()))
     lines.append(
-        f"   seluruh run {run} di ledger: {money(ledger_run)} = hari dinilai + ganda dunia + luar jendela + ledger tanpa pasangan"
-        + ("" if parts == ledger_run else f" (TIDAK SAMA, rincian {parts} Æ)")
+        f"   jumlah golongan {count} transaksi, {amount} Æ: "
+        + ("cocok dengan total ledger" if (count, amount) == control else f"TIDAK SAMA dengan total ledger, selisih {total - amount} Æ")
     )
+    recorded = sum(i["historical"] or 0 for i in items)
+    lines.append(f"   selisih nominal seluruh run, ledger dikurangi event dunia (tiap ID sekali, termasuk biaya susulan): {total - recorded} Æ")
+    lines.append(
+        f"   masalah identitas: {len(parts['identitas'])} transaksi, {total_of(parts['identitas'])} Æ"
+        + (". Selisih nominal nol tidak menghapus masalah ini" if parts["identitas"] else "")
+    )
+    lines.append(f"   tercatat dengan run_id lain: {len(moved)} transaksi, {total_of(moved)} Æ (tidak masuk total run ini)")
 
     lines.append("5. Sumber bukti")
     lines.append("   biaya saat dicatat: event attempt_recorded di world.sqlite")
@@ -233,6 +299,50 @@ def trouble(made: list[dict]) -> str:
     return f"{rate(len(hit), len(made))}{reasons}"
 
 
+def access(p: dict, item: dict | None) -> str | None:
+    """Bukti jalur transport untuk satu keputusan. None berarti provider tidak pernah dicoba.
+
+    diterima        ada jawaban provider, atau tagihan yang kemudian tercatat di ledger
+    tidak_pasti     sudah dicoba, tetapi hasil pengirimannya tidak diketahui (timeout)
+    belum_terkirim  jalur transport dimasuki, lalu dipastikan tidak terkirim
+    ambigu          proses atau gateway terputus, jadi tidak ada bukti bahwa provider sempat dicoba
+    """
+    if p["outcome"] in ("budget_denied", "local_block"):
+        return None
+    delivery = (p.get("context") or {}).get("delivery")
+    if item and final_of(item) > 0:
+        return "diterima"
+    if p["reason"] == "belum_terkirim":
+        return "belum_terkirim"
+    if delivery == "tidak_pasti" or p["reason"] == "timeout":
+        return "tidak_pasti"
+    if delivery == "terkirim" or p["outcome"] != "unknown" or p["reason"] not in (None, "gateway_terputus"):
+        return "diterima"
+    return None if item and item["then"] == "released" else "ambigu"
+
+
+def percent(part: int, whole: int) -> str:
+    return f"{part}/{whole} = {100 * part / whole:.2f}%".replace(".", ",") if whole else f"{part}/0, {NONE}"
+
+
+def access_lines(made: list[dict], items: list[dict]) -> list[str]:
+    """Kesempatan dan percobaan berdampingan. Satu keputusan paling banyak satu percobaan."""
+    by = {i["decision"]: i for i in items}
+    ways = {p["decision_id"]: (access(p, by.get(p["decision_id"])), p["outcome"] in TROUBLE) for p in made}
+    tried = [(way, bad) for way, bad in ways.values() if way not in (None, "ambigu")]
+    unclear = [bad for way, bad in ways.values() if way == "ambigu"]
+    kinds, hit = Counter(way for way, _ in tried), sum(bad for _, bad in tried)
+    lines = [
+        f"   gangguan per kesempatan: {percent(sum(p['outcome'] in TROUBLE for p in made), len(made))}",
+        f"   gangguan per percobaan akses provider: {percent(hit, len(tried))}",
+        f"     percobaan: diterima provider {kinds['diterima']}, tidak pasti {kinds['tidak_pasti']}, dipastikan belum terkirim {kinds['belum_terkirim']}",
+        f"     di luar penyebut: tidak mencoba provider {sum(way is None for way, _ in ways.values())}, bukti ambigu {len(unclear)}",
+    ]
+    if unclear:
+        lines.append(f"     bila yang ambigu ikut dihitung: {percent(hit + sum(unclear), len(tried) + len(unclear))}")
+    return lines
+
+
 def blocks(events: list[tuple[dict, str]], items: list[dict], days: int) -> list[str]:
     made = [e for e, _ in events if e["kind"] == "decision_made"]
     closed = {e["day"] for e, _ in events if e["kind"] == "day_closed"}
@@ -242,6 +352,7 @@ def blocks(events: list[tuple[dict, str]], items: list[dict], days: int) -> list
         "Gangguan provider (deskriptif, terpisah dari rasio resmi)",
         f"   rate_limited, unavailable, unknown per kesempatan, hari 1..{days}: {trouble(window)}",
         f"   pembanding, tanpa jawaban dan bukan tertunda per kesempatan: {rate(silent, len(window))}. Angka resmi ada di evaluasi.py",
+        *access_lines(window, items),
         "",
         "Statistik deskriptif per 24 hari dan per individu (keterangan, bukan syarat)",
     ]
@@ -254,6 +365,7 @@ def blocks(events: list[tuple[dict, str]], items: list[dict], days: int) -> list
             lines.append(f"   tidak ada kesempatan di blok ini, {NONE} (bukan nol)")
         else:
             lines.append(f"   gangguan provider: {trouble([e['payload'] for e in span])}")
+        lines += access_lines([e["payload"] for e in span], items)
         for agent in BEINGS:
             mine = [e["payload"] for e in span if e["payload"]["agent_id"] == agent]
             if not mine:
@@ -288,16 +400,17 @@ def main() -> int:
     try:
         manifest, events = load_world(args.world)
         kind, ledger = load_ledger(args.ledger)
+        control = control_total(args.ledger, manifest["run_id"])
     except (Unreadable, sqlite3.Error, TypeError, ValueError, KeyError) as error:
         print(f"lampiran tidak dibuat: {error}", file=sys.stderr)
         return 2
     run = manifest["run_id"]
-    items, extra = classify(run, manifest["world_id"], events, ledger)
+    items = classify(run, manifest["world_id"], events, ledger)
     label = "BIAYA NYATA" if kind == "live" else "biaya sintetis"
     print("LAMPIRAN, hanya keterangan. Tidak menentukan kelulusan. Hasil resmi tetap keluaran evaluasi.py.")
     print(f"dunia {args.world.name}, run {run}, ledger {kind} ({label}), hari dinilai 1..{args.days}")
     print()
-    print("\n".join(costs(run, kind, items, extra, args.days)))
+    print("\n".join(costs(run, kind, items, ledger, control, args.days)))
     print()
     print("\n".join(blocks(events, items, args.days)))
     return 0

@@ -10,12 +10,14 @@ Jalankan semua perintah di VPS dari **satu shell root** (`sudo -i`). Folder data
 
 ```bash
 PY=/opt/first-commit/.venv/bin/python
-PERIKSA="sudo -u firstcommit $PY /opt/first-commit/experiments/pilot-3-hari/periksa_ledger.py"
-LAMPIRAN="sudo -u firstcommit $PY /opt/first-commit/experiments/pilot-3-hari/lampiran.py"
+FC=/opt/first-commit/.venv/bin/first-commit
+PILOT=/opt/first-commit/experiments/pilot-3-hari
+PERIKSA="sudo -u firstcommit $PY $PILOT/periksa_ledger.py"
 LEDGER=/var/lib/first-commit/private/billing.sqlite
+UJI=/var/tmp
 ```
 
-Kedua skrip hanya membaca (`mode=ro`), tidak mengubah event, tidak melepas dana, tidak menghubungi provider dan tidak mengirim ulang keputusan.
+`periksa_ledger.py` dan `lampiran.py` hanya membaca (`mode=ro`), tidak mengubah event, tidak melepas dana, tidak menghubungi provider dan tidak mengirim ulang keputusan. Jalankan `periksa_ledger.py` pada ledger utama selalu sebagai `firstcommit`, seperti di `$PERIKSA`. SQLite membuat berkas bantu `-shm` dan `-wal` saat membaca, dan bila berkas itu milik root, layanan bisa gagal membuka ledger.
 
 ## 1. Biaya yang baru diketahui setelah timeout
 
@@ -49,25 +51,81 @@ Yang dibedakan lampiran per ID:
 | dibayar susulan | belum diketahui saat dicatat, lalu ditagih menurut ledger |
 | dibebaskan dengan bukti | belum diketahui, lalu dilepas operator dengan bukti tertulis (`reconcile --not-billed`) |
 | masih menggantung | belum diketahui sampai sekarang. **Bukan nol**, nilainya ditahan |
-| berbeda nominal, hilang, run atau individu tidak cocok, ganda | masalah, masing-masing satu kali |
+| berbeda nominal, hilang, identitas tidak cocok, berpindah run, ganda | masalah, masing-masing satu kali |
 | status akhir tidak didukung riwayat ledger | tidak dianggap terjelaskan, masuk ke sisa selisih |
 | di luar hari 1–72, belum dapat dipetakan | dipisahkan, tidak dinilai |
+
+Total seluruh run dihitung langsung dari ledger menurut `run_id`, tanpa melihat hasil pencocokan. Setiap transaksi lalu masuk tepat satu golongan, dan jumlah golongan dicocokkan dengan total itu. Contoh 40 transaksi × 199 Æ dengan satu pemilik salah:
+
+```text
+   seluruh run dunia di ledger: 7960 Æ ($0.007960) = ... (40 transaksi, dihitung langsung dari ledger)
+     teratribusi ke hari dan individu, hari dinilai: 39 transaksi, 7761 Æ
+     identitas bermasalah, tidak dibebankan ke individu mana pun: 1 transaksi, 199 Æ
+   jumlah golongan 40 transaksi, 7960 Æ: cocok dengan total ledger
+   selisih nominal seluruh run, ledger dikurangi event dunia (...): 0 Æ
+   masalah identitas: 1 transaksi, 199 Æ. Selisih nominal nol tidak menghapus masalah ini
+```
+
+Transaksi dengan `run_id` lain tidak masuk total run ini dan ditampilkan di baris tersendiri.
 
 "Mutlak per ID" menjumlahkan selisih setiap ID tanpa tanda, jadi dua kesalahan yang saling meniadakan tetap terlihat.
 
 Untuk dibebaskan dengan bukti, evaluator resmi menghitung 0 di kedua sisi dan memberi LULUS. Buktinya hanya teks yang diketik operator, jadi lampiran menampilkannya untuk diperiksa.
 
+**Gangguan provider** ditampilkan dengan dua penyebut, untuk hari 1–72 dan setiap blok 24 hari. Pembilangnya `rate_limited`, `unavailable` dan `unknown`. Keduanya deskriptif dan tidak mengubah rasio resmi.
+
+| Kasus | Per kesempatan | Per percobaan akses |
+|---|---|---|
+| ada jawaban provider, termasuk 429, 5xx dan jawaban tidak sah | dihitung | dihitung, diterima provider |
+| timeout | dihitung | dihitung, pengiriman tidak pasti. Menjadi diterima bila tagihannya kemudian tercatat |
+| `belum_terkirim` | dihitung | dihitung, dipastikan belum terkirim. Event tidak membedakan sambungan gagal dari penundaan `Retry-After` |
+| proses atau gateway terputus tanpa bukti kiriman | dihitung | tidak masuk rasio, jumlahnya ditampilkan sebagai ambigu beserta rasio bila ikut dihitung |
+| penolakan anggaran, blok lokal, dana dilepas sebelum kirim | dihitung | bukan percobaan |
+| tidur dan langkah rencana otomatis | bukan kesempatan | bukan percobaan |
+
+Contoh 90 jawaban, 5 penolakan anggaran, 5 gangguan: `5/100 = 5,00%` per kesempatan dan `5/95 = 5,26%` per percobaan.
+
 Lampiran tidak menentukan kelulusan. Konfirmasi provider per ID tidak tersedia tanpa jaringan. Total dicocokkan manual dengan dashboard (bagian 7).
 
-Jalankan pada salinan backup akhir, bukan pada data produksi:
+Jalankan pada salinan backup akhir, bukan pada data produksi. Buat backup sesudah layanan dimatikan, lalu isi `BACKUP` dengan backup itu:
 
 ```bash
-sudo cp -a /var/backups/first-commit/NAMA_BACKUP_AKHIR /var/tmp/evaluasi-akhir
-sudo chown -R firstcommit:firstcommit /var/tmp/evaluasi-akhir
-cd /var/tmp/evaluasi-akhir
-sudo -u firstcommit $PY /opt/first-commit/experiments/pilot-3-hari/evaluasi.py runs/pilot private/billing.sqlite > hasil-resmi.txt; echo "kode $?" >> hasil-resmi.txt
-$LAMPIRAN runs/pilot private/billing.sqlite > lampiran.txt
+BACKUP=/var/backups/first-commit/NAMA_BACKUP_AKHIR
 ```
+
+Blok ini membuat folder baru yang unik setiap kali dijalankan, menyalin backup lengkap beserta ledgernya, dan berhenti pada kegagalan pertama. Tempel seluruh blok sekaligus:
+
+```bash
+# EVALUASI AKHIR
+(
+  set -euo pipefail
+  trap '[ $? = 0 ] || echo "BERHENTI: evaluasi tidak selesai, jangan pakai hasilnya" >&2' EXIT
+  gagal() { echo "$*" >&2; exit 1; }
+  : "${BACKUP:?belum diisi}" "${PY:?belum diisi}" "${UJI:?belum diisi}" "${PILOT:?belum diisi}"
+  [[ "$BACKUP" = /* && "$UJI" = /* ]] || gagal "BACKUP dan UJI harus path lengkap"
+  [ -d "$BACKUP" ] && [ ! -L "$BACKUP" ] || gagal "backup $BACKUP tidak ada"
+  [ -d "$UJI" ] || gagal "folder uji $UJI tidak ada"
+  [ -z "$(find "$BACKUP" -type l -print -quit)" ] || gagal "backup berisi tautan"
+  PERIKSA_BACKUP='import sys, pathlib; from first_commit.backup import check_backup
+i = check_backup(pathlib.Path(sys.argv[1])); lost = {"runs/pilot/world.sqlite", "private/billing.sqlite"} - set(i.files)
+sys.exit(f"backup tidak lengkap: {sorted(lost)}") if lost else print("backup lengkap, dibuat", i.created_at)'
+  sudo -u firstcommit "$PY" -c "$PERIKSA_BACKUP" "$BACKUP"
+
+  KERJA=$(sudo -u firstcommit mktemp -d "$UJI/evaluasi.XXXXXXXXXX")
+  [ -n "$KERJA" ] && [ -d "$KERJA" ] && [ ! -L "$KERJA" ] || gagal "folder kerja tidak terbentuk"
+  sudo -u firstcommit cp -r -- "$BACKUP" "$KERJA/data"
+  diff -r -- "$BACKUP" "$KERJA/data" || gagal "salinan berbeda dari backup"
+
+  KODE=0
+  sudo -u firstcommit env -C "$KERJA/data" "$PY" "$PILOT/evaluasi.py" runs/pilot private/billing.sqlite > "$KERJA/hasil-resmi.txt" || KODE=$?
+  [ "$KODE" -le 1 ] && grep -q "replay identik" "$KERJA/hasil-resmi.txt" || gagal "evaluator tidak selesai, kode $KODE"
+  echo "kode $KODE" >> "$KERJA/hasil-resmi.txt"
+  sudo -u firstcommit env -C "$KERJA/data" "$PY" "$PILOT/lampiran.py" runs/pilot private/billing.sqlite > "$KERJA/lampiran.txt"
+  echo "SELESAI: backup $BACKUP, kode resmi $KODE, hasil di $KERJA"
+)
+```
+
+Kode resmi 0 berarti semua syarat di `evaluasi.py` lulus, 1 berarti ada yang gagal. Hasil hanya sah bila baris terakhir `SELESAI: …` muncul dengan nama backup yang benar.
 
 Salinan yang sama boleh dibawa ke komputer lain tanpa jaringan. Folder itu berisi teks individu, jadi jangan diunggah ke tempat umum.
 
@@ -115,26 +173,67 @@ Latihan 6 tidak bisa digladikan dengan mode fixture. Bukti offline-nya: `uv run 
 
 ## 3. Latihan 4, ledger hilang pada salinan
 
-Dunia fixture bisa dibackup tanpa ledger live, jadi latihan ini **tidak bermakna pada gladi fixture**. Lakukan hanya pada salinan pulihan dari latihan 3 (berformat live), jangan pernah pada `/var/lib/first-commit`. Bukti offline-nya: `uv run --frozen python -m pytest -q tests/test_pilot_koreksi.py -k drill_4`.
+Ledger **tidak pernah dihapus** dalam latihan ini. Keadaan "ledger hilang" dibuat dengan menyalin dunianya saja ke folder baru. Langkah hapus di tabel rancangan tidak dipakai.
+
+Dunia fixture bisa dibackup tanpa ledger live, jadi latihan ini **tidak bermakna pada gladi fixture**. Pakai backup lengkap dari latihan 3, dan lakukan sesudah satu hari ditutup:
 
 ```bash
-$PERIKSA $LEDGER                       # ledger utama, hanya dibaca: catat "transaksi N"
-cd /var/tmp/uji-pulih
-test "$PWD" = /var/tmp/uji-pulih && test -d runs/pilot && test ! -e .env && echo salinan-benar
-sudo -u firstcommit rm -f private/billing.sqlite private/billing.sqlite-wal private/billing.sqlite-shm
-sudo -u firstcommit /opt/first-commit/.venv/bin/first-commit check
-sudo -u firstcommit /opt/first-commit/.venv/bin/first-commit backup --to /var/tmp/uji-latihan4; echo "kode $?"
-test ! -e /var/tmp/uji-latihan4 && echo backup-ditolak
-$PERIKSA $LEDGER                       # transaksi masih N
+BACKUP=/var/backups/first-commit/latihan-d20
 ```
 
-Lulus bila:
+Tempel seluruh blok sekaligus. Blok berhenti pada kegagalan pertama, tidak pernah berpindah folder, dan setiap perintah memakai path lengkap atau folder kerja yang disebut langsung (`env -C`). Bila folder itu tidak ada, perintahnya tidak dijalankan.
 
-- `check` menulis `jalankan mode offline saja` dan `ledger hilang atau tertinggal: … permintaan pilot tidak ada di ledger`;
-- `backup` keluar dengan kode 1, menyebut `tertinggal`, dan `/var/tmp/uji-latihan4` tidak ada;
-- jumlah transaksi ledger utama tidak bertambah selama latihan.
+```bash
+# LATIHAN 4
+(
+  set -euo pipefail
+  trap '[ $? = 0 ] || echo "BERHENTI: latihan 4 tidak sah" >&2' EXIT
+  gagal() { echo "$*" >&2; exit 1; }
+  : "${BACKUP:?belum diisi}" "${PY:?belum diisi}" "${FC:?belum diisi}" "${UJI:?belum diisi}" "${PERIKSA:?belum diisi}" "${LEDGER:?belum diisi}"
+  [[ "$BACKUP" = /* && "$UJI" = /* ]] || gagal "BACKUP dan UJI harus path lengkap"
+  [ -d "$BACKUP/runs/pilot" ] && [ ! -L "$BACKUP" ] && [ ! -L "$BACKUP/runs" ] || gagal "tidak ada runs/pilot di backup $BACKUP"
+  [ -d "$UJI" ] || gagal "folder uji $UJI tidak ada"
+  [ -z "$(find "$BACKUP" -type l -print -quit)" ] || gagal "backup berisi tautan"
+  PERIKSA_BACKUP='import sys, pathlib; from first_commit.backup import check_backup
+i = check_backup(pathlib.Path(sys.argv[1])); lost = {"runs/pilot/world.sqlite", "private/billing.sqlite"} - set(i.files)
+sys.exit(f"backup tidak lengkap: {sorted(lost)}") if lost else print("backup lengkap, dibuat", i.created_at)'
+  sudo -u firstcommit "$PY" -c "$PERIKSA_BACKUP" "$BACKUP"
+  SEBELUM=$($PERIKSA "$LEDGER" | grep '^transaksi')
 
-Jangan memakai `/var/backups/first-commit` sebagai tujuan. Jangan menjalankan `keep` di salinan. Hapus `/var/tmp/uji-pulih` dan `/var/tmp/uji-latihan4` setelah dicatat.
+  KERJA=$(sudo -u firstcommit mktemp -d "$UJI/latihan4.XXXXXXXXXX")
+  [ -n "$KERJA" ] && [ -d "$KERJA" ] && [ ! -L "$KERJA" ] || gagal "folder kerja tidak terbentuk"
+  sudo -u firstcommit mkdir "$KERJA/runs"
+  sudo -u firstcommit cp -r -- "$BACKUP/runs/pilot" "$KERJA/runs/pilot"
+  diff -r -- "$BACKUP/runs/pilot" "$KERJA/runs/pilot" || gagal "salinan berbeda dari backup"
+  [ -s "$KERJA/runs/pilot/world.sqlite" ] || gagal "salinan tidak memuat dunia"
+  [ "$(ls -A "$KERJA")" = runs ] || gagal "folder kerja berisi selain runs"
+
+  HASIL=$(sudo -u firstcommit env -C "$KERJA" "$FC" check 2>&1)
+  echo "$HASIL"
+  grep -q "jalankan mode offline saja" <<< "$HASIL" || gagal "check tidak menolak mode live"
+  grep -qE "ledger hilang atau tertinggal: [1-9][0-9]* permintaan pilot tidak ada di ledger" <<< "$HASIL" || gagal "check tidak menyebut ledger hilang"
+
+  KODE=0
+  HASIL=$(sudo -u firstcommit env -C "$KERJA" "$FC" backup --to "$KERJA/hasil-backup" 2>&1) || KODE=$?
+  echo "$HASIL"
+  [ "$KODE" = 1 ] || gagal "backup keluar dengan kode $KODE, seharusnya 1"
+  grep -q "ledger hilang atau tertinggal" <<< "$HASIL" || gagal "backup ditolak karena alasan lain"
+  [ ! -e "$KERJA/hasil-backup" ] && [ ! -e "$KERJA/hasil-backup.sebagian" ] || gagal "backup terlanjur dipublikasikan"
+  [ ! -e "$KERJA/private" ] || gagal "ledger baru muncul di salinan"
+
+  SESUDAH=$($PERIKSA "$LEDGER" | grep '^transaksi')
+  [ "$SEBELUM" = "$SESUDAH" ] || gagal "ledger utama berubah dari $SEBELUM menjadi $SESUDAH, ulangi sesudah hari ditutup"
+  echo "LULUS latihan 4: ledger utama tetap ($SESUDAH), salinan di $KERJA"
+)
+```
+
+Latihan lulus hanya bila baris terakhir `LULUS latihan 4: …`. Jumlah permintaan yang disebut `check` harus sama dengan jumlah permintaan dunia pada backup itu.
+
+- Jangan memakai `tfc` untuk salinan. Wrapper itu selalu berpindah ke folder produksi.
+- Jangan menjalankan `keep` pada salinan.
+- Setiap latihan membuat folder baru, jadi folder lama tidak perlu dihapus untuk mengulang. Penghapusan bukan bagian latihan. Folder itu berisi teks individu dan hanya bisa dibuka `firstcommit` dan root.
+
+Blok ini diuji apa adanya: `uv run --frozen python -m pytest -q tests/test_pilot_koreksi.py -k "drill_4 or final_evaluation"`.
 
 ## 4. Biaya: empat angka yang berbeda
 
