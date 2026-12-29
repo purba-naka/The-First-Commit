@@ -2,6 +2,8 @@
 
 Untuk Ubuntu 24.04 dengan systemd. Dunia dimulai dari hari 0, hidup terus, dan maju satu hari simulasi setiap interval yang kamu pilih. Semua perintah di bawah dijalankan di VPS.
 
+> **Pilot tiga hari:** baca dulu [experiments/pilot-3-hari/KOREKSI-OPERASIONAL.md](../experiments/pilot-3-hari/KOREKSI-OPERASIONAL.md) sebelum gladi atau latihan apa pun. Instruksi latihan 4 dan 6 di sana memperjelas dan menggantikan langkah singkat di rancangan. Jangan memakai `allow-paid --note` untuk latihan.
+
 ## Pasang
 
 ```bash
