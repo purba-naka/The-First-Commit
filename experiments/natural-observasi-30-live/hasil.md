@@ -14,7 +14,7 @@ Kriteria penghentian tidak pernah terpenuhi. Tidak ada penolakan, filter, pembat
 
 ## Kenapa gagal
 
-**Teks terlalu panjang.** Dari 30 jawaban tidak sah, 27 karena teks melewati batas: 14 catatan lebih dari 320 karakter, 11 pesan lebih dari 240 karakter, dan 2 keduanya. Sisanya 3 jawaban berbentuk salah. Menaikkan batas pesan dari 160 ke 240 belum cukup. Catatan sekarang ikut terpotong.
+**Teks terlalu panjang.** Dari 30 jawaban tidak sah, 27 karena teks melewati batas: 14 catatan lebih dari 320 karakter, 11 pesan lebih dari 240 karakter, dan 2 keduanya. Sisanya 3 jawaban berbentuk salah. Menaikkan batas pesan dari 160 ke 240 belum cukup. Catatan sekarang ikut terpotong. Ke-30 jawaban tidak sah itu tetap dibayar: 6.238 Æ, atau 14,3% dari seluruh biaya.
 
 **Energi individu habis.** Mulai hari 25, permintaan individu ditolak dengan alasan `saldo_agent`. Pada hari 30, kesepuluh individu tertunda. Ada dua penyebab:
 
@@ -33,7 +33,7 @@ Penyebutnya 100 hari-individu per blok. Hitungan memuat tindakan yang dijalankan
 | 11–20 | 13 | 0 | 3 / 5 | 0 / 26 | 31 | 11 | 3 | 4 | 4 | 0 |
 | 21–30 | 10 | 34 | 4 / 1 | 0 / 9 | 20 | 13 | 5 | 2 | 1 | 1 |
 
-Semua `drop` yang gagal terjadi karena lokasi penuh (50 kali), dan semua `take` yang gagal karena bawaan penuh (12 kali).
+Semua `drop` yang tidak berhasil terjadi karena lokasi penuh: 49 sudah penuh saat diamati, dan 1 konflik karena individu lain lebih dulu mengisi ruang yang tersisa. Semua `take` yang gagal terjadi karena bawaan penuh (12 kali).
 
 | Individu | Tindakan | take | drop | move | say | Lainnya | Tidak sah | Tertunda |
 |---|---:|---:|---:|---:|---:|---|---:|---:|
@@ -48,7 +48,7 @@ Semua `drop` yang gagal terjadi karena lokasi penuh (50 kali), dan semua `take` 
 | a09 | 22 | 7 | 7 | 7 | 0 | set_plan 1 | 4 | 4 |
 | a10 | 26 | 5 | 6 | 7 | 4 | observe 3, set_plan 1 | 2 | 2 |
 
-**Dunia menjadi penuh.** Barang hanya habis lewat pindah dua langkah (water) dan tanda (fiber). Selama 30 hari terpakai 10 water dan 1 fiber, sedangkan lokasi tumbuh kembali 20 water dan 7 fiber. Sejak sekitar hari 10, hampir semua bawaan dan lokasi penuh. Selama 20 hari terakhir, `take` hanya berhasil 7 kali dan `drop` tidak pernah berhasil. Tindakan paling sering adalah berpindah.
+**Dunia menjadi penuh.** Barang hanya habis lewat pindah dua langkah (water) dan tanda (fiber). Selama 30 hari terpakai 10 water dan 1 fiber, sedangkan lokasi tumbuh kembali 20 water dan 7 fiber. Mulai hari 7, setiap pagi kelima lokasi penuh saat diamati. Hanya pada pagi hari 2, 3, 4 dan 6 ada lokasi yang masih punya ruang. Ruang hanya sempat terbuka di tengah hari ketika ada yang mengambil barang lebih dulu, seperti pada hari 7 di l4. Selama 20 hari terakhir, `take` hanya berhasil 7 kali dan `drop` tidak pernah berhasil. Tindakan paling sering adalah berpindah.
 
 ## 2. Tujuan
 
@@ -63,6 +63,7 @@ Catatan jauh lebih aktif: 224 perubahan, terdiri dari 219 tulisan baru dan 5 kor
 
 - 39 pesan: 15 pada hari 1–10, 11 pada hari 11–20, 13 pada hari 21–30.
 - 14 dari 39 pesan dibalas oleh penerimanya dalam tiga hari.
+- 4 pesan tidak pernah dibaca penerimanya: dari a06 untuk a02 pada hari 24 dan 25, dan dari a10 untuk a08 pada hari 26 dan 28. Saat pesan itu tersedia, energi penerimanya sudah habis. Tidak adanya balasan di sini tidak berarti ditolak.
 - 14 pasangan pernah berkirim pesan. 5 di antaranya dua arah.
 - **a02 dan a06** adalah satu-satunya hubungan yang bertahan: 18 pesan dari hari 2 sampai 25. a06 mengirim 11, a02 mengirim 7.
 - Pasangan dua arah lain hanya 2–3 pesan: a02–a07 (hari 4–11), a01–a05 (5–14), a01–a04 (17–22), a03–a05 (6–7).
@@ -90,7 +91,7 @@ Hanya 4 `drop` yang berhasil selama 30 hari. Dua di antaranya diikuti `take` bar
 ## 6. Perpindahan, tidur dan diam
 
 - 67 perpindahan: 16, 31 dan 20 per blok. 10 di antaranya dua langkah. a04 paling sering pindah (11 kali), a06 paling jarang (3 kali).
-- Tidak ada yang tidur.
+- Tidak ada yang tidur. Ada satu percobaan tidur (a09, hari 13), tetapi jawabannya tidak sah karena catatannya terlalu panjang.
 - Memilih diam (`no_op`) 6 kali.
 - 13 rencana dibuat, 7 di antaranya oleh a03. Langkah rencana dijalankan pada 12 hari-individu.
 
@@ -115,10 +116,14 @@ Periode ini dipengaruhi energi yang habis, jadi tidak dibandingkan dengan hari 1
 
 Ini bukan keputusan, hanya hal yang terlihat dan perlu dipilih pemilik sebelum dunia VPS dimulai:
 
-1. Dengan aturan sekarang, dunia penuh dalam sekitar 10 hari dan tetap penuh. Dunia yang berjalan berbulan-bulan kemungkinan besar didominasi kebuntuan ini.
-2. Cadangan biaya terburuk membuat sisa energi di bawah 800 Æ tidak bisa dipakai. Dengan tabungan di cabang `vps`, sisa ini tidak hangus, tetapi tetap menjadi batas bawah.
+1. Dengan aturan sekarang, dunia penuh dalam 7 hari dan tetap penuh. Dunia yang berjalan berbulan-bulan kemungkinan besar didominasi kebuntuan ini.
+2. Cadangan biaya terburuk membuat sisa energi yang lebih kecil dari cadangan permintaan berikutnya tidak bisa dipakai. Pada run ini cadangannya 501–799 Æ. Angka ini bergantung pada panjang body, jadi bukan ambang tetap. Dengan tabungan di versi VPS, sisa ini tidak hangus, tetapi tetap menjadi batas bawah.
 3. Biaya per permintaan naik seiring catatan bertambah. Dunia yang panjang akan makin mahal per hari.
 4. Teks terlalu panjang masih penyebab utama jawaban tidak sah.
+
+## Koreksi
+
+Pada 29 Desember 2026 sebuah audit independen menghitung ulang ekspor publik run ini. Semua angka utama cocok. Bagian ini mengoreksi tiga hal dari versi pertama laporan: dunia penuh sejak hari 7, bukan sekitar hari 10; ada satu percobaan tidur yang tidak sah; dan satu dari 50 `drop` yang tidak berhasil adalah konflik. Laporan ini juga ditambah dengan biaya jawaban tidak sah, empat pesan yang tidak pernah dibaca, dan sifat cadangan biaya yang tidak tetap.
 
 ## Batas penafsiran
 
