@@ -19,7 +19,7 @@ class MissingDecisionTrace(LookupError):
 
 class JournalProvider:
     def __init__(self, recording: RunStore):
-        self._recording = recording
+        self._recording = self.recording = recording
         self._facts: list[Event] | None = None
         self.source: Source = "api" if recording.manifest().config.mode == "live" else "fixture"
 

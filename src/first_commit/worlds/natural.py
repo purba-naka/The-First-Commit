@@ -66,6 +66,7 @@ from .natural_types import (
 
 if TYPE_CHECKING:
     from ..chronos import Engine
+    from ..store import RunStore
 
 SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8}
 FACTS_KEPT = 30
@@ -145,6 +146,8 @@ def build_natural_manifest(
     }
     if config.mode == "live":
         content["run_id"] = run_id
+    if measured := rules in MEASURED_RULES:
+        content["measures_text"] = True
     seal = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
     rng = SplitMix64.from_seed(config.seed, "audit")
     return NaturalManifest(
@@ -156,6 +159,7 @@ def build_natural_manifest(
         fixture=fixture,
         audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % (min(config.days, 30) if config.refill else config.days)},
         content_sha256=seal,
+        measures_text=measured or None,
         **provider,
     )
 
@@ -400,7 +404,7 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
             outcome, reason, decision = "invalid", str(refused), None
     rules = ctx.manifest.rules_version
     measured = {}
-    if rules in MEASURED_RULES:
+    if ctx.mind.measures_text:
         too_long = text_violations(result.decision, rules) if outcome == "invalid" else []
         measured = {"too_long": too_long}
     attempt, context = result.attempt, result.context
@@ -908,6 +912,20 @@ def natural_ledger(path: Any, manifest: NaturalManifest, clock: Any) -> Ledger:
     return ledger
 
 
+class MixedRecording(ValueError):
+    pass
+
+
+def measures_text(manifest: NaturalManifest, recording: RunStore) -> bool:
+    """Run baru menandai bentuk event di manifest. Run tanpa tanda mengikuti bentuk yang sudah terekam."""
+    if manifest.measures_text is not None or manifest.rules_version not in MEASURED_RULES:
+        return bool(manifest.measures_text)
+    shapes = recording.decisions_with("too_long")
+    if len(shapes) > 1:
+        raise MixedRecording(f"rekaman {manifest.run_id} mencampur dua bentuk event keputusan")
+    return shapes == {True}
+
+
 class NaturalRules:
     last_phase = "close"
 
@@ -929,7 +947,7 @@ class NaturalRules:
                 manifest.fixture, config.seed, quota(config), config.option_order, manifest.prompt_version
             )
             provider = Gateway(transport, engine.ledger, manifest)
-        return Mind(provider, engine.store)
+        return Mind(provider, engine.store, measures_text(manifest, getattr(provider, "recording", engine.store)))
 
     def catch_up(self, engine: Engine) -> None:
         return None

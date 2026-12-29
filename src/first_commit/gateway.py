@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger
+from .aether import AttemptKey, Denied, DuplicateAttempt, Ledger, LedgerError
 from .models import Attempt, ContextTrace, Observation, ProviderResult, RunManifest, Source, Usage
 from .pricing import consistent_cost, usd_to_ae
 from .providers import DeliveryTimeout, NotSent, Reply, Transport
@@ -21,6 +21,16 @@ def processing(reply: Reply) -> str:
 class Identity:
     world_id: str
     run_id: str
+
+
+class NoTransport:
+    """Untuk menutup hari yang semua jawabannya sudah tercatat. Tidak bisa mengirim apa pun."""
+
+    def __init__(self, source: Source):
+        self.source = source
+
+    def handles(self, obs: Observation) -> bool:
+        return True
 
 
 class Gateway:
@@ -97,6 +107,8 @@ class Gateway:
         return f"biaya ${reply.reported_usd} pada error {reply.reason} bertentangan dengan tarif"
 
     def decide(self, decision_id: str, obs: Observation) -> ProviderResult:
+        if isinstance(self.transport, NoTransport):
+            raise LedgerError(f"{decision_id} butuh pengiriman, padahal hari ini hanya boleh ditutup secara lokal")
         if not self.handles(decision_id, obs):
             return ProviderResult(source=self.source, outcome="local_block", reason="pemilik_tanpa_izin_api")
 

@@ -72,7 +72,14 @@ def create_natural_run(
     gateway = open_live_gateway(access, manifest, clock) if live else None
     path.mkdir(parents=True, exist_ok=True)
     (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")
-    return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, observer=observer)
+    store = RunStore(path / DB_NAME, clock)
+    try:
+        return path, Engine.create(store, manifest, clock, gateway, observer=observer)
+    except BaseException:
+        store.close()
+        if gateway:
+            gateway.ledger.close()
+        raise
 
 
 def inherited(closed: dict[str, str], live: bool) -> dict[str, ProviderResult]:
@@ -102,17 +109,23 @@ def reopen(
     access: LiveAccess | None = None,
     observer: Callable[[RunStore], None] | None = None,
 ) -> Engine:
-    store = open_store(path, clock)
-    manifest = store.manifest()
-    if manifest.world_kind == NATURAL:
-        gateway = open_live_gateway(access, manifest, clock) if manifest.config.mode == "live" else None
-        return Engine(store, clock, provider=gateway, observer=observer)
-    if manifest.fork:
-        _follow_parent(path, store, manifest, clock)
-    live = manifest.config.mode == "live"
-    gateway = open_live_gateway(access, manifest, clock) if live else None
-    portraits = open_live_portraits(access, manifest, gateway) if live else None
-    return Engine(store, clock, provider=gateway, portraits=portraits)
+    store, gateway = open_store(path, clock), None
+    try:
+        manifest = store.manifest()
+        live = manifest.config.mode == "live"
+        if manifest.world_kind == NATURAL:
+            gateway = open_live_gateway(access, manifest, clock) if live else None
+            return Engine(store, clock, provider=gateway, observer=observer)
+        if manifest.fork:
+            _follow_parent(path, store, manifest, clock)
+        gateway = open_live_gateway(access, manifest, clock) if live else None
+        portraits = open_live_portraits(access, manifest, gateway) if live else None
+        return Engine(store, clock, provider=gateway, portraits=portraits)
+    except BaseException:
+        store.close()
+        if gateway:
+            gateway.ledger.close()
+        raise
 
 
 def find_run(runs_dir: Path, name: str) -> Path:

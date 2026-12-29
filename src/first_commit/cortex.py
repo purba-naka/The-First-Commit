@@ -23,9 +23,10 @@ def decision_id_for(obs: Observation) -> str:
 
 
 class Mind:
-    def __init__(self, provider: Provider, journal: RunStore):
+    def __init__(self, provider: Provider, journal: RunStore, measures_text: bool = False):
         self.provider = provider
         self.journal = journal
+        self.measures_text = measures_text
         self.gate: str | None = None
         self._charged: dict[str, tuple[str, str, int]] = {}
         self._read_to = 0

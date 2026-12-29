@@ -422,6 +422,11 @@ class Ledger:
             return 0
         return self._released_limit(cycle, allocation) - self._spent(cycle["cycle_id"], scope, owner)[0]
 
+    def granted(self, scope: Scope, owner: str) -> dict[str, Any] | None:
+        cycle = self.current_cycle()
+        row = self._allocation(cycle["cycle_id"], scope, owner) if cycle else None
+        return dict(row) if row else None
+
     def calls_left(self, scope: Scope, owner: str) -> int | None:
         cycle = self.current_cycle()
         if cycle is None:

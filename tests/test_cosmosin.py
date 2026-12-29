@@ -316,12 +316,13 @@ def test_only_the_provider_client_may_open_the_network(live, server):
 @pytest.mark.parametrize(
     ("changes", "code", "words"),
     [
-        ({"run_cap_calls": 7_200, "run_cap_usd": Decimal("0.5"), "live": False}, 0, "hari simulasi per siklus"),
+        ({"run_cap_calls": 7_200, "run_cap_usd": Decimal("0.5")}, 0, "pengaturan siap, sebut --name"),
+        ({"run_cap_calls": 7_200, "run_cap_usd": Decimal("0.5"), "live": False}, 3, "pengiriman berbayar mati"),
         ({"run_cap_calls": 7_200, "run_cap_usd": Decimal(2), "cycle_cap_usd": Decimal(1)}, 1, "melebihi batas siklus"),
         ({}, 1, "kurang dari 10"),
     ],
 )
-def test_preflight_for_keep_fails_only_on_impossible_profiles(live, server, monkeypatch, tmp_path, capsys, changes, code, words):
+def test_preflight_for_keep_separates_ready_held_and_wrong(live, server, monkeypatch, tmp_path, capsys, changes, code, words):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli_module, "live_access", lambda: live.access(**changes))
     assert cli_module.main(["preflight", "--keep"]) == code

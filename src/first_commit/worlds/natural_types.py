@@ -426,6 +426,7 @@ class NaturalManifest(Strict):
     fixture: NaturalFixture | None = None
     audit: dict[str, Any]
     content_sha256: str
+    measures_text: bool | None = None
 
 
 NaturalState.model_rebuild()

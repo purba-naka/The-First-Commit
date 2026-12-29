@@ -109,10 +109,13 @@ uv run first-commit backup --to /lokasi/backup-hari-ini
 uv run first-commit restore-backup --from /lokasi/backup-hari-ini
 ```
 
-- Backup aman dibuat saat dunia sedang berjalan. Ledger disalin terakhir, jadi tidak ada biaya yang lebih baru di dunia daripada di ledger.
+- Backup aman dibuat saat dunia sedang berjalan. Penjaga dan backup memakai kunci yang sama, jadi salinan diambil di antara dua giliran. Bila proses lain menulis selama penyalinan, salinan diulang. Setelah lima kali gagal, backup ditolak dengan alasan yang jelas.
+- Folder tujuan baru muncul setelah semua berkas selesai diperiksa. Selama belum selesai namanya berakhiran `.sebagian`.
 - Backup hanya mencakup folder `runs/` dan ledger biaya. Folder `experiments/`, `trials/`, `routing/`, `akasha/` dan arsip sejarah perlu disalin sendiri.
 - Pemulihan memeriksa checksum dan isi database, dan tidak menimpa berkas yang sudah ada.
 - Setelah pemulihan, mode live tertutup. Biaya yang terjadi setelah backup dibuat tidak ada di ledger pulihan.
+- Backup buatan versi sampai `49832f9` bisa tidak selaras bila dunia berjalan saat disalin. Pemulihannya ditandai `PARSIAL` beserta jumlah keputusan berbayar yang tidak punya jawaban. Keputusan itu tidak dikirim ulang dan akan tercatat `unknown`.
+- Jadwal hari berikutnya dihitung dari waktu event di database dunia, jadi ikut pulih. `keeper.json` hanya tampilan.
 
 Langkah membuka live lagi setelah pemulihan:
 
@@ -129,7 +132,7 @@ Setelah program mati mendadak, cukup jalankan `resume`. Permintaan yang statusny
 ### Kembali ke versi program lama
 
 1. Jalankan `stop-paid`, lalu `backup`.
-2. Pindah ke versi lama. Rekaman pasar dari versi mana pun tetap terbaca di versi baru. Versi `69be675` tidak mengenal kolom profil dunia, jadi rekaman yang dibuat setelahnya harus dibaca dengan versi baru.
+2. Pindah ke versi lama. Rekaman pasar dari versi mana pun tetap terbaca di versi baru. Versi `69be675` tidak mengenal kolom profil dunia, jadi rekaman yang dibuat setelahnya harus dibaca dengan versi baru. Dunia `natural-4` dan `natural-5` yang dibuat setelah `49832f9` membawa tanda bentuk event di manifest dan juga tidak terbaca oleh versi sebelumnya.
 3. Pertahankan `private/billing.sqlite` terbaru dan jalankan `check` sebelum membuka live.
 
 ## Eksperimen tanpa merusak dunia asal

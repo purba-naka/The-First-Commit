@@ -248,20 +248,30 @@ def describe_provider(model_id: str | None, prompt_version: str = NATURAL_PROMPT
     }
 
 
+def natural_mismatch(settings: Settings, manifest: NaturalManifest) -> str | None:
+    config = manifest.config
+    if settings.model != config.model_id:
+        return f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}"
+    if (config.refill == "tabungan") != (manifest.prompt_version in SAVINGS_PROMPTS):
+        return "aturan tabungan dan prompt tidak sesuai"
+    if manifest.prompt_version not in RULES_OF_PROMPT:
+        return f"prompt {manifest.prompt_version} tidak tersedia lagi"
+    now = describe_provider(config.model_id, manifest.prompt_version)
+    if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:
+        return f"batas eksperimen: {', '.join(changed)} berubah sejak dunia dibuat, tidak ada kiriman baru"
+    run_cap = _ae(settings.run_cap_usd)
+    if config.energy_ae > run_cap:
+        return f"dunia membagikan {config.energy_ae} Æ, tetapi batas run hanya {run_cap} Æ"
+    return None
+
+
 def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: Clock) -> Gateway:
     settings, config = access.settings, manifest.config
     if missing := settings.missing_for_live():
         raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
-    if settings.model != config.model_id:
-        raise LiveNotReady(f"batas eksperimen: dunia ini memakai {config.model_id}, pengaturan memilih {settings.model}")
-    if (config.refill == "tabungan") != (manifest.prompt_version in SAVINGS_PROMPTS):
-        raise LiveNotReady("aturan tabungan dan prompt tidak sesuai")
-    now = describe_provider(config.model_id, manifest.prompt_version)
-    if changed := [name for name, value in now.items() if getattr(manifest, name) != value]:
-        raise LiveNotReady(f"batas eksperimen: {', '.join(changed)} berubah sejak dunia dibuat, tidak ada kiriman baru")
+    if mismatch := natural_mismatch(settings, manifest):
+        raise LiveNotReady(mismatch)
     run_cap = _ae(settings.run_cap_usd)
-    if config.energy_ae > run_cap:
-        raise LiveNotReady(f"dunia membagikan {config.energy_ae} Æ, tetapi batas run hanya {run_cap} Æ")
     verify_price(access.client, settings.price)
     ledger = Ledger(access.ledger_path, "live", clock)
     try:

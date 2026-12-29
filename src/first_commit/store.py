@@ -200,6 +200,26 @@ class RunStore:
         ).fetchone()
         return self.events(after=row[0] if row else 0)
 
+    def last_day_times(self) -> tuple[str, str] | None:
+        """Waktu nyata pembukaan dan penutupan hari terakhir yang selesai."""
+        rows = self._db.execute("SELECT log_seq FROM checkpoints ORDER BY day DESC LIMIT 2").fetchall()
+        if not rows or not rows[0][0]:
+            return None
+        first = rows[1][0] + 1 if len(rows) > 1 else rows[0][0]
+        opened, closed = (
+            self._db.execute("SELECT recorded_at FROM events WHERE seq = ?", (seq,)).fetchone()[0]
+            for seq in (first, rows[0][0])
+        )
+        return opened, closed
+
+    def decisions_with(self, key: str) -> set[bool]:
+        rows = self._db.execute(
+            "SELECT DISTINCT json_type(body, '$.payload.' || ?) IS NOT NULL FROM events "
+            "WHERE json_extract(body, '$.kind') = 'decision_made'",
+            (key,),
+        )
+        return {bool(found) for (found,) in rows}
+
     def thin_checkpoints(self, keep_days: int, every: int) -> int:
         return self._db.execute(
             "DELETE FROM checkpoints WHERE day % ? != 0 AND day < (SELECT MAX(day) FROM checkpoints) - ?", (every, keep_days)

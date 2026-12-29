@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import os
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
@@ -14,6 +14,19 @@ PREFIX = "FIRST_COMMIT_"
 API_KEY_NAME = f"{PREFIX}COSMOSIN_API_KEY"
 API_KEY_PREFIX = "sk-cos-"
 ENV_FILE_NAME = f"{PREFIX}ENV_FILE"
+SHORTEST_DAY = Decimal(1) / 60
+LONGEST_DAY = Decimal(30 * 24 * 60)
+
+
+def day_minutes(value: Any) -> Decimal:
+    """Satu-satunya pemeriksaan panjang hari, dipakai CLI, env, preflight dan penjaga."""
+    try:
+        minutes = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        minutes = Decimal("NaN")
+    if not (minutes.is_finite() and SHORTEST_DAY <= minutes <= LONGEST_DAY):
+        raise ValueError(f"menit per hari simulasi harus antara 1 detik dan 30 hari (43200 menit), bukan {value}")
+    return minutes
 
 
 class Settings(BaseModel):
@@ -25,10 +38,15 @@ class Settings(BaseModel):
     run_cap_usd: Decimal = Field(default=Decimal("0.05"), gt=0)
     run_cap_calls: int = Field(default=5, ge=1)
     seed: int = 42
-    minutes_per_day: Decimal = Field(default=Decimal(60), gt=0, allow_inf_nan=False)
+    minutes_per_day: Decimal = Decimal(60)
     variant: Literal["kontrol", "pelapukan", "panduan", "gabungan"] = "gabungan"
     stop_at: datetime | None = None
     api_key: SecretStr | None = None
+
+    @field_validator("minutes_per_day", mode="before")
+    @classmethod
+    def _day_length(cls, value: Any) -> Decimal:
+        return day_minutes(value)
 
     @field_validator("stop_at")
     @classmethod

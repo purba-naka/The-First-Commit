@@ -281,17 +281,17 @@ def test_a_spent_call_quota_holds_the_world_instead_of_deferring_everyone(server
     assert {p["outcome"] for p in made} == {"ok"}
 
 
-@pytest.mark.parametrize("minutes", [0, -1, float("inf"), float("nan"), "abc"])
-def test_a_day_length_that_is_not_positive_is_refused_everywhere(tmp_path, minutes, monkeypatch, capsys):
-    with pytest.raises(ValueError, match="lebih dari 0"):
+@pytest.mark.parametrize("minutes", [0, -1, float("inf"), float("nan"), "abc", 1e-10, 0.001, 43_201, "1e300"])
+def test_a_day_length_that_cannot_be_kept_is_refused_everywhere(tmp_path, minutes, monkeypatch, capsys):
+    with pytest.raises(ValueError, match="antara 1 detik dan 30 hari"):
         Keeper(tmp_path, "dunia", 42, minutes, FakeClock(), None)
     assert keep_profile(Settings(), minutes).errors[0].startswith("menit per hari simulasi harus")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
         main(["keep", "--minutes-per-day", str(minutes)])
-    assert "lebih dari 0" in capsys.readouterr().err and not (tmp_path / "runs").exists()
+    assert "antara 1 detik" in capsys.readouterr().err and not (tmp_path / "runs").exists()
     with pytest.raises(ValueError):
-        Settings(minutes_per_day=Decimal("Infinity"))
+        Settings(minutes_per_day=str(minutes))
 
 
 def test_a_paid_day_cut_short_finishes_without_new_quota_or_requests(server):

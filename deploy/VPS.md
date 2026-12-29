@@ -22,7 +22,15 @@ sudo tfc report --run latihan
 
 1. Buat kunci API baru khusus VPS di CosmosIn, dan pasang spend limit di sana. Catatan biaya di VPS dan di komputer lain tidak saling tahu.
 2. Isi pengaturan dengan `sudo nano /etc/first-commit/env`. Berkas ini hanya bisa dibaca root dan layanan.
-3. Periksa. Perintah ini gratis: `sudo tfc preflight --keep`.
+3. Periksa. Perintah ini gratis dan tidak mengubah ledger: `sudo tfc preflight --keep --name dunia`.
+
+| Kode keluar | Arti |
+|---:|---|
+| 0 | Penjaga bisa langsung bekerja |
+| 1 | Pengaturan salah atau provider menolak |
+| 3 | Pengaturan sah, tetapi penjaga akan menunggu. Misalnya `LIVE` masih off, jadwal berhenti sudah lewat, alokasi ledger penuh, atau pengiriman sedang ditutup |
+
+Mulai layanan hanya bila hasilnya 0. Tanpa `--name`, hasilnya hanya berlaku untuk pengaturan, bukan untuk satu dunia.
 
 Pada observasi 30 hari, satu permintaan rata-rata berbiaya 199 Æ setelah catatan individu terkumpul (hari 21–30). Satu hari simulasi memakai paling banyak 10 permintaan, jadi perkiraannya sekitar 2.000 Æ ($0,002) per hari simulasi. Ini perkiraan, bukan batas: hari 21 pada observasi itu memakai 2.020 Æ. Batas yang benar-benar diberlakukan hanya `RUN_CAP_USD`, `CYCLE_CAP_USD` dan `RUN_CAP_CALLS`. Biaya juga bisa lebih rendah bila individu tidur atau menjalankan rencana, dan berbeda pada dunia yang lebih panjang atau varian prompt lain.
 
@@ -37,7 +45,7 @@ Profil 10 menit tidak disarankan. Batas satu dunia maksimal $6 (6.000.000 Æ), s
 - `RUN_CAP_USD` adalah batas dunia per siklus. Isi setengah dari batas siklus, karena dunia hanya boleh memakai pool life, yaitu 60% batas siklus. Setiap permintaan menahan dana untuk biaya terburuk, kira-kira empat kali biaya akhirnya. Yang benar-benar ditagih tetap biaya sebenarnya.
 - `RUN_CAP_CALLS` adalah jumlah permintaan per siklus. Isi minimal `10 × hari simulasi per siklus`. Bila kuota habis sebelum siklus berakhir, penjaga menunggu sampai siklus berikutnya. Waktu dunia tidak berjalan, dan individu tidak dihitung tertunda.
 
-`sudo tfc preflight --keep` menghitung profil ini dari pengaturanmu. Profil yang tidak mungkin berjalan membuat perintah itu gagal (kode keluar 1) dan ditolak penjaga sebelum dunia dibuat. Profil yang kuotanya akan habis di tengah siklus diberi peringatan.
+Panjang hari harus antara 1 detik dan 30 hari nyata. `sudo tfc preflight --keep` menghitung profil ini dari pengaturanmu. Profil yang tidak mungkin berjalan membuat perintah itu gagal (kode keluar 1) dan ditolak penjaga sebelum dunia dibuat. Profil yang kuotanya akan habis di tengah siklus diberi peringatan.
 
 ## Varian dunia
 
@@ -54,7 +62,7 @@ Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pe
 
 ## Berhenti terjadwal
 
-Siklus biaya baru terbuka otomatis selama layanan hidup. Bila anggaranmu hanya untuk satu siklus, isi `FIRST_COMMIT_STOP_AT` dengan waktu berzona, misalnya `2027-01-31T00:00:00+00:00`. Sesudahnya penjaga tidak membuka hari baru. Tetap pasang spend limit di provider.
+Siklus biaya baru terbuka otomatis selama layanan hidup. Bila anggaranmu hanya untuk satu siklus, isi `FIRST_COMMIT_STOP_AT` dengan waktu berzona, misalnya `2027-01-31T00:00:00+00:00`. Sesudahnya penjaga tidak membuka hari baru. Jam selalu ditampilkan dalam UTC, jadi `07:00+07:00` tertulis `00:00 UTC`. Hari yang sudah telanjur dibuka tidak dibatalkan, jadi `STOP_AT` bukan batas pengeluaran. Tetap pasang spend limit di provider.
 
 ## Mulai
 
@@ -86,13 +94,16 @@ Ringkasan `report` memuat 30 hari terakhir. Satu hari tertentu bisa dibuka kapan
 
 Layanan boleh dimatikan kapan saja. Hari yang terpotong dilanjutkan, tanpa permintaan ganda. Hari yang terlewat selama mati tidak dikejar.
 
+Bila semua permintaan suatu hari sudah tercatat sebelum layanan mati, hari itu ditutup secara lokal: tanpa provider, tanpa siklus baru dan tanpa alokasi baru, walaupun `STOP_AT` atau siklusnya sudah lewat. Bila ada biaya hari itu yang belum jelas, penjaga menahannya dan menyebut alasannya. Jalankan `sudo tfc reconcile`.
+
 ## Yang dilakukan penjaga sendiri
 
 - Menunggu bila dana harian bersama kurang, kuota panggilan tidak cukup untuk 10 permintaan, provider tidak bisa dihubungi saat pemeriksaan, harga berubah, atau ada anomali biaya. Selama menunggu, waktu dunia tidak berjalan. Bila saldo satu individu tidak cukup untuk reservasi, hanya keputusannya yang tertunda.
 - Mencatat setiap hari dalam satu baris, misalnya `hari 12 · kesempatan 10 · permintaan 9 · sah 8 · tertunda energi 1 · biaya 1791 Æ`. `kesempatan` adalah giliran yang dibuka, `permintaan` adalah yang benar-benar dikirim, dan `tertunda energi` adalah individu yang saldonya kurang. Bila ada penolakan dari batas sistem, misalnya kuota habis di tengah hari, baris itu memuat `tertunda sistem`.
 - Mencari status biaya yang tertahan sebelum setiap hari baru. Pencarian ini gratis.
 - Membuka siklus biaya setiap 30 hari nyata. Penjaga menunggu kepastian tagihan siklus lama sebelum menetapkan tabungan.
-- Menyimpan backup setiap malam di `/var/backups/first-commit`, tujuh yang terbaru.
+- Menyimpan backup setiap malam di `/var/backups/first-commit`, tujuh yang terbaru. Backup menunggu giliran yang sedang berjalan sampai 10 menit. Backup yang gagal tidak menghapus yang lama.
+- Menghitung jadwal hari berikutnya dari database dunia. Kehilangan `keeper.json`, restart atau pemulihan tidak mempercepat dunia.
 
 **Siklus baru terbuka otomatis.** Selama layanan hidup dan live menyala, biaya berlanjut setiap bulan sampai batas yang kamu isi. Matikan layanan bila tidak ingin lanjut.
 
@@ -129,6 +140,8 @@ sudo install -d -m 0700 -o firstcommit -g firstcommit /var/lib/first-commit
 sudo tfc restore-backup --from /var/backups/first-commit/NAMA
 sudo tfc check
 ```
+
+Dunia kembali ke keadaan saat backup dibuat. Hari yang berjalan sesudahnya hilang dari dunia, tetapi biayanya tetap ada di provider. Bila hasilnya bertanda `PARSIAL`, jumlah keputusan berbayar yang tidak punya jawaban disebutkan dan tidak dikirim ulang.
 
 Setelah dipulihkan, mode live tertutup sampai biaya dicocokkan. Langkahnya ada di [OPERATIONS.md](../OPERATIONS.md#backup-dan-pemulihan). Jangan memakai ledger lama bila yang terbaru masih ada di `/var/lib/first-commit.lama/private/`.
 

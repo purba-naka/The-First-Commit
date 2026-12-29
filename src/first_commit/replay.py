@@ -9,6 +9,7 @@ from .providers.replay import JournalProvider, ReplayPortraits, ReplayProvider
 from .reducer import check_sequence
 from .store import RunStore
 from .worlds import NATURAL, UnsupportedWorld, check_rules
+from .worlds.natural import MixedRecording
 from .worlds.natural_types import NaturalManifest
 
 
@@ -53,7 +54,10 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
         for day, letter in source.inbox():
             if day > start.day:
                 scratch.deliver(letter, day)
-        engine = Engine(scratch, state=start, **_minds(source, manifest))
+        try:
+            engine = Engine(scratch, state=start, **_minds(source, manifest))
+        except MixedRecording as error:
+            raise ReplayMismatch(str(error)) from None
         position = start.log_seq
         last = recorded[-1].seq if recorded else position
         while engine.state.log_seq < last:

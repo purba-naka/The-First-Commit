@@ -4,6 +4,8 @@ import hashlib
 import json
 import shutil
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -14,10 +16,32 @@ from .models import SCHEMA_VERSION, Strict
 INDEX = "backup.json"
 LEDGER = "private/billing.sqlite"
 RUN_FILES = ("world.sqlite", "billing-fixture.sqlite")
+WORK_LOCK = ".kerja.lock"
+UNFINISHED = ".sebagian"
+WAIT_SECONDS = 600
+TRIES = 5
 
 
 class BackupRejected(ValueError):
     pass
+
+
+class Busy(RuntimeError):
+    pass
+
+
+@contextmanager
+def work_lock(runs_dir: Path, wait_seconds: float) -> Iterator[None]:
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    lock = sqlite3.connect(runs_dir / WORK_LOCK, timeout=wait_seconds, isolation_level=None)
+    try:
+        try:
+            lock.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError:
+            raise Busy(f"{runs_dir} sedang dikerjakan proses lain") from None
+        yield
+    finally:
+        lock.close()
 
 
 class BackupIndex(Strict):
@@ -53,32 +77,73 @@ def _check_database(path: Path) -> None:
         raise BackupRejected(f"{path.name} rusak: {result}")
 
 
-def create_backup(target: Path, runs_dir: Path, ledger: Path, clock: Clock) -> BackupIndex:
+def _sources(runs_dir: Path, ledger: Path) -> dict[str, Path]:
+    found = {}
+    for run in sorted(p.parent for p in runs_dir.glob("*/world.sqlite")):
+        for name in (*RUN_FILES, "manifest.json"):
+            if (run / name).is_file():
+                found[f"runs/{run.name}/{name}"] = run / name
+    for channel in sorted(runs_dir.glob("*.sqlite")):
+        found[f"runs/{channel.name}"] = channel
+    if ledger.is_file():
+        found[LEDGER] = ledger
+    return found
+
+
+def _snapshot(stage: Path, runs_dir: Path, ledger: Path) -> list[str] | None:
+    """Menyalin semua sumber. None bila ada yang berubah selama disalin, siapa pun penulisnya."""
+    sources = _sources(runs_dir, ledger)
+    watched = {name: sqlite3.connect(path) for name, path in sources.items() if path.suffix == ".sqlite"}
+
+    def state() -> dict[str, Any]:
+        versions = {name: db.execute("PRAGMA data_version").fetchone()[0] for name, db in watched.items()}
+        return versions | {name: _seal(path) for name, path in sources.items() if name not in watched}
+
+    try:
+        before = state()
+        for name, path in sources.items():
+            if name in watched:
+                _copy_database(path, stage / name)
+            else:
+                (stage / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, stage / name)
+        return list(sources) if state() == before and _sources(runs_dir, ledger) == sources else None
+    finally:
+        for db in watched.values():
+            db.close()
+
+
+def create_backup(
+    target: Path, runs_dir: Path, ledger: Path, clock: Clock, wait_seconds: float = WAIT_SECONDS
+) -> BackupIndex:
     if target.exists() and any(target.iterdir()):
         raise BackupRejected(f"{target} tidak kosong")
-    target.mkdir(parents=True, exist_ok=True)
-    names = []
-    for run in sorted(p.parent for p in runs_dir.glob("*/world.sqlite")):
-        for name in RUN_FILES:
-            if (run / name).is_file():
-                names.append(f"runs/{run.name}/{name}")
-                _copy_database(run / name, target / names[-1])
-        if (run / "manifest.json").is_file():
-            names.append(f"runs/{run.name}/manifest.json")
-            shutil.copyfile(run / "manifest.json", target / names[-1])
-    for channel in sorted(runs_dir.glob("*.sqlite")):
-        names.append(f"runs/{channel.name}")
-        _copy_database(channel, target / names[-1])
-    if ledger.is_file():
-        names.append(LEDGER)
-        _copy_database(ledger, target / LEDGER)
-    index = BackupIndex(
-        created_at=clock.utcnow().isoformat(),
-        schema_version=SCHEMA_VERSION,
-        files={name: _seal(target / name) for name in names},
-    )
-    (target / INDEX).write_text(index.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
-    return index
+    stage = target.with_name(target.name + UNFINISHED)
+    try:
+        with work_lock(runs_dir, wait_seconds):
+            for _ in range(TRIES):
+                shutil.rmtree(stage, ignore_errors=True)
+                stage.mkdir(parents=True)
+                if (names := _snapshot(stage, runs_dir, ledger)) is not None:
+                    break
+                clock.sleep(1)
+            else:
+                raise BackupRejected("data terus berubah selama disalin, hentikan proses lain lalu ulangi")
+        index = BackupIndex(
+            created_at=clock.utcnow().isoformat(),
+            schema_version=SCHEMA_VERSION,
+            files={name: _seal(stage / name) for name in names},
+        )
+        (stage / INDEX).write_text(index.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+        check_backup(stage)
+        if target.exists():
+            target.rmdir()
+        stage.rename(target)
+        return index
+    except Busy as busy:
+        raise BackupRejected(f"{busy}, backup tidak dibuat") from None
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
 
 
 def check_backup(source: Path) -> BackupIndex:
@@ -98,6 +163,25 @@ def check_backup(source: Path) -> BackupIndex:
     return index
 
 
+def unanswered(runs_dir: Path, ledger: Path, runs: list[str]) -> dict[str, int]:
+    """Keputusan yang sudah tercatat di ledger tetapi tidak dikenal dunianya."""
+    book, found = sqlite3.connect(ledger), {}
+    try:
+        for name in runs:
+            world = sqlite3.connect(runs_dir / name / "world.sqlite")
+            try:
+                manifest = json.loads(world.execute("SELECT value FROM meta WHERE key = 'manifest'").fetchone()[0])
+                known = {row[0] for row in world.execute("SELECT decision_id FROM journal")}
+            finally:
+                world.close()
+            asked = book.execute("SELECT DISTINCT decision_id FROM reservations WHERE run_id = ?", (manifest["run_id"],))
+            if lost := {row[0] for row in asked} - known:
+                found[name] = len(lost)
+    finally:
+        book.close()
+    return found
+
+
 def restore_backup(source: Path, runs_dir: Path, ledger: Path, clock: Clock) -> dict[str, Any]:
     index = check_backup(source)
     targets = {name: ledger if name == LEDGER else runs_dir / Path(name).relative_to("runs") for name in index.files}
@@ -106,16 +190,20 @@ def restore_backup(source: Path, runs_dir: Path, ledger: Path, clock: Clock) -> 
     for name, path in targets.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, path)
-    waiting, problems = [], []
+    waiting, problems, partial = [], [], {}
+    runs = [Path(name).parent.name for name in index.files if name.endswith("/world.sqlite")]
     if LEDGER in targets:
+        partial = unanswered(runs_dir, ledger, runs)
+        lost = ", ".join(f"{count} keputusan berbayar {name} tanpa jawaban" for name, count in partial.items())
         book = Ledger(ledger, "live", clock)
         try:
             waiting, problems = book.pending(), book.audit()
-            book.mark_restored(f"backup {index.created_at}")
+            book.mark_restored(f"backup {index.created_at}" + (f" (parsial: {lost})" if lost else ""))
         finally:
             book.close()
-    runs = sum(name.endswith("world.sqlite") for name in index.files)
-    return {"runs": runs, "ledger": LEDGER in targets, "pending": waiting, "problems": problems}
+    return {
+        "runs": len(runs), "ledger": LEDGER in targets, "pending": waiting, "problems": problems, "partial": partial
+    }
 
 
 def readiness(ledger: Path, clock: Clock) -> dict[str, Any]:
@@ -127,7 +215,10 @@ def readiness(ledger: Path, clock: Clock) -> dict[str, Any]:
         reasons = [f"audit: {problem}" for problem in book.audit()]
         if waiting := book.pending():
             reasons.append(f"{len(waiting)} biaya belum berstatus jelas, jalankan reconcile")
-        reasons += [f"anomali {a['anomaly_id']} terbuka: {a['kind']}" for a in statement["anomalies"] if not a["resolution"]]
+        for a in statement["anomalies"]:
+            if not a["resolution"]:
+                partial = f", {a['detail']}" if "parsial" in a["detail"] else ""
+                reasons.append(f"anomali {a['anomaly_id']} terbuka: {a['kind']}{partial}")
         if book.stop_reason:
             reasons.append(f"pengiriman berhenti: {book.stop_reason}")
         return {"ready": not reasons, "reasons": reasons}
