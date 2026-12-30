@@ -73,7 +73,7 @@ Tes tidak pernah menghubungi provider. `natural-checks` menjalankan dunia yang s
 
 ## Mode berbayar
 
-Mode live mati secara bawaan dan bisa menagih uang nyata. Sebelum memakainya, baca [OPERATIONS.md](OPERATIONS.md) dan hitung kasus terburuk tanpa mengirim apa pun:
+Mode live mati secara bawaan dan bisa menagih uang nyata. Sebelum memakainya, baca [OPERATIONS.md](docs/OPERATIONS.md) dan hitung kasus terburuk tanpa mengirim apa pun:
 
 ```bash
 uv run --frozen first-commit estimate --days 30
@@ -83,9 +83,25 @@ uv run --frozen first-commit estimate --days 30
 
 `first-commit keep` menjaga satu dunia natural agar hidup terus: satu hari simulasi per interval, berhenti menunggu bila jatah kurang, dan mengisi ulang energi setiap siklus biaya. Cara memasangnya di Ubuntu ada di [deploy/VPS.md](deploy/VPS.md).
 
+## Struktur folder
+
+| Folder | Isi |
+|---|---|
+| `src/first_commit/` | Program |
+| `tests/` | Tes offline |
+| `docs/` | Rancangan, panduan operasi dan catatan tiap fase |
+| `deploy/` | Pemasangan dan layanan di server |
+| `scenarios/` | Skenario, contoh keputusan dan skill yang dibaca program |
+| `akasha/` | Katalog skill dan hasil verifikasinya |
+| `routing/` | Hak pemakaian model |
+| `trials/`, `experiments/` | Rancangan dan hasil uji |
+| `runs/`, `private/` | Rekaman dan ledger lokal, tidak masuk Git |
+
+Nama folder data adalah lokasi bawaan perintah `first-commit`. Jangan dipindah tanpa mengubah programnya.
+
 ## Dokumen
 
-- [OPERATIONS.md](OPERATIONS.md): menjalankan, menghentikan, backup dan pemulihan.
-- [SAFEGUARDS.md](SAFEGUARDS.md): batas biaya, privasi dan penolakan model.
-- [MASTER_PLAN.md](MASTER_PLAN.md) dan [phases/](phases/): rancangan dan catatan pelaksanaan Laboratory.
-- [phases/14-natural.md](phases/14-natural.md): aturan dunia Natural, keputusan desain dan hasil verifikasi.
+- [OPERATIONS.md](docs/OPERATIONS.md): menjalankan, menghentikan, backup dan pemulihan.
+- [SAFEGUARDS.md](docs/SAFEGUARDS.md): batas biaya, privasi dan penolakan model.
+- [MASTER_PLAN.md](docs/MASTER_PLAN.md) dan [phases/](docs/phases/): rancangan dan catatan pelaksanaan Laboratory.
+- [phases/14-natural.md](docs/phases/14-natural.md): aturan dunia Natural, keputusan desain dan hasil verifikasi.

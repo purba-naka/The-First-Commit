@@ -33,7 +33,7 @@ Terbitkan comparisons.csv dan decision.md berisi keputusan lanjut, perbaiki, ata
 
 ## Catatan pelaksanaan
 
-- **Hasil live** — [Keputusan otomatis](../experiments/exp-20261224T155245-live/decision.md) dan [analisis](../experiments/exp-20261224T155245-live/analysis.md). C menghemat 49–57% dibanding B, tetapi tidak ada kelompok LLM yang konsisten mengalahkan aturan tetap.
+- **Hasil live** — [Keputusan otomatis](../../experiments/exp-20261224T155245-live/decision.md) dan [analisis](../../experiments/exp-20261224T155245-live/analysis.md). C menghemat 49–57% dibanding B, tetapi tidak ada kelompok LLM yang konsisten mengalahkan aturan tetap.
 - **Temuan negatif** — Contoh angka di prompt `pasar-id-1` ditiru model. Hasil ini menguji prompt tersebut, bukan batas kemampuan model.
 - **Keputusan** — Aturan tetap dipakai untuk aktivitas rutin. Jadwal C dipakai bila LLM dipanggil. Perbaiki prompt sebelum menguji model yang lebih mahal.
 - **Skenario** — Live memakai `pasar_fajar_ketat` dan `pasar_fajar_geser` (krisis hari 6–15). Skenario asli hanya diuji offline karena aturan tetap sudah 300/300.

@@ -145,11 +145,11 @@ sudo tfc check
 
 Dunia kembali ke keadaan saat backup dibuat. Hari yang berjalan sesudahnya hilang dari dunia, tetapi biayanya tetap ada di provider. Bila hasilnya bertanda `PARSIAL`, jumlah keputusan berbayar yang tidak punya jawaban disebutkan dan tidak dikirim ulang.
 
-Setelah dipulihkan, mode live tertutup sampai biaya dicocokkan. Langkahnya ada di [OPERATIONS.md](../OPERATIONS.md#backup-dan-pemulihan). Jangan memakai ledger lama bila yang terbaru masih ada di `/var/lib/first-commit.lama/private/`.
+Setelah dipulihkan, mode live tertutup sampai biaya dicocokkan. Langkahnya ada di [OPERATIONS.md](../docs/OPERATIONS.md#backup-dan-pemulihan). Jangan memakai ledger lama bila yang terbaru masih ada di `/var/lib/first-commit.lama/private/`.
 
 ## Batas
 
-- Ledger yang hilang atau tertinggal dari jurnal dunia menghentikan kiriman dan backup, lihat [OPERATIONS.md](../OPERATIONS.md#ledger-hilang-atau-tertinggal). Snapshot server yang mengembalikan keduanya sekaligus tidak terdeteksi, jadi spend limit di CosmosIn tetap wajib.
+- Ledger yang hilang atau tertinggal dari jurnal dunia menghentikan kiriman dan backup, lihat [OPERATIONS.md](../docs/OPERATIONS.md#ledger-hilang-atau-tertinggal). Snapshot server yang mengembalikan keduanya sekaligus tidak terdeteksi, jadi spend limit di CosmosIn tetap wajib.
 - Satu dunia per server, sepuluh individu, satu model.
 - Pada uji sintetis dengan catatan panjang, dunia berumur 400 hari butuh sekitar 4 detik per hari simulasi dan 0,37 MB per hari. Waktu ini terus naik, jadi interval di bawah 30 menit tidak disarankan untuk dunia yang ingin hidup lebih dari beberapa bulan.
 - Belum ada tampilan web. Pengamatan lewat terminal.

@@ -5,6 +5,7 @@ dist/
 runs/
 private/
 chronicle/
+/arsip/
 .env
 .env.*
 !.env.example

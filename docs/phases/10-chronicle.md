@@ -35,7 +35,7 @@ Hasilkan dua manifest bertaut, diff aturan, laporan selisih skor, dan demonstras
 ## Catatan pelaksanaan
 
 - **Status** — Lulus uji offline. Cabang live sudah diuji dengan server tiruan, belum dengan CosmosIn. Tidak ada panggilan berbayar di fase ini, dan ledger biaya nyata tidak berubah.
-- **Eksperimen** — [Empat cabang dari masa lalu yang sama](../experiments/cabang-20261224T204149-fixture/decision.md) pada dua skenario dan lima seed. [Dua sejarah](../experiments/cabang-20261224T204149-fixture/two-histories.md) memuat dua manifest bertaut, aturan yang berbeda dan selisih skor.
+- **Eksperimen** — [Empat cabang dari masa lalu yang sama](../../experiments/cabang-20261224T204149-fixture/decision.md) pada dua skenario dan lima seed. [Dua sejarah](../../experiments/cabang-20261224T204149-fixture/two-histories.md) memuat dua manifest bertaut, aturan yang berbeda dan selisih skor.
 - **Kendali** — Cabang tanpa perubahan mengulang induknya persis, event demi event, di 10 dari 10 dunia.
 - **Kuorum** — Menurunkan kuorum dari 60% ke 30% menambah hukum hanya di 3 dari 10 dunia. Dugaan 60% dunia tidak terpenuhi. Skor kebutuhan dan rumah terburuk sama di semua dunia. Di satu dunia hukum tambahan memberi warga lebih banyak kesempatan berpikir, dari 4 menjadi 7 keputusan berbayar.
 - **Beasiswa** — Lebih merata daripada bagi rata di 6 dari 10 dunia, tepat di ambang. Tiga dunia seri dan satu lebih buruk. Skor kebutuhan keduanya sama di semua dunia.

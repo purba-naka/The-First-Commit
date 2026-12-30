@@ -34,7 +34,7 @@ Sediakan kronologi proposal sampai perubahan hukum, daftar event pengesahan dan 
 ## Catatan pelaksanaan
 
 - **Status** — Lulus uji offline. Belum pernah diuji dengan LLM, dan mode live dengan pemerintahan masih ditolak.
-- **Eksperimen** — [Perbandingan empat cara](../experiments/senat-20261224T195952-fixture/decision.md) pada dua skenario dan lima seed, dengan jatah awal timpang dari total 15.000 Æ. [Kronologi hukum](../experiments/senat-20261224T195952-fixture/laws.md) memuat satu dunia dari usulan sampai hukum berlaku.
+- **Eksperimen** — [Perbandingan empat cara](../../experiments/senat-20261224T195952-fixture/decision.md) pada dua skenario dan lima seed, dengan jatah awal timpang dari total 15.000 Æ. [Kronologi hukum](../../experiments/senat-20261224T195952-fixture/laws.md) memuat satu dunia dari usulan sampai hukum berlaku.
 - **Pemerataan** — Pada skenario ketat, Gini kesempatan berpikir turun dari 0,325 tanpa kelompok menjadi 0,193 dengan bagi rata, 0,145 dengan beasiswa dan 0,265 dengan pilihan warga. Skor kebutuhan hampir tidak berubah: 296 di semua cara pada ketat, 283 sampai 285 pada geser.
 - **Biaya politik** — Rapat dan voting memakan sekitar 3.500 Æ, hampir seperempat dari total. Keputusan berbayar turun dari 31 menjadi 23 sampai 24.
 - **Demokrasi melemah** — Usulan lolos dan kalah per putaran bergeser dari 22/2 ke 15/10 lalu 7/14. Dari 26 kekalahan, 15 karena kuorum. Suara yang gagal karena energi habis naik dari 0 ke 16 lalu 46. Warga yang kehabisan energi juga kehilangan suaranya.

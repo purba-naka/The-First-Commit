@@ -35,13 +35,13 @@ Buat katalog versi, laporan biaya amortisasi dan replay sebelum/sesudah. Pertaha
 ## Catatan pelaksanaan
 
 - **Status** — Lulus uji offline. Usulan skill dan ingatan belum pernah diuji dengan LLM sungguhan.
-- **Penemuan pertama** — [`cadangan_air@2`](../akasha/cadangan_air-v2/value.md) mengisi gudang saat pasokan normal dan membeli secukupnya saat krisis. Median skornya 297 pada `ketat` dan 292 pada `geser`. Aturan tetap memperoleh 285 dan 284, sedangkan LLM kelompok C 284 dan 282. Skill tidak memakai panggilan LLM.
+- **Penemuan pertama** — [`cadangan_air@2`](../../akasha/cadangan_air-v2/value.md) mengisi gudang saat pasokan normal dan membeli secukupnya saat krisis. Median skornya 297 pada `ketat` dan 292 pada `geser`. Aturan tetap memperoleh 285 dan 284, sedangkan LLM kelompok C 284 dan 282. Skill tidak memakai panggilan LLM.
 - **Versi yang ditolak** — `cadangan_air@1` menimbun terus saat krisis. Ketika hanya separuh warga memakainya, rumah terburuk di satu dunia uji turun dari 26 menjadi 25 hari. Versi 2 diuji pada seed baru dan skenario baru, `pasar_fajar_paceklik`, yang kekurangannya pangan.
 - **Syarat terbit** — Skor kota dan rumah terburuk tidak boleh turun di satu pun dunia uji, baik saat semua warga maupun separuh warga memakainya. Tiap versi memakai seed uji sendiri.
 - **Asal penemuan** — Aturan ini ditulis tangan. Agent belum menemukannya sendiri. Jalur usulan (`parse_proposal`) sudah menolak kode, operator asing dan jawaban yang diblokir.
 - **Penghematan** — Terhadap C hasil bersihnya 29.542 Æ untuk 10 dunia. Bila seluruh biaya eksperimen pembanding dibebankan, skill baru impas setelah 32 dunia.
 - **Ingatan** — Catatan ditulis engine dari kejadian, bukan dari teks model. Prompt `pasar-id-3` dapat memuatnya. Bawaannya tetap `pasar-id-2` sampai manfaatnya diukur.
-- **Cerita** — [Contoh rantai](../akasha/contoh-cerita.md) menunjukkan perubahan isi per generasi terhadap rekaman asli. Perubahan itu acak dari engine. Cerita tidak pernah dipakai sebagai fakta.
+- **Cerita** — [Contoh rantai](../../akasha/contoh-cerita.md) menunjukkan perubahan isi per generasi terhadap rekaman asli. Perubahan itu acak dari engine. Cerita tidak pernah dipakai sebagai fakta.
 - **Penonaktifan** — `first-commit skill disable` mencegah run baru memakai skill. Penghentian di tengah run memakai `skill_shutdown` pada konfigurasi. Lisensi yang sudah dibeli tetap berlaku bila penemunya pergi.
 
 **Berikutnya** — [08 · GENESIS · Keturunan, usia dan hibernasi](08-genesis.md)

@@ -35,7 +35,7 @@ Terbitkan manifest, rekaman tersanitasi, laporan eksperimen berpasangan, panduan
 ## Catatan pelaksanaan
 
 - **Status** — Lulus uji offline tanpa panggilan berbayar. Dikerjakan sebelum fase 12 atas keputusan pemilik. Versi 1.0 belum ditandai karena dashboard ditunda dan sebagian pengaman belum dicoba dengan CosmosIn sungguhan. Lihat [kesiapan live](../OPERATIONS.md#kesiapan-live).
-- **Eksperimen** — [Hasil lima seed](../experiments/ketahanan-20261224T221058-fixture/decision.md) untuk dua kota, satu kontrol dan enam perlakuan. Setiap dunia hidup 30 hari, lalu dicabangkan untuk 30 hari perlakuan dan 30 hari pemulihan.
+- **Eksperimen** — [Hasil lima seed](../../experiments/ketahanan-20261224T221058-fixture/decision.md) untuk dua kota, satu kontrol dan enam perlakuan. Setiap dunia hidup 30 hari, lalu dicabangkan untuk 30 hari perlakuan dan 30 hari pemulihan.
 - **Kota pasar** — AI menyusun rencana, pasar dan rencana cadangan memakai aturan. Tiga puluh hari tanpa AI tidak mengubah skor. Bila AI padam selamanya, kota ini jatuh pada krisis air berikutnya, hari 76 sampai 80, lalu pulih karena pasokan kembali. Dugaan bahwa kota ini tidak pernah jatuh tidak terpenuhi.
 - **Penyebabnya** — Saat AI padam, lima rumah pembeli air menyimpan 25 unit. Cadangan itu habis pada krisis pertama dan tinggal sekitar 1 unit pada hari 70, sedangkan kontrol sudah kembali ke 25. Aturan cadangan hanya membeli untuk hari itu, tidak mengisi ulang stok.
 - **Kota bicara** — Barang hanya berpindah lewat permintaan yang dipahami AI. Kota ini jatuh pada hari 36, enam hari setelah kiriman berhenti, dan tidak satu pun rumah tercukupi pada 30 hari terakhir bila padam permanen. Setelah hening berakhir, layanan pulih pada hari 63.

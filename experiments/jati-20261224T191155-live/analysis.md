@@ -30,7 +30,7 @@ Arahnya sama di kelima dunia dan sesuai dengan isi teks, misalnya "selalu sisaka
 
 Kedua kelompok berada di bawah aturan tetap (285) dan di bawah LLM dengan prompt `pasar-id-1` (284) pada skenario yang sama. Tanpa contoh angka, median harga jual naik dari 1 menjadi 3 sampai 9. Pesanan beli yang gagal sebelum krisis naik dari 0% menjadi 2 sampai 23%. Contoh angka yang dulu ditiru ternyata juga membuat semua warga sepakat soal harga.
 
-Uji satu keputusan di [fase 05](../../phases/05-routing.md) tidak dapat melihat dampak ini karena warga lain tetap memakai harga lama. Prompt `pasar-id-4` juga berbeda dalam hal lain, jadi penyebabnya belum terisolasi.
+Uji satu keputusan di [fase 05](../../docs/phases/05-routing.md) tidak dapat melihat dampak ini karena warga lain tetap memakai harga lama. Prompt `pasar-id-4` juga berbeda dalam hal lain, jadi penyebabnya belum terisolasi.
 
 ## Keterandalan data
 

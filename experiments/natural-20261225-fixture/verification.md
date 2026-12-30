@@ -98,4 +98,4 @@ Pemilik perlu menentukan model tetap, batas pengeluaran, batas panggilan dan izi
 
 ## Kembali ke versi lama
 
-Rekaman pasar dari versi lama tetap terbaca di versi baru. Sebaliknya tidak: kode `69be675` menolak rekaman baru karena kolom `world_kind`. Ini sudah dicoba, dan pesannya menyebut kolom itu. Langkah aman ada di [OPERATIONS.md](../../OPERATIONS.md#kembali-ke-versi-program-lama). Ledger biaya terbaru harus dipertahankan.
+Rekaman pasar dari versi lama tetap terbaca di versi baru. Sebaliknya tidak: kode `69be675` menolak rekaman baru karena kolom `world_kind`. Ini sudah dicoba, dan pesannya menyebut kolom itu. Langkah aman ada di [OPERATIONS.md](../../docs/OPERATIONS.md#kembali-ke-versi-program-lama). Ledger biaya terbaru harus dipertahankan.

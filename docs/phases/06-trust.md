@@ -37,8 +37,8 @@ Tampilkan riwayat satu tender, bukti verifikasi dan alasan pemilihan. Sertakan g
 - **Kontrak** — Satu jenis, yaitu rencana krisis untuk tiga hari. Hasil diperiksa dua kali. Pertama, rencana harus untuk snapshot yang disepakati dan berlaku minimal tiga hari. Kedua, kebutuhan klien harus terpenuhi tiga hari berturut-turut menurut catatan konsumsi. Uang dikembalikan bila salah satunya gagal.
 - **Pemilihan** — Klien memilih peluang berhasil × (nilai kebutuhan − harga), karena uang hanya berpindah bila kontrak berhasil. Pengalaman pribadi dipakai setelah dua kontrak. Sebelumnya klien memakai rekam publik. Satu klien dihitung paling banyak tiga kali dalam skor publik.
 - **Kontrak batal** — Penolakan dan gangguan provider mengembalikan uang tanpa mengubah reputasi, dan permintaan tidak dialihkan ke konsultan lain.
-- **Temuan negatif** — [Perbandingan](../experiments/jasa-20261224T182613-fixture/decision.md) menunjukkan jasa tidak menaikkan hari terpenuhi dibanding keputusan mandiri. Jumlah air tetap sama, jadi nasihat hanya memindahkan siapa yang kebagian.
+- **Temuan negatif** — [Perbandingan](../../experiments/jasa-20261224T182613-fixture/decision.md) menunjukkan jasa tidak menaikkan hari terpenuhi dibanding keputusan mandiri. Jumlah air tetap sama, jadi nasihat hanya memindahkan siapa yang kebagian.
 - **Batas ukuran** — Kontrak berhasil sebelum air habis dan setelah pasokan pulih, lalu gagal di puncak krisis. Skor kompetensi masih mencampur mutu nasihat dengan keadaan pasokan. Pertimbangkan patokan situasi seperti di fase 05 sebelum skor ini memengaruhi hak lain.
-- **Contoh** — [Riwayat tender dan grafik kepercayaan](../experiments/jasa-20261224T182613-fixture/tender.md), atau `first-commit contracts --run ID --id h01-c0011`.
+- **Contoh** — [Riwayat tender dan grafik kepercayaan](../../experiments/jasa-20261224T182613-fixture/tender.md), atau `first-commit contracts --run ID --id h01-c0011`.
 
 **Berikutnya** — [07 · AKASHA · Memori dan teknologi bersama](07-akasha.md)
