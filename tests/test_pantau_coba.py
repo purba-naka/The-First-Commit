@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from first_commit.worlds.natural_prompt import BOTH_PROMPT, NEW_PROMPTS, PLAN_PROMPT
+from first_commit.worlds.natural_land import WIDE_PATHS
+from first_commit.worlds.natural_prompt import BOTH_PROMPT, NEW_PROMPTS, PLAN_PROMPT, WIDE_USEFUL_PROMPT
 from natural_helpers import make_natural
 
 spec = importlib.util.spec_from_file_location("pantau_coba", Path(__file__).resolve().parents[1] / "deploy/coba/pantau.py")
@@ -29,8 +30,98 @@ def test_every_page_shows_every_world(tmp_path, monkeypatch, prompt):
             for view.pick in range(10) if page == "individu" else (0,):
                 text = "\n".join("".join(part for part, _ in line) for line in view.frame(width, 60))
                 assert "None" not in text and "Hari 40" in text
+                assert all(pantau.size_of(line) == width for line in view.frame(width, 60))
             if page == "dunia":
                 assert all(place in text for place in places)
     feed = " ".join(row["text"] for row in view.world.feed)
     assert ("menggabungkan" in feed) == bool(prompt in NEW_PROMPTS[1:])
     assert not tools or any(view._tools(holder) for holder in {t.holder for t in tools.values()})
+
+
+@pytest.fixture
+def wide_world(tmp_path, monkeypatch):
+    monkeypatch.setattr(pantau, "service_state", lambda: "active")
+    engine = make_natural(path=tmp_path / "world.sqlite", generator="demo", days=45, seed=6, prompt=WIDE_USEFUL_PROMPT, refill="tabungan", energy_ae=6_000_000)
+    states = {}
+    while engine.next_event() is not None:
+        if engine.state.queue and engine.state.queue[0].phase == 0 or not engine.state.queue:
+            states[engine.state.day] = engine.state.model_copy(deep=True)
+    engine.close()
+    view = pantau.View(pantau.World(tmp_path, tmp_path / "tidak-ada.sqlite"), 250)
+    view.world.refresh()
+    assert view.world.trouble == ""
+    return view, states
+
+
+def picture(view, width=124, height=44):
+    return ["".join(part for part, _ in line) for line in view.frame(width, height)]
+
+
+def test_the_replayed_days_equal_the_real_ones(wide_world):
+    view, states = wide_world
+    assert sorted(view.world.days) == list(range(1, 46)) and len(states) >= 45
+    for day, now in view.world.days.items():
+        real = states[day]
+        assert now["stock"] == {name: p.stock for name, p in real.places.items()}
+        assert now["waiting"] == {name: p.waiting for name, p in real.places.items()}
+        assert now["at"] == {name: b.place_id for name, b in real.beings.items()}
+        assert now["bags"] == {name: b.carrying for name, b in real.beings.items()}
+        assert now["tools"] == {name: t.model_dump(mode="json") for name, t in real.tools.items()}
+        assert now["seen"] == {name: {k: [v.day, v.stock] for k, v in b.places_seen.items()} for name, b in real.beings.items()}
+
+
+def test_the_drawing_has_every_road_in_a_straight_line():
+    assert {(frozenset(road[:2]), road[2]) for road in pantau.ROADS} == {(frozenset(road[:2]), road[2]) for road in WIDE_PATHS}
+    for a, b, _ in pantau.ROADS:
+        (ax, ay), (bx, by) = pantau.SPOTS[a], pantau.SPOTS[b]
+        assert (ax == bx) != (ay == by)
+        between = {(x, y) for x in range(min(ax, bx), max(ax, bx) + 1) for y in range(min(ay, by), max(ay, by) + 1)}
+        assert not (between - {(ax, ay), (bx, by)}) & set(pantau.SPOTS.values())
+
+
+@pytest.mark.parametrize("size", [(96, 30), (100, 30), (124, 44), (200, 60)])
+def test_everyone_is_on_the_map_every_day(wide_world, size):
+    view, _ = wide_world
+    for day in range(1, 46):
+        view.at_day = day
+        cells = [(text, style) for line in view.frame(*size) for text, style in line]
+        shown = {text for text, style in cells if style.startswith("g") and style[1:].isdigit()}
+        hidden = sum(int(text[1:]) for text, style in cells if style == "bold" and text[:1] == "+" and text[1:].isdigit())
+        assert len({n for n in shown if n.isdigit()}) + hidden >= 10
+
+
+def test_playing_walks_through_every_day_and_stops(wide_world):
+    view, _ = wide_world
+    assert view.key(" ") and view.playing and view.at_day == 1
+    now, seen, walked = view.since, [], 0
+    for _ in range(2000):
+        now += 0.1
+        view.tick(now)
+        if not view.playing:
+            break
+        if not seen or seen[-1] != view.shown:
+            seen.append(view.shown)
+        walked += view.phase is not None
+        assert len(picture(view)) == 44
+    assert seen == list(range(1, 46)) and walked > 400 and view.at_day is None and view.phase is None
+
+
+def test_one_memory_hides_what_that_individual_never_saw(wide_world):
+    view, _ = wide_world
+    view.key("m")
+    for pick in range(10):
+        view.pick = pick
+        name, known = view.agent, view.world.days[45]["seen"][view.agent]
+        text = "\n".join(picture(view))
+        assert text.count("belum dikenal") == 12 - len(known) and f"mengenal {len(known)} dari 12" in text
+        assert all((f"─ {place} ─" in text) == (place in known) for place in pantau.SPOTS), name
+
+
+def test_the_band_marks_every_choice(wide_world):
+    view, _ = wide_world
+    view.page = "linimasa"
+    rows = picture(view, 124, 60)
+    for name in view.world.beings:
+        row = next(r for r in rows if r.startswith(f"  {name[1:]} "))
+        expected = "".join(pantau.MARKS.get(view.world.did[name].get(d, ("", ""))[0], (" ",))[0] for d in range(1, 46))
+        assert row[7:52] == expected

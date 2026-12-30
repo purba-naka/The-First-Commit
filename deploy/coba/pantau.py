@@ -19,12 +19,38 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-PAGES = ("dunia", "individu", "percakapan", "linimasa", "pilot")
-TITLES = {"dunia": "Dunia", "individu": "Individu", "percakapan": "Percakapan", "linimasa": "Linimasa", "pilot": "Pilot"}
-SHORT = {"dunia": "Dunia", "individu": "Orang", "percakapan": "Pesan", "linimasa": "Hari", "pilot": "Pilot"}
+PAGES = ("dunia", "individu", "percakapan", "linimasa", "angka")
+TITLES = {"dunia": "Dunia", "individu": "Individu", "percakapan": "Percakapan", "linimasa": "Linimasa", "angka": "Angka"}
+SHORT = {"dunia": "Dunia", "individu": "Orang", "percakapan": "Pesan", "linimasa": "Hari", "angka": "Angka"}
 THINGS = {"water": "air", "fiber": "serat", "wood": "kayu", "clay": "tanah liat", "stone": "batu"}
 TOOLS = {"basket": "keranjang", "raft": "rakit", "jar": "kendi", "tool": "perkakas"}
 NAMES = THINGS | TOOLS
+LETTERS = {"basket": "K", "raft": "R", "jar": "N", "tool": "P"}
+INITIALS = {"water": "a", "fiber": "s", "wood": "k", "clay": "l", "stone": "b"}
+
+# Letak gambar tiap lokasi: kolom, baris. Setiap jalur jatuh pada satu garis lurus.
+SPOTS = {
+    "neru": (1, 0), "pola": (2, 0), "gimo": (3, 0), "osta": (4, 0), "lumi": (5, 0),
+    "dako": (0, 1), "miru": (1, 1), "selo": (3, 1), "tavi": (3, 2), "hura": (5, 2), "vosa": (0, 3), "keti": (5, 3),
+}
+ROADS = (
+    ("neru", "pola", "biasa"), ("pola", "gimo", "biasa"), ("osta", "lumi", "biasa"), ("dako", "miru", "biasa"), ("miru", "selo", "biasa"),
+    ("neru", "miru", "biasa"), ("gimo", "selo", "biasa"), ("selo", "tavi", "biasa"), ("hura", "keti", "biasa"), ("vosa", "keti", "biasa"),
+    ("tavi", "hura", "kering"), ("dako", "vosa", "kering"), ("gimo", "osta", "air"), ("lumi", "hura", "air"),
+)
+STROKES = {"biasa": ("─", "│", "jalan"), "kering": ("╌", "╎", "awas"), "air": ("≈", "≈", "water")}
+COLORS = {"aksen": 80, "water": 75, "fiber": 114, "baik": 114, "awas": 221, "bahaya": 203, "wood": 173, "clay": 167, "stone": 250,
+          "jejak": 227, "gerak": 80, "ucap": 213, "jalan": 243}
+FACES = {"g1": 81, "g2": 114, "g3": 221, "g4": 213, "g5": 209, "g6": 123, "g7": 156, "g8": 183, "g9": 180, "g0": 252}
+MAP_WIDTH = 94
+STEP_SECONDS, HOLD_SECONDS = 1.2, 0.8
+
+# Satu tanda per jenis tindakan, dipakai di pita kegiatan.
+MARKS = {
+    "move": ("▶", "gerak"), "take": ("▲", "baik"), "drop": ("▼", "awas"), "combine": ("◆", "jejak"), "say": ("●", "ucap"),
+    "observe": ("·", "dim"), "no_op": (" ", ""), "rest": ("z", "dim"), "leave_mark": ("■", "ucap"), "set_plan": ("≡", "aksen"),
+}
+MARK_NAMES = {"move": "pindah", "take": "ambil", "drop": "taruh", "combine": "gabung", "say": "bicara", "set_plan": "rencana", "observe": "amati"}
 REASONS = {
     "bawaan_penuh": "bawaan penuh", "lokasi_penuh": "lokasi penuh", "stok_kosong": "stok kosong", "keduluan": "keduluan yang lain",
     "butuh_satu_water": "butuh satu air", "butuh_satu_fiber": "butuh satu serat", "tidak_punya_barang": "tidak punya barangnya",
@@ -108,6 +134,47 @@ def pile_text(pile: dict) -> str:
     return ", ".join(f"{NAMES.get(k, clean(k))} {n}" for k, n in pile.items() if n) or "-"
 
 
+class Canvas:
+    """Kisi huruf berwarna. Yang digambar belakangan menimpa yang lama."""
+
+    def __init__(self, width: int, height: int):
+        self.width, self.height = width, height
+        self.cells = [[(" ", "")] * width for _ in range(height)]
+
+    def put(self, x: int, y: int, text: str, style: str = "") -> int:
+        for c in text:
+            if 0 <= y < self.height and 0 <= x < self.width:
+                self.cells[y][x] = (c, style)
+            x += 1
+        return x
+
+    def lines(self) -> list[Line]:
+        found = []
+        for row in self.cells:
+            line: Line = []
+            for c, style in row:
+                if line and line[-1][1] == style:
+                    line[-1] = (line[-1][0] + c, style)
+                else:
+                    line.append((c, style))
+            found.append(line)
+        return found
+
+
+def pips(pile: dict, room: int, width: int) -> Line:
+    """Satu kotak per unit, berwarna menurut barangnya. Tempat kosong berupa titik."""
+    units = [thing for thing, n in pile.items() for _ in range(n)]
+    shown = units[: width - 1] if len(units) > width else units
+    line: Line = [("■", thing) for thing in shown]
+    if len(units) > width:
+        line.append(("+", "bold"))
+    return line + [("·" * max(0, min(room, width) - len(line)), "dim")]
+
+
+def token_style(name: str) -> str:
+    return f"g{int(name[1:]) % 10}" if name[1:].isdigit() else "bold"
+
+
 def action_text(action: dict, changes: dict | None = None) -> str:
     kind, changes = action.get("kind"), changes or {}
     thing = NAMES.get(action.get("item"), clean(action.get("item")))
@@ -151,6 +218,11 @@ class World:
         self.outcomes: dict[int, Counter] = defaultdict(Counter)
         self.kinds: Counter = Counter()
         self.costs: dict[int, dict[str, int]] = defaultdict(dict)
+        self.now: dict | None = None
+        self.days: dict[int, dict] = {}
+        self.moves: dict[int, dict[str, tuple[str, str]]] = defaultdict(dict)
+        self.did: dict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
+        self.first_visit: dict[tuple[str, str], int] = {}
         self.ledger: dict = {}
         self.log: list[str] = []
         self.next_at, self.service, self.service_at, self.trouble = None, "", 0.0, ""
@@ -174,12 +246,15 @@ class World:
     def _refresh(self) -> None:
         if not (self.folder / "world.sqlite").is_file():
             raise FileNotFoundError(f"{self.folder.name} belum ada")
-        meta, events, checkpoint = self._rows(
+        meta, events, checkpoint, begin = self._rows(
             self.folder / "world.sqlite",
             ("SELECT value FROM meta WHERE key = 'manifest'", ()),
             ("SELECT seq, body, recorded_at FROM events WHERE seq > ? ORDER BY seq", (self.seq,)),
             ("SELECT day, body FROM checkpoints ORDER BY day DESC LIMIT 1", ()),
+            ("SELECT body FROM checkpoints WHERE day = 0 AND ? = 0", (self.seq,)),
         )
+        if begin and self.now is None:
+            self.now = morning(json.loads(begin[0][0]))
         self.manifest = json.loads(meta[0][0])
         if checkpoint and (not self.state or checkpoint[0][0] != self.closed):
             self.state, self.closed = json.loads(checkpoint[0][1]), checkpoint[0][0]
@@ -225,6 +300,17 @@ class World:
 
     def _read(self, event: dict, at: float) -> None:
         kind, p, day = event["kind"], event["payload"], event["day"]
+        if self.now is not None:
+            follow(self.now, kind, p, day)
+            if kind == "day_closed":
+                self.days[day] = json.loads(json.dumps(self.now))
+        if kind == "observation_frozen":
+            self.first_visit.setdefault((p["agent_id"], p["place_id"]), day)
+        elif kind == "action_done":
+            self.did[p["agent_id"]][day] = (p["action"]["kind"], p["status"])
+            if p["changes"].get("place_id"):
+                self.moves[day][p["agent_id"]] = (p["from_place"], p["changes"]["place_id"])
+                self.first_visit.setdefault((p["agent_id"], p["changes"]["place_id"]), day)
         if day > 0 and self.first_at is None:
             self.first_at = at
         self.day = max(self.day, day)
@@ -285,6 +371,44 @@ class World:
         return found
 
 
+def morning(state: dict) -> dict:
+    """Keadaan sebelum hari pertama, dalam bentuk ringkas yang mudah disalin tiap hari."""
+    return {
+        "stock": {name: dict(p["stock"]) for name, p in state["places"].items()},
+        "waiting": {name: dict(p["waiting"]) for name, p in state["places"].items()},
+        "at": {name: b["place_id"] for name, b in state["beings"].items()},
+        "bags": {name: dict(b["carrying"]) for name, b in state["beings"].items()},
+        "tools": {}, "seen": {name: {} for name in state["beings"]}, "asleep": {},
+    }
+
+
+def follow(now: dict, kind: str, p: dict, day: int) -> None:
+    if kind == "drop_released":
+        now["waiting"][p["place_id"]][p["item"]] -= p["qty"]
+        now["stock"][p["place_id"]][p["item"]] += p["qty"]
+    elif kind in ("regrown", "decayed"):
+        now["stock"][p["place_id"]][p["item"]] += p["qty"] if kind == "regrown" else -p["qty"]
+    elif kind == "tool_worn":
+        now["tools"].pop(p["tool_id"], None)
+    elif kind == "rest_started":
+        now["asleep"][p["agent_id"]] = p["wake_day"]
+    elif kind == "agent_woke":
+        now["asleep"].pop(p["agent_id"], None)
+    elif kind == "observation_frozen":
+        seen = now["seen"][p["agent_id"]]
+        seen |= {k["place_id"]: [k["day"], k["stock"]] for k in p.get("known_places") or []}
+        seen[p["place_id"]] = [day, {item: qty for item, qty in p["stock"].items() if qty}]
+    elif kind == "action_done":
+        who, place, change = p["agent_id"], p["from_place"], p["changes"]
+        for pile, name in ((now["bags"][who], "carrying"), (now["stock"][place], "stock"), (now["waiting"][place], "waiting")):
+            for item, qty in change[name].items():
+                pile[item] += qty
+        if tool := change.get("tool"):
+            now["tools"][tool["tool_id"]] = tool
+        now["seen"][who] |= {name: [day, stock] for name, stock in (change.get("seen") or {}).items()}
+        now["at"][who] = change["place_id"] or place
+
+
 def service_state() -> str:
     try:
         done = subprocess.run(["systemctl", "is-active", "first-commit-coba"], capture_output=True, text=True, timeout=3)
@@ -298,6 +422,25 @@ class View:
         self.world, self.target = world, target
         self.page, self.scroll, self.pick, self.at_day, self.help = "dunia", 0, 0, None, False
         self.beside: int | None = None
+        self.playing, self.eyes, self.since, self.phase = False, False, 0.0, None
+
+    @property
+    def shown(self) -> int:
+        """Hari yang sedang ditampilkan di peta."""
+        return max(0, min(self.at_day or self.world.closed, self.world.closed))
+
+    def tick(self, now: float) -> None:
+        """Memajukan pemutaran. phase 0 sampai 1 berarti agent sedang dalam perjalanan hari itu."""
+        if not self.playing:
+            self.phase = None
+            return
+        passed = now - self.since
+        self.phase = passed / STEP_SECONDS if passed < STEP_SECONDS else None
+        if passed >= STEP_SECONDS + HOLD_SECONDS:
+            if self.shown >= self.world.closed:
+                self.playing, self.at_day = False, None
+            else:
+                self.at_day, self.since, self.phase = self.shown + 1, now, 0.0
 
     @property
     def agent(self) -> str | None:
@@ -314,20 +457,27 @@ class View:
             self.help = True
         elif name in "12345" and name:
             self.page, self.scroll = PAGES[int(name) - 1], 0
+        elif name == " " and self.page in ("dunia", "linimasa") and self.world.days:
+            self.playing, self.since = not self.playing, time.time()
+            if self.playing and self.at_day is None:
+                self.at_day = min(self.world.days)
+        elif name == "m":
+            self.eyes = not self.eyes
         elif name in ("tab", "shift-tab"):
             step = 1 if name == "tab" else -1
             self.page, self.scroll = PAGES[(PAGES.index(self.page) + step) % len(PAGES)], 0
         elif name in ("up", "k", "down", "j"):
             step = -1 if name in ("up", "k") else 1
-            if self.page == "individu" and self.world.beings:
+            if (self.page == "individu" or self.page == "dunia" and self.eyes) and self.world.beings:
                 self.pick, self.scroll = (self.pick + step) % len(self.world.beings), 0
             else:
                 self.scroll = max(0, self.scroll + step)
         elif name in ("pgup", "pgdn"):
             self.scroll = max(0, self.scroll + (10 if name == "pgdn" else -10))
         elif name in ("home", "g"):
-            self.scroll, self.at_day = 0, None
-        elif name in ("left", "right") and self.page == "linimasa":
+            self.scroll, self.at_day, self.playing = 0, None, False
+        elif name in ("left", "right") and self.page in ("dunia", "linimasa"):
+            self.playing = False
             now = self.at_day or self.world.day
             self.at_day, self.scroll = min(max(1, now + (1 if name == "right" else -1)), max(1, self.world.day)), 0
             if self.at_day == self.world.day:
@@ -392,7 +542,11 @@ class View:
         return line
 
     def _keys(self, width: int, rest: int) -> Line:
-        extra = {"individu": "↑↓ pilih individu · PgUp PgDn gulir", "linimasa": "←→ ganti hari · ↑↓ gulir"}.get(self.page, "↑↓ gulir")
+        play = "spasi berhenti" if self.playing else "spasi putar ulang"
+        extra = {
+            "dunia": f"{play} · ←→ hari · m {'semua' if self.eyes else 'mata agent'}{' · ↑↓ ganti agent' if self.eyes else ''}",
+            "individu": "↑↓ pilih individu · PgUp PgDn gulir", "linimasa": f"←→ ganti hari · {play} · ↑↓ gulir",
+        }.get(self.page, "↑↓ gulir")
         text = f" 1-5 halaman · {extra} · ? bantuan · q keluar"
         more = f"↓ {rest} baris lagi " if rest > 0 else ""
         text = cut(text, max(0, width - wide(more) - 1))
@@ -401,13 +555,15 @@ class View:
     def _help(self) -> list[Line]:
         rows = [
             ("1 sampai 5", "buka halaman langsung"), ("Tab", "halaman berikutnya"), ("↑ ↓", "gulir, atau pilih individu di halaman Individu"),
-            ("PgUp PgDn", "gulir sepuluh baris"), ("← →", "hari sebelumnya atau berikutnya di Linimasa"),
+            ("PgUp PgDn", "gulir sepuluh baris"), ("← →", "hari sebelumnya atau berikutnya di Dunia dan Linimasa"),
+            ("spasi", "putar ulang dari hari 1, atau berhenti"), ("m", "melihat peta lewat ingatan satu agent, ↑ ↓ mengganti agent"),
             ("Home", "kembali ke paling atas dan ke hari terbaru"), ("q", "keluar"),
         ]
         lines: list[Line] = [[("Bantuan", "bold")], []]
         lines += [[(pad(key, 14), "aksen"), (text, "")] for key, text in rows]
         lines += [[], [("Tampilan ini hanya membaca. Menutupnya tidak memengaruhi dunia.", "dim")],
-                  [("Peta dan bawaan menunjukkan keadaan pada akhir hari terakhir yang ditutup.", "dim")],
+                  [("Peta menunjukkan keadaan pada akhir hari yang dipilih. Jalur terang dilewati pada hari itu.", "dim")],
+                  [("Huruf di belakang nomor agent: K keranjang, R rakit, N kendi, P perkakas.", "dim")],
                   [("▸ berarti tindakan dari rencana lama, tanpa bertanya lagi ke model.", "dim")],
                   [("Alasan batin individu tidak direkam. Yang terlihat hanya pilihan dan akibatnya.", "dim")]]
         return lines
@@ -425,12 +581,24 @@ class View:
     def _page_dunia(self, width: int, room: int) -> list[Line]:
         places = self.world.state["places"]
         lines: list[Line] = []
+        if set(places) == set(SPOTS) and self.world.days and width >= MAP_WIDTH:
+            return self._map(width, room)
         if len(places) > 5 or "wood" in next(iter(places.values()))["stock"]:
-            for name, place in places.items():
-                tools = [NAMES[t["kind"]] for t in self.world.state.get("tools", {}).values() if t["holder"] == name]
-                left = f"{pile_text(place['stock'])}{f' · alat: {chr(44).join(tools)}' if tools else ''}"
-                lines.append([(f"{name}  ", "bold"), (pad(left, max(20, width - 48)), ""), (" ".join(row[0][0] for row in self._here(name)) or "kosong", "aksen")])
-            lines.append([(f"Keadaan akhir hari {self.world.closed}.", "dim")])
+            if not self.world.days:
+                return [[("Keadaan harian belum terbaca.", "dim")]]
+            day = max(self.shown, min(self.world.days))
+            now = self.world.days[day]
+            lines.append([(f"Hari {day}", "bold"), ("  ▶ memutar ulang" if self.playing else "", "aksen")])
+            for name in places:
+                ground = "".join(LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == name)
+                line: Line = [(f"{name:<5} ", "bold"), *fit(pips(now["stock"][name], 0, 16), 16), (f" {ground:<3}", "jejak")]
+                for who, at in now["at"].items():
+                    if at == name:
+                        tool = next((LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == who), " ")
+                        line += [(who[1:], token_style(who)), (tool, "jejak")]
+                lines.append(line)
+            lines += [[], *self._feed([r for r in self.world.feed if r["day"] == day], width)]
+            return lines
         elif width >= 98:
             box = (width - 4) // len(places)
             columns = []
@@ -458,6 +626,114 @@ class View:
         lines += [[], [("Kejadian terbaru", "bold")]]
         return lines + self._feed(reversed(self.world.feed[-400:]), width)
 
+    def _map(self, width: int, room: int) -> list[Line]:
+        world, day = self.world, max(self.shown, min(self.world.days))
+        now, before = world.days[day], world.days.get(day - 1)
+        tall, space = next(((h, s) for h, s in ((6, 2), (6, 1), (5, 1)) if 4 * h + 3 * s + 5 <= room), (4, 1))
+        gap = 5 if width >= 117 else 3 if width >= 99 else 2
+        wide_box = (width - 5 * gap) // 6
+        board = Canvas(6 * wide_box + 5 * gap, 4 * tall + 3 * space)
+        moves = world.moves.get(day, {})
+        used = {frozenset(pair) for pair in moves.values()}
+        eyes = self.agent if self.eyes else None
+        known = now["seen"].get(eyes, {}) if eyes else None
+
+        def corner(name: str) -> tuple[int, int]:
+            return SPOTS[name][0] * (wide_box + gap), SPOTS[name][1] * (tall + space)
+
+        def track(a: str, b: str) -> list[tuple[int, int]]:
+            (ax, ay), (bx, by) = corner(a), corner(b)
+            if ay == by:
+                cells = [(x, ay + tall // 2) for x in range(min(ax, bx) + wide_box, max(ax, bx))]
+                return cells if ax < bx else cells[::-1]
+            cells = [(ax + wide_box // 2, y) for y in range(min(ay, by) + tall, max(ay, by))]
+            return cells if ay < by else cells[::-1]
+
+        for a, b, kind in ROADS:
+            flat, upright, style = STROKES[kind]
+            walked = frozenset((a, b)) in used and not eyes
+            for x, y in track(a, b):
+                board.put(x, y, flat if corner(a)[1] == corner(b)[1] else upright, "jejak" if walked else style if not eyes or {a, b} <= set(known) else "dim")
+
+        walking = {} if self.phase is None or before is None else moves
+        here = {name: [who for who, place in now["at"].items() if place == name and who not in walking] for name in SPOTS}
+        for name in SPOTS:
+            (x, y), inner = corner(name), wide_box - 2
+            fog = known is not None and name not in known
+            memory = known[name] if known is not None and not fog else None
+            busy = bool(here[name]) if known is None else now["at"].get(eyes) == name
+            edge = "dim" if fog else "aksen" if busy else "jalan"
+            board.put(x, y, "╭" + "─" * inner + "╮", edge)
+            for row in range(1, tall - 1):
+                board.put(x, y + row, "│" + " " * inner + "│", edge)
+            board.put(x, y + tall - 1, "╰" + "─" * inner + "╯", edge)
+            board.put(x + 2, y, f" {name if not fog else '?'} ", "dim" if fog else "bold")
+            if fog:
+                board.put(x + 1, y + tall // 2, "belum dikenal"[:inner], "dim")
+                continue
+            stock = memory[1] if memory else now["stock"][name]
+            if memory and now["at"].get(eyes) != name:
+                board.put(x + wide_box - 6, y, f" H{memory[0]} "[:5], "dim")
+            at = x + 1
+            for text, style in pips(stock, 0, inner):
+                at = board.put(at, y + 1, text, style)
+            row = y + 2
+            if tall >= 6:
+                counts: Line = [(f"{INITIALS[thing]}{qty} ", thing) for thing, qty in stock.items() if qty]
+                at = x + 1
+                for text, style in fit(counts, inner) if size_of(counts) > inner + 1 else counts:
+                    at = board.put(at, row, text.rstrip() if at + len(text) > x + inner else text, style)
+                row += 1
+            ground = "".join(LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == name)
+            if ground and not memory:
+                board.put(x + 2, y + tall - 1, f" {ground} ", "jejak")
+            people = here[name] if known is None else [w for w in here[name] if w == eyes or now["at"].get(eyes) == name]
+            per, rows = inner // 3, y + tall - 1 - row
+            most = per * rows
+            for n, who in enumerate(people if len(people) <= most else people[: most - 1]):
+                self._token(board, x + 1 + 3 * (n % per), row + n // per, who, now)
+            if len(people) > most:
+                board.put(x + 1 + 3 * (per - 1), row + rows - 1, f"+{len(people) - most + 1}", "bold")
+
+        for who, (a, b) in walking.items():
+            if eyes and who != eyes:
+                continue
+            path = track(a, b)
+            mates = sorted(w for w, pair in walking.items() if frozenset(pair) == frozenset((a, b)))
+            x, y = path[min(len(path) - 1, int(self.phase * len(path)))]
+            level = corner(a)[1] == corner(b)[1]
+            shift = mates.index(who) - (len(mates) - 1) // 2
+            self._token(board, x - 1 + (0 if level else 3 * shift), y + (shift if level else 0), who, now)
+
+        self._legend(board, corner("miru")[0], corner("tavi")[1], corner("selo")[0] - gap - corner("miru")[0], tall + space - 1)
+        shown = "" if day == world.closed else f" dari {world.closed}"
+        head: Line = [(f"Hari {day}{shown}", "bold")]
+        if self.playing:
+            head.append(("  ▶ memutar ulang", "aksen"))
+        if eyes:
+            head += [("  ·  ingatan ", "dim"), (f" {eyes[1:]} ", token_style(eyes)), (f" mengenal {len(known)} dari {len(SPOTS)} lokasi", "dim")]
+        else:
+            head.append((f"  ·  {len(moves)} agent pindah, {sum(1 for w in world.did if world.did[w].get(day, ('', ''))[0] == 'observe')} mengamati", "dim"))
+        rows = [r for r in world.feed if r["day"] == day and (not eyes or r["agent"] == eyes)]
+        return [head, *board.lines(), [], *self._feed(rows, width)]
+
+    def _token(self, board: Canvas, x: int, y: int, who: str, now: dict) -> None:
+        tool = next((LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == who), "z" if who in now["asleep"] else " ")
+        board.put(board.put(x, y, who[1:], token_style(who)), y, tool, "jejak" if tool != "z" else "dim")
+
+    def _legend(self, board: Canvas, x: int, y: int, width: int, height: int) -> None:
+        rows: list[Line] = [
+            [piece for k, label in list(THINGS.items())[:3] for piece in (("■", k), (f" {INITIALS[k]} {label}  ", "dim"))],
+            [piece for k, label in list(THINGS.items())[3:] for piece in (("■", k), (f" {INITIALS[k]} {label}  ", "dim"))],
+            [("K", "jejak"), (" keranjang  ", "dim"), ("R", "jejak"), (" rakit", "dim")],
+            [("P", "jejak"), (" perkakas   ", "dim"), ("N", "jejak"), (" kendi", "dim")],
+            [("╌╌", "awas"), (" kering  ", "dim"), ("≈≈", "water"), (" air  ", "dim"), ("──", "jejak"), (" dilewati", "dim")],
+        ]
+        for n, line in enumerate(rows[:height]):
+            at = x + 1
+            for text, style in fit(line, width - 1):
+                at = board.put(at, y + n, text, style)
+
     def _stock(self, place: dict, thing: str, width: int) -> Line:
         have, most = place["stock"][thing], place["capacity"][thing]
         label = f"{THINGS[thing]:<6}"
@@ -478,12 +754,19 @@ class View:
     # Individu
 
     def _page_individu(self, width: int, room: int) -> list[Line]:
-        table: list[Line] = [[("     lokasi  bawa alat  energi  rencana", "dim")]]
+        table: list[Line] = [[("      lokasi  bawaan   alat   energi  rencana", "dim")]]
         for n, (name, b) in enumerate(self.world.beings.items()):
-            plan = b.get("plan")
-            doing = f"tidur s.d. H{b['resting_until']}" if b.get("resting_until") else f"{plan['position']}/{len(plan['steps'])} langkah" if plan else "-"
-            text = f"{name}  {b['place_id']:<6}{sum(b['carrying'].values()):>4}{len(self._tools(name)):>5}{b['energy_ae']:>9}  {doing}"
-            table.append([(("› " if n == self.pick % len(self.world.beings) else "  ") + text, "pilih" if n == self.pick % len(self.world.beings) else "")])
+            plan, mine, chosen = b.get("plan"), self._tools(name), n == self.pick % len(self.world.beings)
+            limit = 7 if any(t["kind"] == "basket" for t in mine) else 4
+            held = "".join(f"{LETTERS[t['kind']]}{max(0, t['last_day'] - self.world.closed)}" for t in mine)
+            row: Line = [("› " if chosen else "  ", "aksen"), (f" {name[1:]} ", token_style(name)), (f" {b['place_id']:<6}", "pilih" if chosen else "")]
+            row += [("  ", ""), *fit(pips(b["carrying"], max(0, limit - len(mine)), 7), 7), ("  ", ""), (f"{held:<6}", "jejak"), (f"{b['energy_ae']:>6}  ", "dim")]
+            if b.get("resting_until"):
+                row.append((f"tidur s.d. H{b['resting_until']}", "dim"))
+            elif plan:
+                row += [("▰" * plan["position"], "aksen"), ("▱" * (len(plan["steps"]) - plan["position"]), "dim")]
+            table.append(row)
+        table.append([("  alat: huruf dan sisa harinya", "dim")])
         if width < 100:
             return [*table, [], *self._detail(width)]
         left, blank = 50, [[]] * room
@@ -508,7 +791,7 @@ class View:
         if seen := b.get("places_seen"):
             lines += wrap(", ".join(f"{k} (hari {v['day']})" for k, v in seen.items()), width, [("  tahu ", "dim")])
         if tried := b.get("tried"):
-            lines += wrap(", ".join(f"{k} = {NAMES.get(v, 'tidak ada')}" for k, v in tried.items()), width, [("  coba ", "dim")])
+            lines += wrap(", ".join(f"{' + '.join(NAMES.get(i, clean(i)) for i in k.split('+'))} = {NAMES.get(v, 'tidak ada')}" for k, v in tried.items()), width, [("  coba ", "dim")])
         lines += [[], [("Tujuan", "aksen")]]
         goals = [(g["versions"][-1]) for g in b["goals"].values()]
         for v in goals:
@@ -562,9 +845,11 @@ class View:
         world = self.world
         day = self.at_day or max(1, world.day)
         rows = [r for r in world.feed if r["day"] == day]
+        band = self._band(width, day)
         costs, results = world.costs[day], world.outcomes[day]
         at = f", mulai {when(rows[0]['at'])} WIB" if rows else ""
         lines: list[Line] = [
+            *band,
             [("← ", "aksen"), (f"Hari {day}", "bold"), (" →", "aksen"), (at, "dim")],
             [(f"{sum(results.values())} kesempatan, {results['ok']} jawaban sah, biaya {sum(costs.values())} Æ", "dim")], [],
         ]
@@ -579,11 +864,40 @@ class View:
             lines += [[], *wrap(", ".join(world.nature[day]), width, [("Alam  ", "bold")], "dim")]
         return lines if rows else [*lines, [("Belum ada kejadian pada hari ini.", "dim")]]
 
-    # Pilot
+    def _band(self, width: int, day: int) -> list[Line]:
+        """Satu baris per agent, satu huruf per hari."""
+        world, room = self.world, max(10, width - 6)
+        last = max(world.day, 1)
+        first = max(1, min(day - room // 2, last - room + 1))
+        days = range(first, min(last, first + room - 1) + 1)
+        lines: list[Line] = [[("Kegiatan  ", "bold"), *(piece for k, label in MARK_NAMES.items() for piece in ((MARKS[k][0], MARKS[k][1]), (f" {label}  ", "dim")))]]
+        skip = (11 - first % 10) % 10 or 10
+        ruler = f"{first:<{skip}}" + "".join(f"{d:<10}" for d in range(first + skip, days[-1] + 1, 10))
+        lines.append([("      ", ""), (cut(ruler, room), "dim")])
+        for name in world.beings:
+            row: Line = [(f" {name[1:]} ", token_style(name)), ("  ", "")]
+            for d in days:
+                kind, status = world.did[name].get(d, ("", ""))
+                mark, style = MARKS.get(kind, ("+" if kind else " ", ""))
+                style = "bahaya" if status in ("failed", "conflict") else style
+                row.append((mark, "pilih" if d == day else style))
+            lines.append(row)
+        return [*lines, []]
 
-    def _page_pilot(self, width: int, room: int) -> list[Line]:
+    # Angka
+
+    def _explored(self, width: int) -> list[Line]:
+        world, whole = self.world, len(self.world.state["places"])
+        lines: list[Line] = [[("Lokasi yang sudah didatangi", "aksen")]]
+        for name in world.beings:
+            days = sorted(d for (who, _), d in world.first_visit.items() if who == name)
+            lines.append([("  ", ""), (f" {name[1:]} ", token_style(name)), ("  ", ""), ("■" * len(days), "baik"), ("·" * (whole - len(days)), "dim"),
+                          (f"  {len(days)}/{whole}", ""), (f"  terakhir hari {days[-1]}" if days else "", "dim")])
+        return [*lines, []]
+
+    def _page_angka(self, width: int, room: int) -> list[Line]:
         world, book = self.world, self.world.ledger
-        lines: list[Line] = [[("Biaya", "aksen")]]
+        lines: list[Line] = [*self._explored(width), [("Biaya", "aksen")]]
         if book:
             spent = book["final"] + book["held"]
             lines.append([(f"  {spent} Æ (${spent / 1_000_000:.4f})", "bold"), (f" dari {book['bills']} permintaan", "")])
@@ -598,7 +912,7 @@ class View:
         total = sum(world.outcomes.values(), Counter())
         answered = sum(total[k] for k in ("ok", "invalid", "refused", "filtered"))
         chances, silent = sum(total.values()), sum(total.values()) - answered - total["budget_denied"]
-        lines += [[], [("Jawaban sampai sekarang", "aksen"), ("  (penilaian resmi baru sesudah hari terakhir)", "dim")]]
+        lines += [[], [("Jawaban sampai sekarang", "aksen")]]
         for label, part, whole, good, limit in (
             ("jawaban sah", total["ok"], answered, lambda r: r >= 90, "minimal 90%"),
             ("tertunda jatah", total["budget_denied"], chances, lambda r: r <= 5, "maksimal 5%"),
@@ -633,19 +947,26 @@ def interactive(screen, view: View) -> None:
     curses.curs_set(0)
     styles = {"": 0, "bold": curses.A_BOLD, "dim": curses.A_DIM, "tab": curses.A_REVERSE | curses.A_BOLD, "pilih": curses.A_REVERSE}
     pairs = {"aksen": curses.COLOR_CYAN, "water": curses.COLOR_BLUE, "fiber": curses.COLOR_GREEN, "baik": curses.COLOR_GREEN,
-             "awas": curses.COLOR_YELLOW, "bahaya": curses.COLOR_RED}
+             "awas": curses.COLOR_YELLOW, "bahaya": curses.COLOR_RED, "wood": curses.COLOR_YELLOW, "clay": curses.COLOR_RED,
+             "stone": curses.COLOR_WHITE, "jejak": curses.COLOR_YELLOW, "gerak": curses.COLOR_CYAN, "ucap": curses.COLOR_MAGENTA, "jalan": curses.COLOR_WHITE}
+    faces = {f"g{n}": (curses.COLOR_BLACK, c) for n, c in enumerate((curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA,
+             curses.COLOR_WHITE, curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA, curses.COLOR_WHITE))}
     if curses.has_colors():
         curses.use_default_colors()
         if curses.COLORS >= 256:
-            pairs = {"aksen": 80, "water": 75, "fiber": 114, "baik": 114, "awas": 221, "bahaya": 203}
+            pairs, faces = COLORS, {name: (16, color) for name, color in FACES.items()}
         for n, (name, color) in enumerate(pairs.items(), 1):
             curses.init_pair(n, color, -1)
-            styles[name] = curses.color_pair(n) | (curses.A_BOLD if name == "bahaya" else 0)
+            styles[name] = curses.color_pair(n) | (curses.A_BOLD if name in ("bahaya", "jejak") else 0)
+        for n, (name, (ink, paper)) in enumerate(faces.items(), len(pairs) + 1):
+            curses.init_pair(n, ink, paper)
+            styles[name] = curses.color_pair(n) | curses.A_BOLD
     keys = {curses.KEY_UP: "up", curses.KEY_DOWN: "down", curses.KEY_LEFT: "left", curses.KEY_RIGHT: "right", curses.KEY_PPAGE: "pgup",
             curses.KEY_NPAGE: "pgdn", curses.KEY_HOME: "home", curses.KEY_BTAB: "shift-tab", 9: "tab", 3: "ctrl-c"}
-    screen.timeout(1000)
     read = 0.0
     while True:
+        screen.timeout(100 if view.playing else 1000)
+        view.tick(time.time())
         if time.time() - read >= 3:
             view.world.refresh()
             read = time.time()
@@ -676,12 +997,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--catatan-fd", type=int, help="berkas catatan pengawas yang sudah dibuka")
     parser.add_argument("--cetak", choices=PAGES, help="cetak satu halaman sebagai teks lalu selesai")
     parser.add_argument("--ukuran", default="120x40", help="lebar x tinggi untuk --cetak")
+    parser.add_argument("--hari", type=int, help="hari yang ditampilkan oleh --cetak")
     args = parser.parse_args(argv)
     view = View(World(args.world, args.ledger, args.catatan_fd), args.target)
     if args.cetak:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
-        view.page = args.cetak
+        view.page, view.at_day = args.cetak, args.hari
         view.world.refresh()
         width, height = map(int, args.ukuran.split("x"))
         print("\n".join("".join(text for text, _ in line).rstrip() for line in view.frame(width, height)))
