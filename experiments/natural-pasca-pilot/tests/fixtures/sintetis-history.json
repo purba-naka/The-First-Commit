@@ -1,0 +1,5462 @@
+{
+ "source": "contoh sintetis uji, bukan perilaku model",
+ "privacy": "Berisi ID dan status saja. Teks tujuan, catatan dan pesan tetap di database run yang privat.",
+ "note": "",
+ "rows": [
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-000",
+   "cause_id": "d0001-act-00-002",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d001-o1",
+   "decision_id": "a01-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d001-obs",
+    "event_id": "d0001-observe-00-000",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-019",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "ce733c90beaaa01f667a44b74dedb78f4e1d685bf30b228ec77fe2920cce1aca"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-002",
+    "cause_id": "d0001-decide-00-019",
+    "from_decision": "a01-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a01-n001",
+     "op": "write",
+     "revision": 1,
+     "decision_id": "a01-d001",
+     "sources": [],
+     "event_id": "d0001-decide-00-021"
+    }
+   ],
+   "cost": {
+    "attempt_id": "natural-uji/a01-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 191
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-001",
+   "cause_id": "d0001-act-00-001",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d001-o1",
+   "decision_id": "a02-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d001-obs",
+    "event_id": "d0001-observe-00-001",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-014",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "b88cf30a8dff503aca2e0bb1fa4b4fe0b998a04a5e3e736c12d7542afde4c870"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-001",
+    "cause_id": "d0001-decide-00-014",
+    "from_decision": "a02-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-002",
+   "cause_id": "d0001-act-00-009",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d001-o1",
+   "decision_id": "a03-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d001-obs",
+    "event_id": "d0001-observe-00-002",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "c7dfaccf4a6d99724fedab1801d8093d96761440653cc3adc0e4ac6ed89831b2"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-009",
+    "cause_id": "d0001-decide-00-006",
+    "from_decision": "a03-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-003",
+   "cause_id": "d0001-act-00-005",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d001-o1",
+   "decision_id": "a04-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d001-obs",
+    "event_id": "d0001-observe-00-003",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-008",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "597e101ab3aa84df9334f54e25f3a2d9ad617ff6659016e97fbb2e96441fd400"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-005",
+    "cause_id": "d0001-decide-00-008",
+    "from_decision": "a04-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-004",
+   "cause_id": "d0001-act-00-010",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d001-o1",
+   "decision_id": "a05-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d001-obs",
+    "event_id": "d0001-observe-00-004",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-016",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "2d1df884454415ab88a334a20e32ad5dbad1501bce86c726bdd4fa20ecf74a54"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-010",
+    "cause_id": "d0001-decide-00-016",
+    "from_decision": "a05-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 172
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-005",
+   "cause_id": "d0001-act-00-004",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d001-o1",
+   "decision_id": "a06-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d001-obs",
+    "event_id": "d0001-observe-00-005",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "bb96387793361112f08ae31f5169a02bf224affb28d9b474e3c5537cd7aa56a2"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-004",
+    "cause_id": "d0001-decide-00-002",
+    "from_decision": "a06-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-006",
+   "cause_id": "d0001-act-00-007",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d001-o1",
+   "decision_id": "a07-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d001-obs",
+    "event_id": "d0001-observe-00-006",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "421f310710c7f332a7e82de8559471511c164873873d03ac798fffc5d68647cd"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-007",
+    "cause_id": "d0001-decide-00-004",
+    "from_decision": "a07-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-007",
+   "cause_id": "d0001-act-00-008",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d001-o1",
+   "decision_id": "a08-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d001-obs",
+    "event_id": "d0001-observe-00-007",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-012",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "36acb2dd51821afd005d8e7f6c8d1ffb14f23b015b8415016f13abad6fbdaf5a"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-008",
+    "cause_id": "d0001-decide-00-012",
+    "from_decision": "a08-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-008",
+   "cause_id": "d0001-act-00-003",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d001-o1",
+   "decision_id": "a09-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d001-obs",
+    "event_id": "d0001-observe-00-008",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-010",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "2de9a3a6ee2eaf895e21dca4e7f22d75253e736603a2f32faa65c1fbc02348e4"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-003",
+    "cause_id": "d0001-decide-00-010",
+    "from_decision": "a09-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0001-close-00-009",
+   "cause_id": "d0001-act-00-006",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d001-o1",
+   "decision_id": "a10-d001",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 1,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "run_start"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d001-obs",
+    "event_id": "d0001-observe-00-009",
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0001-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "03ff702f0538c3a38754547c433ec063be9da9e19bf1ebf7aad56242bf7673ca"
+   },
+   "execution": {
+    "event_id": "d0001-act-00-006",
+    "cause_id": "d0001-decide-00-000",
+    "from_decision": "a10-d001",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d001-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1513,
+     "cost_ae": 119
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-000",
+   "cause_id": "d0002-act-00-003",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d002-o1",
+   "decision_id": "a01-d002",
+   "prior_decision_id": "a01-d001",
+   "request_outcome": "invalid",
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [
+    "review_day"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d002-obs",
+    "event_id": "d0002-observe-00-000",
+    "available": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "a01-p001"
+    ],
+    "observed": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "a01-p001"
+    ],
+    "sent": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "a01-p001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "a01-p001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-010",
+    "source": "fixture",
+    "valid": false,
+    "reason": "json_invalid",
+    "model_version": null,
+    "body_sha256": "27cc9498621902525db5c149518665e114cff71edfbe8facbc3d1cedef33eaf5"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-003",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a01-d001",
+    "plan_id": "a01-p001",
+    "step": 0,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a01-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1545,
+     "cost_ae": 103
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-001",
+   "cause_id": "d0002-act-00-010",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d002-o1",
+   "decision_id": "a02-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d002-obs",
+    "event_id": "d0002-observe-00-001",
+    "available": [
+     "d0001-act-00-001"
+    ],
+    "observed": [
+     "d0001-act-00-001"
+    ],
+    "sent": [
+     "d0001-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "4326800f82e6b721ed760610beca9a2427e82204e7886ba405fd37a7c6323afe"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-010",
+    "cause_id": "d0002-decide-00-002",
+    "from_decision": "a02-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 122
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-002",
+   "cause_id": "d0002-act-00-004",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d002-o1",
+   "decision_id": "a03-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": 4,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d002-obs",
+    "event_id": "d0002-observe-00-002",
+    "available": [
+     "d0001-act-00-009"
+    ],
+    "observed": [
+     "d0001-act-00-009"
+    ],
+    "sent": [
+     "d0001-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-009"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-016",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "3d2b26c4043be64d54e9203759de292ec11f6085286d649bc699e5ae860e56b0"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-004",
+    "cause_id": "d0002-decide-00-016",
+    "from_decision": "a03-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "rest",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-003",
+   "cause_id": "d0002-act-00-009",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d002-o1",
+   "decision_id": "a04-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d002-obs",
+    "event_id": "d0002-observe-00-003",
+    "available": [
+     "d0001-act-00-005"
+    ],
+    "observed": [
+     "d0001-act-00-005"
+    ],
+    "sent": [
+     "d0001-act-00-005"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-014",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "6b87b6de114c92d6be807475001d60d955de406b3661b6156e49e6127f589ecf"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-009",
+    "cause_id": "d0002-decide-00-014",
+    "from_decision": "a04-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "conflict",
+    "reason": "keduluan",
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 128
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-004",
+   "cause_id": "d0002-act-00-005",
+   "agent_id": "a05",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a05-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a05-d002-obs",
+    "event_id": "d0002-observe-00-004",
+    "available": [
+     "d0001-act-00-010",
+     "a05-p001"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "a05-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0002-act-00-005",
+    "cause_id": "d0001-decide-00-018",
+    "from_decision": "a05-d001",
+    "plan_id": "a05-p001",
+    "step": 0,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-005",
+   "cause_id": "d0002-act-00-006",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d002-o1",
+   "decision_id": "a06-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d002-obs",
+    "event_id": "d0002-observe-00-005",
+    "available": [
+     "d0001-act-00-004"
+    ],
+    "observed": [
+     "d0001-act-00-004"
+    ],
+    "sent": [
+     "d0001-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-004"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-012",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "a92e4870b513d583146f39af307fa34336195d486de40a65b773f04c94008c87"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-006",
+    "cause_id": "d0002-decide-00-012",
+    "from_decision": "a06-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 122
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-006",
+   "cause_id": "d0002-act-00-002",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d002-o1",
+   "decision_id": "a07-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d002-obs",
+    "event_id": "d0002-observe-00-006",
+    "available": [
+     "d0001-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "83cd5c79d9fc8eb44089c271d59df0135e45f2f641ff0fc47e80b8af21b87f55"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-002",
+    "cause_id": "d0002-decide-00-004",
+    "from_decision": "a07-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "take",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {
+     "carrying": {
+      "water": 1
+     },
+     "stock": {
+      "water": -1
+     }
+    }
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 128
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-007",
+   "cause_id": "d0002-act-00-007",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d002-o1",
+   "decision_id": "a08-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d002-obs",
+    "event_id": "d0002-observe-00-007",
+    "available": [
+     "d0001-act-00-008"
+    ],
+    "observed": [
+     "d0001-act-00-008"
+    ],
+    "sent": [
+     "d0001-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "5ff0e55b86f38cafe09c982f0ea5a3cc9d70b3d7e7dcb8ca63b0d6dafb9467dd"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-007",
+    "cause_id": "d0002-decide-00-006",
+    "from_decision": "a08-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 122
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-008",
+   "cause_id": "d0002-act-00-001",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d002-o1",
+   "decision_id": "a09-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d002-obs",
+    "event_id": "d0002-observe-00-008",
+    "available": [
+     "d0001-act-00-003"
+    ],
+    "observed": [
+     "d0001-act-00-003"
+    ],
+    "sent": [
+     "d0001-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-003"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-008",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "62dcbbe21e9a6e9411fa46d5fb7388bf607bff8a2b4fdd79d1d9905a319fa3d5"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-001",
+    "cause_id": "d0002-decide-00-008",
+    "from_decision": "a09-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 122
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0002-close-00-009",
+   "cause_id": "d0002-act-00-008",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d002-o1",
+   "decision_id": "a10-d002",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 2,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d002-obs",
+    "event_id": "d0002-observe-00-009",
+    "available": [
+     "d0001-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0002-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "d9ae180eaf3c3e902e2a008770e02ac3abe9d73d535929a05c3493effc64d976"
+   },
+   "execution": {
+    "event_id": "d0002-act-00-008",
+    "cause_id": "d0002-decide-00-000",
+    "from_decision": "a10-d002",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d002-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1522,
+     "cost_ae": 122
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-000",
+   "cause_id": "d0003-act-00-001",
+   "agent_id": "a01",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a01-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a01-d003-obs",
+    "event_id": "d0003-observe-00-000",
+    "available": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "a01-p001"
+    ],
+    "observed": [
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "a01-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0003-act-00-001",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a01-d001",
+    "plan_id": "a01-p001",
+    "step": 1,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-001",
+   "cause_id": "d0003-decide-00-008",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d003-o1",
+   "decision_id": "a02-d003",
+   "prior_decision_id": null,
+   "request_outcome": "refused",
+   "action_source": "none",
+   "day_status": "blocked",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d003-obs",
+    "event_id": "d0003-observe-00-001",
+    "available": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "observed": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "sent": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-008",
+    "source": "fixture",
+    "valid": false,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "69349adb46c98270bea651b03ef8469e7ca7d1ca5c0c89a6207ca2b6717d030e"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 98
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-002",
+   "cause_id": null,
+   "agent_id": "a03",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a03-d002",
+   "request_outcome": null,
+   "action_source": "none",
+   "day_status": "resting",
+   "wake_day": 4,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "resting",
+   "exposure": {
+    "observation_id": null,
+    "event_id": null,
+    "available": [],
+    "observed": [],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": []
+   },
+   "decision": null,
+   "execution": null,
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-003",
+   "cause_id": "d0003-act-00-006",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d003-o1",
+   "decision_id": "a04-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d003-obs",
+    "event_id": "d0003-observe-00-002",
+    "available": [
+     "d0001-act-00-005",
+     "d0002-act-00-009"
+    ],
+    "observed": [
+     "d0001-act-00-005",
+     "d0002-act-00-009"
+    ],
+    "sent": [
+     "d0001-act-00-005",
+     "d0002-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005",
+     "d0002-act-00-009"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "45603a4a13760ce7eb8cc6f3554a10f143e6d204606c131e6731261625d1726e"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-006",
+    "cause_id": "d0003-decide-00-000",
+    "from_decision": "a04-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1533,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-004",
+   "cause_id": "d0003-act-00-003",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d003-o1",
+   "decision_id": "a05-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [
+    "review_day"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d003-obs",
+    "event_id": "d0003-observe-00-003",
+    "available": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "a05-p001"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "a05-p001"
+    ],
+    "sent": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "a05-p001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "a05-p001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-014",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "648eff075761646c740eae85737b716e77f26ebf49fb1359d7dbb57ada5b642b"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-003",
+    "cause_id": "d0003-decide-00-014",
+    "from_decision": "a05-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1546,
+     "cost_ae": 147
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-005",
+   "cause_id": "d0003-decide-00-012",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d003-o1",
+   "decision_id": "a06-d003",
+   "prior_decision_id": null,
+   "request_outcome": "unavailable",
+   "action_source": "none",
+   "day_status": "interrupted",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d003-obs",
+    "event_id": "d0003-observe-00-004",
+    "available": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "sent": [],
+    "delivery": "tidak_pasti",
+    "processed": "tidak_pasti",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-012",
+    "source": "fixture",
+    "valid": false,
+    "reason": "timeout",
+    "model_version": null,
+    "body_sha256": "59f40d29dc900b1b811a14eb38c1b865e941edd2d59e0633ec12e5922afca90f"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d003-a1",
+    "then": {
+     "billing_status": "unknown",
+     "reserved_ae": 1532,
+     "cost_ae": null
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-006",
+   "cause_id": "d0003-act-00-007",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d003-o1",
+   "decision_id": "a07-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d003-obs",
+    "event_id": "d0003-observe-00-005",
+    "available": [
+     "d0001-act-00-007",
+     "d0002-act-00-002"
+    ],
+    "observed": [
+     "d0001-act-00-007",
+     "d0002-act-00-002"
+    ],
+    "sent": [
+     "d0001-act-00-007",
+     "d0002-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007",
+     "d0002-act-00-002"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "f70156a61dfc6a79e1193279cd5f11656729257207b3bb9a8626e28f3da5fcd8"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-007",
+    "cause_id": "d0003-decide-00-002",
+    "from_decision": "a07-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1531,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-007",
+   "cause_id": "d0003-act-00-008",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d003-o1",
+   "decision_id": "a08-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d003-obs",
+    "event_id": "d0003-observe-00-006",
+    "available": [
+     "d0001-act-00-008",
+     "d0002-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-008",
+     "d0002-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-008",
+     "d0002-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-008",
+     "d0002-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "5a646d48da05e25b728bd39427c785993af855eb5279056cf8433e8796532f14"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-008",
+    "cause_id": "d0003-decide-00-006",
+    "from_decision": "a08-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-008",
+   "cause_id": "d0003-act-00-002",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d003-o1",
+   "decision_id": "a09-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d003-obs",
+    "event_id": "d0003-observe-00-007",
+    "available": [
+     "d0001-act-00-003",
+     "d0002-act-00-001"
+    ],
+    "observed": [
+     "d0001-act-00-003",
+     "d0002-act-00-001"
+    ],
+    "sent": [
+     "d0001-act-00-003",
+     "d0002-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-003",
+     "d0002-act-00-001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "60c44712c22290b55f9f69262066dc863bf303079739de2e3273b471ae33ec0d"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-002",
+    "cause_id": "d0003-decide-00-004",
+    "from_decision": "a09-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0003-close-00-009",
+   "cause_id": "d0003-act-00-005",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d003-o1",
+   "decision_id": "a10-d003",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 3,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d003-obs",
+    "event_id": "d0003-observe-00-008",
+    "available": [
+     "d0001-act-00-006",
+     "d0002-act-00-008"
+    ],
+    "observed": [
+     "d0001-act-00-006",
+     "d0002-act-00-008"
+    ],
+    "sent": [
+     "d0001-act-00-006",
+     "d0002-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006",
+     "d0002-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0003-decide-00-010",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "d382e31e30c102fc36512755cfa189204c4b95dd06cdffcb9feed3359cb7f062"
+   },
+   "execution": {
+    "event_id": "d0003-act-00-005",
+    "cause_id": "d0003-decide-00-010",
+    "from_decision": "a10-d003",
+    "plan_id": null,
+    "step": null,
+    "kind": "say",
+    "status": "failed",
+    "reason": "penerima_tidak_hadir",
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d003-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 143
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-000",
+   "cause_id": "d0004-act-00-002",
+   "agent_id": "a01",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a01-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a01-d004-obs",
+    "event_id": "d0004-observe-00-000",
+    "available": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "a01-p001"
+    ],
+    "observed": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "a01-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0004-act-00-002",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a01-d001",
+    "plan_id": "a01-p001",
+    "step": 2,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-001",
+   "cause_id": "d0004-act-00-003",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d004-o1",
+   "decision_id": "a02-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d004-obs",
+    "event_id": "d0004-observe-00-001",
+    "available": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "observed": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "sent": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001",
+     "d0002-act-00-010"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-011",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "e25342b2df354f8b12892fd25d75e462f2138d66f979cf1c54ff1f4a9e5fbcdb"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-003",
+    "cause_id": "d0004-decide-00-011",
+    "from_decision": "a02-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-002",
+   "cause_id": "d0004-act-00-005",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d004-o1",
+   "decision_id": "a03-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [
+    "woke"
+   ],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d004-obs",
+    "event_id": "d0004-observe-00-002",
+    "available": [
+     "d0001-act-00-009",
+     "d0002-act-00-004"
+    ],
+    "observed": [
+     "d0001-act-00-009",
+     "d0002-act-00-004"
+    ],
+    "sent": [
+     "d0001-act-00-009",
+     "d0002-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-009",
+     "d0002-act-00-004"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "e54a670a40b4a9ff1e1611f55d91669b9e55249680957447e55f563f751a5bed"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-005",
+    "cause_id": "d0004-decide-00-002",
+    "from_decision": "a03-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1531,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-003",
+   "cause_id": "d0004-act-00-006",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d004-o1",
+   "decision_id": "a04-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d004-obs",
+    "event_id": "d0004-observe-00-003",
+    "available": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "27522a3c86adb739c20b29e5024a0122bbf39e08be64afc68af5f9add93015d0"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-006",
+    "cause_id": "d0004-decide-00-004",
+    "from_decision": "a04-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1542,
+     "cost_ae": 127
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-004",
+   "cause_id": "d0004-act-00-008",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d004-o1",
+   "decision_id": "a05-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d004-obs",
+    "event_id": "d0004-observe-00-004",
+    "available": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003"
+    ],
+    "sent": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "a97f71a95af735bd434c929b90aa260b05f6aa3086fb73c946b2945b2c26154b"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-008",
+    "cause_id": "d0004-decide-00-006",
+    "from_decision": "a05-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-005",
+   "cause_id": "d0004-act-00-007",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d004-o1",
+   "decision_id": "a06-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "still_waiting"
+   ],
+   "waiting_since": 3,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d004-obs",
+    "event_id": "d0004-observe-00-005",
+    "available": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-004",
+     "d0002-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "92d0bcb743cf334ed74f57d10d54b6775ebe79104c5d85e6162d11deca83a4bb"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-007",
+    "cause_id": "d0004-decide-00-000",
+    "from_decision": "a06-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1532,
+     "cost_ae": 124
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-006",
+   "cause_id": "d0004-act-00-004",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d004-o1",
+   "decision_id": "a07-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d004-obs",
+    "event_id": "d0004-observe-00-006",
+    "available": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-009",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "e1c831da259ad546e50d06149840ae91214b93b174a9ebc88b8f28cfac80aee5"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-004",
+    "cause_id": "d0004-decide-00-009",
+    "from_decision": "a07-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-007",
+   "cause_id": "d0004-decide-00-008",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d004-o1",
+   "decision_id": "a08-d004",
+   "prior_decision_id": null,
+   "request_outcome": "budget_denied",
+   "action_source": "none",
+   "day_status": "deferred",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d004-obs",
+    "event_id": "d0004-observe-00-007",
+    "available": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "observed": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "sent": [],
+    "delivery": "tidak_dikirim",
+    "processed": "tidak",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-008",
+    "source": "fixture",
+    "valid": false,
+    "reason": "saldo_agent",
+    "model_version": null,
+    "body_sha256": "b59848901472297b1a9f8610f6c99805fcbab93b91ecf8ce2a77d4004901a259"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-008",
+   "cause_id": "d0004-decide-00-015",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d004-o1",
+   "decision_id": "a09-d004",
+   "prior_decision_id": null,
+   "request_outcome": "rate_limited",
+   "action_source": "none",
+   "day_status": "interrupted",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d004-obs",
+    "event_id": "d0004-observe-00-008",
+    "available": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "observed": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "sent": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "tidak",
+    "processed_ids": [],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-015",
+    "source": "fixture",
+    "valid": false,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "6f174973c5aec590085b8ab379b2852bee5932b8e139db09061a19c48dc25ec2"
+   },
+   "execution": null,
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 0
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0004-close-00-009",
+   "cause_id": "d0004-act-00-001",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d004-o1",
+   "decision_id": "a10-d004",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 4,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d004-obs",
+    "event_id": "d0004-observe-00-009",
+    "available": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005"
+    ],
+    "observed": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005"
+    ],
+    "sent": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0004-decide-00-013",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "aed7e16d2e796becba14313b5e23af558f733811a619b2e4bc518c15977e7826"
+   },
+   "execution": {
+    "event_id": "d0004-act-00-001",
+    "cause_id": "d0004-decide-00-013",
+    "from_decision": "a10-d004",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d004-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1543,
+     "cost_ae": 127
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-000",
+   "cause_id": "d0005-act-00-005",
+   "agent_id": "a01",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a01-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a01-d005-obs",
+    "event_id": "d0005-observe-00-000",
+    "available": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "a01-p001"
+    ],
+    "observed": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "a01-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0005-act-00-005",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a01-d001",
+    "plan_id": "a01-p001",
+    "step": 3,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-001",
+   "cause_id": "d0005-act-00-010",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d005-o1",
+   "decision_id": "a02-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d005-obs",
+    "event_id": "d0005-observe-00-001",
+    "available": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003"
+    ],
+    "observed": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003"
+    ],
+    "sent": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-017",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "a1192036808b9873429c73466d226091a7f14fecf70175a4fbe3173d80511a9b"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-010",
+    "cause_id": "d0005-decide-00-017",
+    "from_decision": "a02-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "drop",
+    "status": "failed",
+    "reason": "lokasi_penuh",
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 133
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-002",
+   "cause_id": "d0005-act-00-003",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d005-o1",
+   "decision_id": "a03-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d005-obs",
+    "event_id": "d0005-observe-00-002",
+    "available": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005"
+    ],
+    "observed": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005"
+    ],
+    "sent": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-009",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "ecc5dd3f7d3d6606bce5f38896154655277c5f2341e7036b7421de992d51762e"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-003",
+    "cause_id": "d0005-decide-00-009",
+    "from_decision": "a03-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-003",
+   "cause_id": "d0005-act-00-006",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d005-o1",
+   "decision_id": "a04-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d005-obs",
+    "event_id": "d0005-observe-00-003",
+    "available": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-015",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "34dd5151d5a9153afa26396b15cb2d5e94f51079e3036d7317da77fae300e388"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-006",
+    "cause_id": "d0005-decide-00-015",
+    "from_decision": "a04-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1552,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-004",
+   "cause_id": "d0005-act-00-001",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d005-o1",
+   "decision_id": "a05-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d005-obs",
+    "event_id": "d0005-observe-00-004",
+    "available": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008"
+    ],
+    "sent": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-007",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "d6545d4239f1411c5fcb11583db777cf5fbe225769e85777a8c44cfc2765e60e"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-001",
+    "cause_id": "d0005-decide-00-007",
+    "from_decision": "a05-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1551,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-005",
+   "cause_id": "d0005-act-00-007",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d005-o1",
+   "decision_id": "a06-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d005-obs",
+    "event_id": "d0005-observe-00-005",
+    "available": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-013",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "945032e8ae32d258b9c393d99c0d44bba2f4318e86dd71bc3dc18ec0286ac35a"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-007",
+    "cause_id": "d0005-decide-00-013",
+    "from_decision": "a06-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1541,
+     "cost_ae": 126
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-006",
+   "cause_id": "d0005-act-00-002",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d005-o1",
+   "decision_id": "a07-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d005-obs",
+    "event_id": "d0005-observe-00-006",
+    "available": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004"
+    ],
+    "observed": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004"
+    ],
+    "sent": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-011",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "48b5ddf6e105e49551181a63fc6007eead42caccbe70cbbaa498282fefb1b4f1"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-002",
+    "cause_id": "d0005-decide-00-011",
+    "from_decision": "a07-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1551,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-007",
+   "cause_id": "d0005-act-00-008",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d005-o1",
+   "decision_id": "a08-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "still_waiting"
+   ],
+   "waiting_since": 4,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d005-obs",
+    "event_id": "d0005-observe-00-007",
+    "available": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "observed": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "sent": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "ec58d54596bbd362ec1f7a6d68605762b7e99021561e336d692b6d4f9aecd129"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-008",
+    "cause_id": "d0005-decide-00-000",
+    "from_decision": "a08-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [
+    {
+     "id": "a08-g001",
+     "op": "create",
+     "revision": 1,
+     "decision_id": "a08-d005",
+     "sources": [],
+     "event_id": "d0005-decide-00-002"
+    }
+   ],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1542,
+     "cost_ae": 144
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-008",
+   "cause_id": "d0005-act-00-009",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d005-o1",
+   "decision_id": "a09-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "still_waiting"
+   ],
+   "waiting_since": 4,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d005-obs",
+    "event_id": "d0005-observe-00-008",
+    "available": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "observed": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "sent": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-003",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "27698e0b873cea802370092cb678c90c4c1be6c2413eac8a8d344ad7b6d6cda8"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-009",
+    "cause_id": "d0005-decide-00-003",
+    "from_decision": "a09-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1542,
+     "cost_ae": 127
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0005-close-00-009",
+   "cause_id": "d0005-act-00-004",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d005-o1",
+   "decision_id": "a10-d005",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 5,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d005-obs",
+    "event_id": "d0005-observe-00-009",
+    "available": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001"
+    ],
+    "observed": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001"
+    ],
+    "sent": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0005-decide-00-005",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "f4e42650b5359f0e28f039686b83504c19670f89f58234a14ae664e8d7da5d49"
+   },
+   "execution": {
+    "event_id": "d0005-act-00-004",
+    "cause_id": "d0005-decide-00-005",
+    "from_decision": "a10-d005",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d005-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1553,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-000",
+   "cause_id": "d0006-act-00-004",
+   "agent_id": "a01",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a01-d001",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a01-d006-obs",
+    "event_id": "d0006-observe-00-000",
+    "available": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "a01-p001"
+    ],
+    "observed": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "a01-p001"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0006-act-00-004",
+    "cause_id": "d0001-decide-00-022",
+    "from_decision": "a01-d001",
+    "plan_id": "a01-p001",
+    "step": 4,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-001",
+   "cause_id": "d0006-act-00-001",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d006-o1",
+   "decision_id": "a02-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d006-obs",
+    "event_id": "d0006-observe-00-001",
+    "available": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010"
+    ],
+    "observed": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010"
+    ],
+    "sent": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-011",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "a33af1496d1dadcbdd48bf227998904dd1e7ccbe80d0beeb6033f8cd41bf5cb6"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-001",
+    "cause_id": "d0006-decide-00-011",
+    "from_decision": "a02-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1552,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-002",
+   "cause_id": "d0006-act-00-006",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d006-o1",
+   "decision_id": "a03-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d006-obs",
+    "event_id": "d0006-observe-00-002",
+    "available": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003"
+    ],
+    "observed": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003"
+    ],
+    "sent": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-013",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "7b4e030fd6824fda3c9b1476f3e13fb2319749793485492f6fe94a22fa688e83"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-006",
+    "cause_id": "d0006-decide-00-013",
+    "from_decision": "a03-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1551,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-003",
+   "cause_id": "d0006-act-00-003",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d006-o1",
+   "decision_id": "a04-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d006-obs",
+    "event_id": "d0006-observe-00-003",
+    "available": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-017",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "c01414f87696e1b79081e3c70619cbf68e65adbe9ef0d915a99992ce88f98b4b"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-003",
+    "cause_id": "d0006-decide-00-017",
+    "from_decision": "a04-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1562,
+     "cost_ae": 132
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-004",
+   "cause_id": "d0006-act-00-007",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d006-o1",
+   "decision_id": "a05-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d006-obs",
+    "event_id": "d0006-observe-00-004",
+    "available": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001"
+    ],
+    "sent": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-015",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "ee7033cdf7f56638f6a87d20128d9cf46cac948c385dfaea56cc091e02dfd94f"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-007",
+    "cause_id": "d0006-decide-00-015",
+    "from_decision": "a05-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1561,
+     "cost_ae": 131
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-005",
+   "cause_id": "d0006-act-00-010",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d006-o1",
+   "decision_id": "a06-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d006-obs",
+    "event_id": "d0006-observe-00-005",
+    "available": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "b92af770c508bc0c71f8e3db793b0fe6070b8532ac61945d025d7b7367c8ebea"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-010",
+    "cause_id": "d0006-decide-00-004",
+    "from_decision": "a06-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1551,
+     "cost_ae": 129
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-006",
+   "cause_id": "d0006-act-00-009",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d006-o1",
+   "decision_id": "a07-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d006-obs",
+    "event_id": "d0006-observe-00-006",
+    "available": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002"
+    ],
+    "observed": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002"
+    ],
+    "sent": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "086a1596829a37e24d742e6495525d808b0ae154a3e9d9379b5f61b0fa78224d"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-009",
+    "cause_id": "d0006-decide-00-002",
+    "from_decision": "a07-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1561,
+     "cost_ae": 131
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-007",
+   "cause_id": "d0006-act-00-008",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d006-o1",
+   "decision_id": "a08-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d006-obs",
+    "event_id": "d0006-observe-00-007",
+    "available": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008"
+    ],
+    "observed": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008"
+    ],
+    "sent": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "21fbaa2f7cfc703a4834e1b7d13443da51fffc498ee9f4ab1335c5332ead9626"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-008",
+    "cause_id": "d0006-decide-00-000",
+    "from_decision": "a08-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1560,
+     "cost_ae": 131
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-008",
+   "cause_id": "d0006-act-00-011",
+   "agent_id": "a09",
+   "eligible": true,
+   "opportunity_id": "a09-d006-o1",
+   "decision_id": "a09-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a09-d006-obs",
+    "event_id": "d0006-observe-00-008",
+    "available": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009"
+    ],
+    "observed": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009"
+    ],
+    "sent": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "1d6f50be653d0e63bb5abbb5b6844791fbc0ea7d384e6bd0e5f691a8cb8d05c6"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-011",
+    "cause_id": "d0006-decide-00-006",
+    "from_decision": "a09-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "set_plan",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a09-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1551,
+     "cost_ae": 166
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0006-close-00-009",
+   "cause_id": "d0006-act-00-002",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d006-o1",
+   "decision_id": "a10-d006",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 6,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d006-obs",
+    "event_id": "d0006-observe-00-009",
+    "available": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004"
+    ],
+    "observed": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004"
+    ],
+    "sent": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0006-decide-00-009",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "54b6cb81b8cc50a082bc6476d0d7bbb97ec64182fc865d7a17bd07a8e27b4d14"
+   },
+   "execution": {
+    "event_id": "d0006-act-00-002",
+    "cause_id": "d0006-decide-00-009",
+    "from_decision": "a10-d006",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d006-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1563,
+     "cost_ae": 132
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-000",
+   "cause_id": "d0007-act-00-007",
+   "agent_id": "a01",
+   "eligible": true,
+   "opportunity_id": "a01-d007-o1",
+   "decision_id": "a01-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "plan_finished"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a01-d007-obs",
+    "event_id": "d0007-observe-00-000",
+    "available": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "d0006-act-00-004"
+    ],
+    "observed": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "d0006-act-00-004"
+    ],
+    "sent": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "d0006-act-00-004"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "pesan-a05-d003",
+     "a01-n001",
+     "d0001-act-00-002",
+     "d0002-act-00-003",
+     "d0003-act-00-001",
+     "d0004-act-00-002",
+     "d0005-act-00-005",
+     "d0006-act-00-004"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a05"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-012",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "90ee8cb9d6f5bf6775163b0575cbe4a37a101197fa787bd1960ceeb09414fb62"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-007",
+    "cause_id": "d0007-decide-00-012",
+    "from_decision": "a01-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a01-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1586,
+     "cost_ae": 138
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-001",
+   "cause_id": "d0007-act-00-004",
+   "agent_id": "a02",
+   "eligible": true,
+   "opportunity_id": "a02-d007-o1",
+   "decision_id": "a02-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a02-d007-obs",
+    "event_id": "d0007-observe-00-001",
+    "available": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010",
+     "d0006-act-00-001"
+    ],
+    "observed": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010",
+     "d0006-act-00-001"
+    ],
+    "sent": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010",
+     "d0006-act-00-001"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-001",
+     "d0002-act-00-010",
+     "d0004-act-00-003",
+     "d0005-act-00-010",
+     "d0006-act-00-001"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a09"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-010",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "59ec0f54cb46d3fbc01811192821a106e54e78ed7d2c20a8f7dd57ef1ee89d3f"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-004",
+    "cause_id": "d0007-decide-00-010",
+    "from_decision": "a02-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a02-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1562,
+     "cost_ae": 132
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-002",
+   "cause_id": "d0007-act-00-006",
+   "agent_id": "a03",
+   "eligible": true,
+   "opportunity_id": "a03-d007-o1",
+   "decision_id": "a03-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a03-d007-obs",
+    "event_id": "d0007-observe-00-002",
+    "available": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003",
+     "d0006-act-00-006"
+    ],
+    "observed": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003",
+     "d0006-act-00-006"
+    ],
+    "sent": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003",
+     "d0006-act-00-006"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-009",
+     "d0002-act-00-004",
+     "d0004-act-00-005",
+     "d0005-act-00-003",
+     "d0006-act-00-006"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a10"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-002",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "51342eed8f6658f50f1d7e913e5613b239996df5e23c5f572c5a044be7573d48"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-006",
+    "cause_id": "d0007-decide-00-002",
+    "from_decision": "a03-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a03-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1561,
+     "cost_ae": 131
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-003",
+   "cause_id": "d0007-act-00-003",
+   "agent_id": "a04",
+   "eligible": true,
+   "opportunity_id": "a04-d007-o1",
+   "decision_id": "a04-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a04-d007-obs",
+    "event_id": "d0007-observe-00-003",
+    "available": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006",
+     "d0006-act-00-003"
+    ],
+    "observed": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006",
+     "d0006-act-00-003"
+    ],
+    "sent": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006",
+     "d0006-act-00-003"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-005",
+     "d0002-act-00-009",
+     "d0003-act-00-006",
+     "d0004-act-00-006",
+     "d0005-act-00-006",
+     "d0006-act-00-003"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a07"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-014",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "b69d5cd090ee30d000969f6fca881d4dcd7e5ad11e36b4bcfe985d6f0b843644"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-003",
+    "cause_id": "d0007-decide-00-014",
+    "from_decision": "a04-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a04-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1571,
+     "cost_ae": 134
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-004",
+   "cause_id": "d0007-act-00-009",
+   "agent_id": "a05",
+   "eligible": true,
+   "opportunity_id": "a05-d007-o1",
+   "decision_id": "a05-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a05-d007-obs",
+    "event_id": "d0007-observe-00-004",
+    "available": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001",
+     "d0006-act-00-007"
+    ],
+    "observed": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001",
+     "d0006-act-00-007"
+    ],
+    "sent": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001",
+     "d0006-act-00-007"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-010",
+     "d0002-act-00-005",
+     "d0003-act-00-003",
+     "d0004-act-00-008",
+     "d0005-act-00-001",
+     "d0006-act-00-007"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a01"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-016",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "1388a16a7761739ace82250e9e7005c35d566ac73ec2bf847013a21273796db2"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-009",
+    "cause_id": "d0007-decide-00-016",
+    "from_decision": "a05-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l0",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a05-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1571,
+     "cost_ae": 134
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-005",
+   "cause_id": "d0007-act-00-002",
+   "agent_id": "a06",
+   "eligible": true,
+   "opportunity_id": "a06-d007-o1",
+   "decision_id": "a06-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a06-d007-obs",
+    "event_id": "d0007-observe-00-005",
+    "available": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007",
+     "d0006-act-00-010"
+    ],
+    "observed": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007",
+     "d0006-act-00-010"
+    ],
+    "sent": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007",
+     "d0006-act-00-010"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-004",
+     "d0002-act-00-006",
+     "d0004-act-00-007",
+     "d0005-act-00-007",
+     "d0006-act-00-010"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a08"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-008",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "12a7a4d327c7c7a1dc7a9f6e0288c76c64e88b6e847a86de177d0595ddafb9f2"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-002",
+    "cause_id": "d0007-decide-00-008",
+    "from_decision": "a06-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a06-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1561,
+     "cost_ae": 131
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-006",
+   "cause_id": "d0007-act-00-010",
+   "agent_id": "a07",
+   "eligible": true,
+   "opportunity_id": "a07-d007-o1",
+   "decision_id": "a07-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a07-d007-obs",
+    "event_id": "d0007-observe-00-006",
+    "available": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002",
+     "d0006-act-00-009"
+    ],
+    "observed": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002",
+     "d0006-act-00-009"
+    ],
+    "sent": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002",
+     "d0006-act-00-009"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-007",
+     "d0002-act-00-002",
+     "d0003-act-00-007",
+     "d0004-act-00-004",
+     "d0005-act-00-002",
+     "d0006-act-00-009"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a04"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-004",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "13ef740697b271e445c9ea5458a3c1f446fcef380a40efb6e972eeee6fa7adfc"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-010",
+    "cause_id": "d0007-decide-00-004",
+    "from_decision": "a07-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l3",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a07-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1570,
+     "cost_ae": 134
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-007",
+   "cause_id": "d0007-act-00-001",
+   "agent_id": "a08",
+   "eligible": true,
+   "opportunity_id": "a08-d007-o1",
+   "decision_id": "a08-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a08-d007-obs",
+    "event_id": "d0007-observe-00-007",
+    "available": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008",
+     "d0006-act-00-008"
+    ],
+    "observed": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008",
+     "d0006-act-00-008"
+    ],
+    "sent": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008",
+     "d0006-act-00-008"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "a08-g001",
+     "d0001-act-00-008",
+     "d0002-act-00-007",
+     "d0003-act-00-008",
+     "d0005-act-00-008",
+     "d0006-act-00-008"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a06"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-006",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "9aa9a76f7a23c06e436d65da1c235f88f1e049d7179721f461d1f44abd20dae8"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-001",
+    "cause_id": "d0007-decide-00-006",
+    "from_decision": "a08-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l1",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a08-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1570,
+     "cost_ae": 133
+    },
+    "now": "tidak diketahui"
+   }
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-008",
+   "cause_id": "d0007-act-00-005",
+   "agent_id": "a09",
+   "eligible": false,
+   "opportunity_id": null,
+   "decision_id": null,
+   "prior_decision_id": "a09-d006",
+   "request_outcome": null,
+   "action_source": "standing_plan",
+   "day_status": "following_plan",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [],
+   "waiting_since": null,
+   "not_scheduled": "standing_plan",
+   "exposure": {
+    "observation_id": "a09-d007-obs",
+    "event_id": "d0007-observe-00-008",
+    "available": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009",
+     "d0006-act-00-011",
+     "a09-p006"
+    ],
+    "observed": [
+     "d0001-act-00-003",
+     "d0002-act-00-001",
+     "d0003-act-00-002",
+     "d0005-act-00-009",
+     "d0006-act-00-011",
+     "a09-p006"
+    ],
+    "sent": [],
+    "delivery": null,
+    "processed": null,
+    "processed_ids": [],
+    "prompt_version": null,
+    "present": [
+     "a02"
+    ]
+   },
+   "decision": null,
+   "execution": {
+    "event_id": "d0007-act-00-005",
+    "cause_id": "d0006-decide-00-008",
+    "from_decision": "a09-d006",
+    "plan_id": "a09-p006",
+    "step": 0,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l2",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": null
+  },
+  {
+   "run_id": "natural-uji",
+   "world_id": "natural-s42-81374dcc",
+   "event_id": "d0007-close-00-009",
+   "cause_id": "d0007-act-00-008",
+   "agent_id": "a10",
+   "eligible": true,
+   "opportunity_id": "a10-d007-o1",
+   "decision_id": "a10-d007",
+   "prior_decision_id": null,
+   "request_outcome": "ok",
+   "action_source": "decision",
+   "day_status": "decided",
+   "wake_day": null,
+   "day": 7,
+   "agent_triggers": [],
+   "protocol_triggers": [
+    "no_plan"
+   ],
+   "waiting_since": null,
+   "not_scheduled": null,
+   "exposure": {
+    "observation_id": "a10-d007-obs",
+    "event_id": "d0007-observe-00-009",
+    "available": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004",
+     "d0006-act-00-002"
+    ],
+    "observed": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004",
+     "d0006-act-00-002"
+    ],
+    "sent": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004",
+     "d0006-act-00-002"
+    ],
+    "delivery": "terkirim",
+    "processed": "ya",
+    "processed_ids": [
+     "d0001-act-00-006",
+     "d0002-act-00-008",
+     "d0003-act-00-005",
+     "d0004-act-00-001",
+     "d0005-act-00-004",
+     "d0006-act-00-002"
+    ],
+    "prompt_version": "alam-id-4",
+    "present": [
+     "a03"
+    ]
+   },
+   "decision": {
+    "event_id": "d0007-decide-00-000",
+    "source": "fixture",
+    "valid": true,
+    "reason": null,
+    "model_version": null,
+    "body_sha256": "2de66ee664e5286dc596710fdf5b317e3d84c2ab82add2aa1f73344f7918499e"
+   },
+   "execution": {
+    "event_id": "d0007-act-00-008",
+    "cause_id": "d0007-decide-00-000",
+    "from_decision": "a10-d007",
+    "plan_id": null,
+    "step": null,
+    "kind": "no_op",
+    "status": "done",
+    "reason": null,
+    "from_place": "l4",
+    "changes": {}
+   },
+   "personal": [],
+   "cost": {
+    "attempt_id": "natural-uji/a10-d007-a1",
+    "then": {
+     "billing_status": "settled",
+     "reserved_ae": 1572,
+     "cost_ae": 134
+    },
+    "now": "tidak diketahui"
+   }
+  }
+ ]
+}

@@ -1,0 +1,692 @@
+"""Hitungan pengamat Natural. Fungsi murni atas baris dan event yang sudah dibaca analisis.py.
+
+Tidak membuka berkas, tidak mengubah masukan dan tidak mengimpor program dunia.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter, defaultdict
+from itertools import combinations
+from typing import Any, NamedTuple
+
+ANSWERED = ("ok", "invalid", "refused", "filtered")
+ITEMS = ("water", "fiber")
+SHORT, LONG = 5, 24
+RECALL_DAYS = 3
+
+MISSING = "data_hilang"
+VERSION = "tidak_didukung_versi"
+SOURCE = "tidak_ada_di_sumber"
+EMPTY = "penyebut_kosong"
+UNKNOWN = "nilai_belum_diketahui"
+
+PLACE = re.compile(r"(?<![0-9a-z])l\d+(?![0-9a-z])", re.IGNORECASE)
+
+
+class Ev(NamedTuple):
+    ref: str
+    order: int
+    day: int
+    kind: str
+    p: dict[str, Any]
+    cause: str | None
+
+
+def absent(code: str, why: str) -> dict[str, Any]:
+    return {"nilai": None, "kode": code, "alasan": why}
+
+
+def ratio(part: int, whole: int) -> dict[str, Any]:
+    found = {"pembilang": part, "penyebut": whole, "nilai": round(part / whole, 6) if whole else None}
+    return found if whole else {**found, "kode": EMPTY}
+
+
+def tally(values) -> dict[str, int]:
+    return dict(sorted(Counter(values).items()))
+
+
+def block_spans(first: int, last: int, size: int) -> list[tuple[int, int]]:
+    """Blok mengikuti kalender dunia, mulai hari 1, supaya dua jendela yang berbeda tetap sebaris."""
+    start = (first - 1) // size * size + 1
+    return [(day, day + size - 1) for day in range(start, last + 1, size)]
+
+
+def turns(rows: list[dict]) -> dict[str, Any]:
+    chances = [r for r in rows if r["eligible"]]
+    answered = [r for r in chances if r["outcome"] in ANSWERED]
+    denied = [r for r in chances if r["outcome"] == "budget_denied"]
+    silent = [r for r in chances if r["outcome"] not in ANSWERED and r["outcome"] != "budget_denied"]
+    acts = [r for r in rows if r["act"]]
+    measured = [r for r in chances if r["too_long"] is not None]
+    if not chances:
+        long_text = ratio(0, 0)
+    elif len(measured) == len(chances):
+        long_text = ratio(sum(r["too_long"] for r in chances), len(answered))
+    else:
+        long_text = chances[0]["too_long_gap"]
+    known = all(r["triggers"] is not None for r in chances)
+    return {
+        "hari_individu": len(rows),
+        "kesempatan": len(chances),
+        "dijawab": ratio(len(answered), len(chances)),
+        "sah": ratio(sum(r["valid"] for r in answered), len(answered)),
+        "tidak_sah_per_alasan": tally(r["reason"] or "tanpa_alasan" for r in chances if r["outcome"] == "invalid"),
+        "teks_terlalu_panjang": long_text,
+        "tertunda": ratio(len(denied), len(chances)),
+        "tertunda_per_penyebab": tally(r["reason"] or "tanpa_alasan" for r in denied),
+        "tanpa_jawaban": ratio(len(silent), len(chances)),
+        "tanpa_jawaban_per_hasil": tally(f"{r['outcome']}:{r['reason'] or '-'}" for r in silent),
+        "tidur": sum(r["day_status"] == "resting" for r in rows),
+        "tindakan_keputusan_baru": sum(r["source"] == "decision" for r in rows),
+        "tindakan_otomatis": sum(r["source"] == "standing_plan" for r in rows),
+        "tanpa_tindakan": sum(r["act"] is None for r in rows),
+        "kesempatan_tidak_sah_dengan_langkah_otomatis": sum(
+            r["eligible"] and not r["valid"] and r["source"] == "standing_plan" for r in rows
+        ),
+        "hasil_tindakan": {
+            name: tally(r["act"]["status"] for r in acts if r["source"] == name) for name in ("decision", "standing_plan")
+        },
+        "tindakan": {
+            kind: tally(r["act"]["status"] for r in acts if r["act"]["kind"] == kind)
+            for kind in sorted({r["act"]["kind"] for r in acts})
+        },
+        "tidak_berhasil_per_sebab": tally(
+            f"{r['act']['kind']}:{r['act']['status']}:{r['act']['reason']}" for r in acts if r["act"]["status"] != "done"
+        ),
+        "pemicu": tally(t for r in chances for t in r["triggers"])
+        if known
+        else absent(SOURCE, "turns_opened tidak ada, pemicu tidak direkonstruksi dari kronologi"),
+    }
+
+
+def costs(rows: list[dict]) -> dict[str, Any]:
+    billed = [r["cost"] for r in rows if r["cost"]]
+    chances = [r for r in rows if r["eligible"]]
+    then = [c["then"] for c in billed]
+    unknown, subtotal = then.count(None), sum(c or 0 for c in then)
+    sent = [r["sent"] for r in chances]
+
+    def per(whole: int | None) -> dict[str, Any]:
+        if whole is None:
+            return absent(SOURCE, "status pengiriman sebagian keputusan tidak ada di sumber")
+        if unknown:
+            floor = round(subtotal / whole, 2) if whole else None
+            return {
+                **absent(UNKNOWN, f"{unknown} biaya belum diketahui saat kejadian, bukan nol"),
+                "pembilang_diketahui": subtotal, "penyebut": whole, "batas_bawah": floor,
+            }
+        return ratio(subtotal, whole)
+
+    final = [c["final"] for c in billed]
+    if not billed:
+        settled: dict[str, Any] | int = 0
+    elif all(f is None for f in final):
+        settled = absent(SOURCE, "penyelesaian akhir hanya ada di ledger atau ekspor yang membawanya")
+    elif None in final:
+        settled = absent(UNKNOWN, f"{final.count(None)} dari {len(final)} permintaan belum punya nilai akhir")
+    else:
+        settled = sum(final)
+    tokens = [r["tokens"] for r in rows if r["cost"]]
+    if not tokens or any(t is None for t in tokens):
+        used = absent(SOURCE, "token per permintaan tidak ada untuk semua permintaan") if tokens else {}
+    else:
+        used = {name: sum(t.get(name) or 0 for t in tokens) for name in ("input_tokens", "cached_input_tokens", "output_tokens")}
+    sizes = [r["body_bytes"] for r in rows if r["cost"]]
+    return {
+        "permintaan_berbiaya": len(billed),
+        "diketahui_saat_kejadian_ae": subtotal,
+        "belum_diketahui_saat_kejadian": unknown,
+        "reservasi_ae": sum(c["reserved"] for c in billed),
+        "reservasi_masih_tertahan_saat_kejadian_ae": sum(c["reserved"] for c in billed if c["then"] is None),
+        "penyelesaian_akhir_ae": settled,
+        "per_kesempatan": per(len(chances)),
+        "per_keputusan_terkirim": per(None if None in sent else sum(sent)),
+        "per_jawaban_sah": per(sum(r["valid"] for r in chances)),
+        "biaya_jawaban_tidak_sah_ae": sum(r["cost"]["then"] or 0 for r in chances if r["cost"] and r["outcome"] == "invalid"),
+        "token": used,
+        "ukuran_permintaan_byte": ratio(sum(sizes), len(sizes))
+        if None not in sizes
+        else absent(SOURCE, "body_bytes tidak ada di sumber"),
+    }
+
+
+def people(rows: list[dict], messages: list[dict]) -> list[dict[str, Any]]:
+    found = []
+    for agent in sorted({r["agent"] for r in rows}):
+        mine = sorted((r for r in rows if r["agent"] == agent), key=lambda r: r["day"])
+        acts = [r["act"] for r in mine if r["act"]]
+        places = [r["place"] for r in mine]
+        ends = [r["energy_end"] for r in mine]
+        seen = [r["energy_seen"] for r in mine if r["energy_seen"] is not None]
+        found.append(
+            {
+                "individu": agent,
+                "giliran": turns(mine),
+                "lokasi_unik": len(set(places))
+                if None not in places
+                else absent(MISSING, "lokasi pagi sebagian hari tidak dapat ditentukan"),
+                "perpindahan": ratio(sum(a["kind"] == "move" and a["status"] == "done" for a in acts), len(mine)),
+                "tindakan_per_jenis": tally(a["kind"] for a in acts),
+                "pesan_terkirim": sum(m["sender"] == agent for m in messages),
+                "perubahan_tujuan": tally(op for r in mine for op in r["goal_ops"]),
+                "perubahan_catatan": tally(op for r in mine for op in r["note_ops"]),
+                "energi": {
+                    "terlihat_pertama_ae": seen[0], "terlihat_terakhir_ae": seen[-1],
+                    "akhir_hari_terakhir_ae": ends[-1] if ends[-1] is not None else absent(VERSION, "energi akhir hari hanya dicatat dunia tabungan"),
+                }
+                if seen
+                else absent(SOURCE, "energi per hari tidak ada di sumber"),
+                "biaya": costs(mine),
+            }
+        )
+    return found
+
+
+def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
+    """Susun ulang stok dari event, lalu cocokkan dengan setiap pengamatan dan penutupan hari."""
+    by_day: dict[int, list[Ev]] = defaultdict(list)
+    for e in events:
+        by_day[e.day].append(e)
+    if gaps := sorted(set(range(1, last + 1)) - set(by_day)):
+        return absent(MISSING, f"stok hanya dapat disusun dari hari 1 tanpa celah, hilang: {gaps}")
+    first = {e.p["place_id"]: e.p for e in by_day[1] if e.kind == "observation_frozen"}
+    carrying = {e.p["agent_id"]: dict(e.p["carrying"]) for e in by_day[1] if e.kind == "observation_frozen"}
+    if len(first) < 5 or len(carrying) < 10:
+        return absent(MISSING, "pengamatan hari 1 tidak memuat semua lokasi dan individu")
+    capacity = {place: dict(p["capacity"]) for place, p in sorted(first.items())}
+    stock = {place: dict(p["stock"]) for place, p in sorted(first.items())}
+    waiting = {place: dict.fromkeys(ITEMS, 0) for place in stock}
+    for e in by_day[1]:
+        if e.kind == "regrown":
+            stock[e.p["place_id"]][e.p["item"]] -= e.p["qty"]
+        elif e.kind == "decayed":
+            stock[e.p["place_id"]][e.p["item"]] += e.p["qty"]
+
+    def total(item: str) -> int:
+        return sum(p[item] for pile in (stock, waiting, carrying) for p in pile.values())
+
+    days, drops, issues = [], [], []
+    for day in range(1, last + 1):
+        flow = {i: {"awal": total(i), "tumbuh": 0, "lapuk": 0, "dipakai": 0, "dilepas": 0, "diambil": 0, "ditaruh": 0} for i in ITEMS}
+        morning = None
+        takes: dict[tuple[str, str], list[dict]] = defaultdict(list)
+        used_room: Counter = Counter()
+
+        def freeze() -> dict[str, dict[str, int]]:
+            return {place: dict(pile) for place, pile in stock.items()}
+
+        for e in by_day[day]:
+            p = e.p
+            if e.kind == "drop_released":
+                waiting[p["place_id"]][p["item"]] -= p["qty"]
+                stock[p["place_id"]][p["item"]] += p["qty"]
+                flow[p["item"]]["dilepas"] += p["qty"]
+            elif e.kind == "regrown":
+                stock[p["place_id"]][p["item"]] += p["qty"]
+                flow[p["item"]]["tumbuh"] += p["qty"]
+            elif e.kind == "decayed":
+                stock[p["place_id"]][p["item"]] -= p["qty"]
+                flow[p["item"]]["lapuk"] += p["qty"]
+            elif e.kind == "observation_frozen":
+                morning = morning or freeze()
+                if p["stock"] != stock[p["place_id"]] or p["carrying"] != carrying[p["agent_id"]]:
+                    issues.append(f"hari {day}: pengamatan {e.ref} berbeda dari susunan stok")
+            elif e.kind == "action_done":
+                morning = morning or freeze()
+                place, change, kind = p["from_place"], p["changes"], p["action"]["kind"]
+                if kind in ("take", "drop"):
+                    item = p["action"]["item"]
+                    room = capacity[place][item] - stock[place][item] - waiting[place][item]
+                    key = (place, item)
+                    if kind == "drop":
+                        open_at_dawn = capacity[place][item] - morning[place][item]
+                        entry = {
+                            "ref": e.ref, "day": day, "agent": p["agent_id"], "place": place, "item": item,
+                            "status": p["status"], "reason": p["reason"], "full_seen": open_at_dawn <= 0, "full_then": room <= 0,
+                            "room_before": room, "opened_by": None,
+                        }
+                        if p["status"] == "done":
+                            used_room[key] += 1
+                            if room <= 0:
+                                issues.append(f"hari {day}: {e.ref} berhasil padahal susunan stok penuh")
+                            elif used_room[key] > open_at_dawn:
+                                entry["opened_by"] = next((t for t in takes[key] if not t["used"]), None)
+                                if entry["opened_by"]:
+                                    entry["opened_by"]["used"] = True
+                                else:
+                                    issues.append(f"hari {day}: {e.ref} tidak punya asal ruang")
+                        elif p["reason"] == "lokasi_penuh" and room > 0:
+                            issues.append(f"hari {day}: {e.ref} gagal karena penuh padahal susunan stok punya ruang")
+                        drops.append(entry)
+                    elif p["status"] == "done":
+                        takes[key].append({"ref": e.ref, "agent": p["agent_id"], "room_before": room, "used": False})
+                    if p["status"] == "done":
+                        flow[item]["diambil" if kind == "take" else "ditaruh"] += 1
+                for name, pile in (("carrying", carrying[p["agent_id"]]), ("stock", stock[place]), ("waiting", waiting[place])):
+                    for item, qty in (change.get(name) or {}).items():
+                        pile[item] += qty
+                for item, qty in (change.get("used") or {}).items():
+                    flow[item]["dipakai"] += qty
+            elif e.kind == "day_closed" and "flow" in p:
+                for item, said in p["flow"].items():
+                    mine = flow[item]
+                    if (said["start"], said["regrown"], said["used"], said.get("decayed") or 0) != (
+                        mine["awal"], mine["tumbuh"], mine["dipakai"], mine["lapuk"],
+                    ):
+                        issues.append(f"hari {day}: arus {item} berbeda dari day_closed")
+        for item in ITEMS:
+            f = flow[item]
+            f["akhir"] = total(item)
+            if f["awal"] + f["tumbuh"] - f["lapuk"] - f["dipakai"] != f["akhir"]:
+                issues.append(f"hari {day}: jumlah {item} tidak seimbang")
+        for place in stock:
+            for item in ITEMS:
+                if stock[place][item] < 0 or stock[place][item] + waiting[place][item] > capacity[place][item]:
+                    issues.append(f"hari {day}: stok {item} di {place} di luar kapasitas")
+        days.append(
+            {
+                "hari": day,
+                "arus": flow,
+                "stok_pagi": morning or freeze(),
+                "bawaan_akhir": {i: sum(c[i] for c in carrying.values()) for i in ITEMS},
+                "menunggu_akhir": {i: sum(w[i] for w in waiting.values()) for i in ITEMS},
+            }
+        )
+    return {"kapasitas": capacity, "hari": days, "penempatan": drops, "ketidaksesuaian": issues}
+
+
+def ecology(rows: list[dict], world: dict[str, Any], span: tuple[int, int]) -> dict[str, Any]:
+    acts = [r["act"] for r in rows if r["act"]]
+    drops = [a for a in acts if a["kind"] == "drop"]
+    done = [a for a in drops if a["status"] == "done"]
+    crowded = [a for a in drops if a["reason"] == "lokasi_penuh"]
+    found: dict[str, Any] = {
+        "penempatan": ratio(len(done), len(drops)),
+        "gagal_penuh_sejak_pengamatan": sum(a["status"] == "failed" for a in crowded),
+        "gagal_penuh_baru_saat_eksekusi": sum(a["status"] == "conflict" for a in crowded),
+        "gagal_tanpa_barang": sum(a["reason"] == "tidak_punya_barang" for a in drops),
+        "pengambilan": ratio(
+            sum(a["kind"] == "take" and a["status"] == "done" for a in acts), sum(a["kind"] == "take" for a in acts)
+        ),
+        "gagal_mengambil_per_sebab": tally(a["reason"] for a in acts if a["kind"] == "take" and a["status"] != "done"),
+    }
+    if "hari" not in world:
+        return {**found, "stok_dan_arus": world, "berhasil_dengan_ruang_sejak_pagi": world, "berhasil_setelah_pengambilan": world}
+    days = [d for d in world["hari"] if span[0] <= d["hari"] <= span[1]]
+    mine = [d for d in world["penempatan"] if span[0] <= d["day"] <= span[1] and d["status"] == "done"]
+    flows = {
+        item: {name: sum(d["arus"][item][name] for d in days) for name in ("tumbuh", "lapuk", "dipakai", "dilepas", "diambil", "ditaruh")}
+        | {"total_awal": days[0]["arus"][item]["awal"], "total_akhir": days[-1]["arus"][item]["akhir"]}
+        for item in ITEMS
+    } if days else {}
+    slots = [(d["stok_pagi"][place][item], room[item]) for d in days for place, room in world["kapasitas"].items() for item in ITEMS]
+    whole_full = [all(d["stok_pagi"][p][i] >= room[i] for p, room in world["kapasitas"].items() for i in ITEMS) for d in days]
+    return {
+        **found,
+        "berhasil_dengan_ruang_sejak_pagi": sum(d["opened_by"] is None for d in mine),
+        "berhasil_setelah_pengambilan": sum(d["opened_by"] is not None for d in mine),
+        "stok_dan_arus": {
+            "arus": flows,
+            "slot_penuh_pagi": ratio(sum(have >= room for have, room in slots), len(slots)),
+            "slot_kosong_pagi": ratio(sum(have == 0 for have, _ in slots), len(slots)),
+            "pagi_semua_lokasi_penuh": ratio(sum(whole_full), len(days)),
+            "stok_pagi_hari_terakhir": days[-1]["stok_pagi"] if days else {},
+            "bawaan_akhir": days[-1]["bawaan_akhir"] if days else {},
+            "menunggu_akhir": days[-1]["menunggu_akhir"] if days else {},
+        },
+    }
+
+
+def meetings(rows: list[dict]) -> dict[tuple[str, str], set[int]] | None:
+    """Pasangan yang berada di lokasi sama pada pengamatan pagi, menurut paling sedikit satu yang bangun."""
+    if any(r["present"] is None and r["day_status"] != "resting" for r in rows):
+        return None
+    found: dict[tuple[str, str], set[int]] = defaultdict(set)
+    for r in rows:
+        for other in r["present"] or []:
+            found[tuple(sorted((r["agent"], other)))].add(r["day"])
+    return found
+
+
+def pair_of(message: dict) -> tuple[str, str] | None:
+    return tuple(sorted((message["sender"], message["recipient"]))) if message["recipient"] else None
+
+
+def communication(rows: list[dict], messages: list[dict], everything: list[dict]) -> dict[str, Any]:
+    tried = [r["act"] for r in rows if r["act"] and r["act"]["kind"] == "say"]
+    met = meetings(rows)
+    pairs = {pair_of(m) for m in messages} - {None}
+    ways = {(m["sender"], m["recipient"]) for m in messages if m["recipient"]}
+    contexts_known = all(m["context_known"] for m in messages)
+    basis = "context_day" if contexts_known else "available_day"
+    answered = same = 0
+    for m in messages:
+        if m["recipient"] and m[basis]:
+            back = [o["day"] for o in everything if (o["sender"], o["recipient"]) == (m["recipient"], m["sender"]) and o["day"] >= m[basis]]
+            answered += bool(back)
+            same += m[basis] in back
+    return {
+        "usaha_kirim": len(tried),
+        "terkirim": ratio(sum(a["status"] == "done" for a in tried), len(tried)),
+        "gagal_per_sebab": tally(a["reason"] for a in tried if a["status"] != "done"),
+        "tersedia_bagi_penerima": ratio(sum(m["available_day"] is not None for m in messages), len(messages)),
+        "masuk_konteks": ratio(sum(m["context_day"] is not None for m in messages), len(messages))
+        if contexts_known
+        else absent(SOURCE, "items_loaded tidak ada, ketersediaan bukan bukti pesan masuk permintaan"),
+        "balasan_terbukti": absent(SOURCE, "dunia tidak merekam tautan balasan"),
+        "diikuti_pesan_balik": {
+            **ratio(answered, len(messages)),
+            "dasar": "sesudah masuk konteks" if contexts_known else "sesudah tersedia",
+            "pada_hari_yang_sama": same,
+        },
+        "pasangan_unik": len(pairs),
+        "pasangan_dua_arah": sum((a, b) in ways and (b, a) in ways for a, b in pairs),
+        "pesan_dengan_penerima_tidak_diketahui": sum(m["recipient"] is None for m in messages),
+        "hari_bersama": {
+            "pasangan_pernah_bertemu": len(met),
+            "pasangan_hari": ratio(sum(map(len, met.values())), 45 * len({r["day"] for r in rows})),
+            "pasangan_bertemu_tanpa_pesan": len(set(met) - pairs),
+        }
+        if met is not None
+        else absent(SOURCE, "daftar yang hadir tidak ada"),
+    }
+
+
+def components(messages: list[dict], agents: list[str]) -> list[list[str]]:
+    parent = {a: a for a in agents}
+
+    def root(a: str) -> str:
+        while parent[a] != a:
+            a = parent[a]
+        return a
+
+    for m in messages:
+        if m["recipient"]:
+            low, high = sorted((root(m["sender"]), root(m["recipient"])))
+            parent[high] = low
+    groups: dict[str, list[str]] = defaultdict(list)
+    for a in agents:
+        groups[root(a)].append(a)
+    return sorted((sorted(g) for g in groups.values()), key=lambda g: (-len(g), g))
+
+
+def network(rows: list[dict], messages: list[dict], span: tuple[int, int], frozen: int) -> dict[str, Any]:
+    agents = sorted({r["agent"] for r in rows})
+    early = [m for m in messages if m["day"] <= frozen]
+    groups = components(early, agents)
+    side = {a: i for i, g in enumerate(groups) for a in g}
+    met = meetings([r for r in rows if r["day"] <= frozen])
+    edges = []
+    for pair in sorted({pair_of(m) for m in early} - {None}):
+        mine = [m for m in early if pair_of(m) == pair]
+        edges.append(
+            {
+                "pasangan": list(pair),
+                "pesan": {f"{a}->{b}": sum((m["sender"], m["recipient"]) == (a, b) for m in mine) for a, b in (pair, pair[::-1])},
+                "hari_bersama": len(met.get(pair, ())) if met is not None else None,
+            }
+        )
+    result: dict[str, Any] = {
+        "kelompok_dibekukan_pada_hari": frozen,
+        "komponen": [g for g in groups if len(g) > 1],
+        "tanpa_pesan": [g[0] for g in groups if len(g) == 1],
+        "hubungan": edges,
+    }
+    if frozen >= span[1]:
+        result["sesudah_beku"] = absent(MISSING, "jendela berakhir pada hari pembekuan, tidak ada data sesudahnya yang dibaca")
+        return result
+    late_rows = [r for r in rows if r["day"] > frozen]
+    late = [m for m in messages if m["day"] > frozen]
+    crossing = [m for m in late if m["recipient"] and side[m["sender"]] != side[m["recipient"]]]
+    met = meetings(late_rows)
+    result["sesudah_beku"] = {
+        "hari": [frozen + 1, span[1]],
+        "pesan": len(late),
+        "pesan_lintas_kelompok": ratio(len(crossing), sum(m["recipient"] is not None for m in late)),
+        "pertama_lintas_kelompok": {"hari": crossing[0]["day"], "pesan": crossing[0]["id"], "event": crossing[0]["ref"]} if crossing else None,
+        "pasangan_hari_bersama": None
+        if met is None
+        else {
+            "dalam_kelompok": sum(len(d) for (a, b), d in met.items() if side[a] == side[b]),
+            "lintas_kelompok": sum(len(d) for (a, b), d in met.items() if side[a] != side[b]),
+        },
+    }
+    return result
+
+
+def plan_list(events: list[Ev], rows: list[dict], span: tuple[int, int]) -> list[dict[str, Any]]:
+    at = {(r["agent"], r["day"]): r for r in rows}
+    found: dict[str, dict[str, Any]] = {}
+    for e in events:
+        p = e.p
+        if e.kind == "plan_set":
+            plan = p["plan"]
+            found[plan["plan_id"]] = {
+                "plan_id": plan["plan_id"], "individu": p["agent_id"], "dibuka_hari": e.day, "event_pembukaan": e.ref,
+                "keputusan_asal": plan["decision_id"], "jumlah_langkah": len(plan["steps"]),
+                "jenis_langkah": [s["kind"] for s in plan["steps"]], "hari_langkah": [plan["start_day"], plan["end_day"]],
+                "tinjauan_dipilih": {"kejadian": plan["review_on"], "hari": plan["review_day"]},
+                "langkah": [], "posisi_terakhir": 0, "kesempatan_saat_aktif": [], "penutupan": None,
+            }
+        elif e.kind == "action_done" and p["plan_id"]:
+            plan = found[p["plan_id"]]
+            plan["langkah"].append({"hari": e.day, "langkah": p["step"], "jenis": p["action"]["kind"], "status": p["status"], "alasan": p["reason"], "event": e.ref})
+            plan["posisi_terakhir"] = p["step"] + 1
+        elif e.kind == "plan_closed":
+            plan, row = found[p["plan_id"]], at.get((p["agent_id"], e.day))
+            by_choice = p["reason"] in ("replaced", "cancelled")
+            chosen = row["act"] if by_choice and row and row["source"] == "decision" else None
+            plan["penutupan"] = {
+                "hari": e.day, "alasan": p["reason"], "event": e.ref, "event_penyebab": e.cause,
+                "keputusan": p["decision_id"],
+                "pemicu_keputusan": (row["triggers"] if row and row["triggers"] is not None else absent(SOURCE, "turns_opened tidak ada")) if by_choice else [],
+                "tindakan_pengganti": chosen and {"jenis": chosen["kind"], "status": chosen["status"], "event": chosen["ref"]},
+            }
+    for plan in found.values():
+        end = plan["penutupan"]["hari"] if plan["penutupan"] else span[1]
+        for day in range(plan["dibuka_hari"] + 1, end + 1):
+            row = at.get((plan["individu"], day))
+            if row and row["eligible"]:
+                plan["kesempatan_saat_aktif"].append(
+                    {"hari": day, "pemicu": row["triggers"], "hasil": row["outcome"], "sah": row["valid"], "sumber_tindakan": row["source"]}
+                )
+        plan["status_di_batas"] = plan["penutupan"]["alasan"] if plan["penutupan"] else "masih_aktif"
+        plan["dibuka_sebelum_jendela"] = plan["dibuka_hari"] < span[0]
+    return [p for p in found.values() if p["penutupan"] is None or p["penutupan"]["hari"] >= span[0]]
+
+
+def plan_totals(plans: list[dict] | None, rows: list[dict], span: tuple[int, int]) -> dict[str, Any]:
+    steps = [r["act"] for r in rows if r["source"] == "standing_plan"]
+    found: dict[str, Any] = {
+        "dibuka": sum(bool(r["act"]) and r["act"]["kind"] == "set_plan" and r["act"]["status"] == "done" for r in rows),
+        "langkah_berhasil": ratio(sum(a["status"] == "done" for a in steps), len(steps)),
+    }
+    if plans is None:
+        gap = absent(SOURCE, "plan_set dan plan_closed tidak ada di ekspor ringkas, alasan penutupan tidak ditebak")
+        return {**found, "ditutup_per_alasan": gap, "masih_aktif_di_batas": gap, "tindakan_pengganti": gap, "pemicu_penutupan": gap}
+    shut = [p["penutupan"] for p in plans if p["penutupan"] and span[0] <= p["penutupan"]["hari"] <= span[1]]
+    chosen = [c for c in shut if c["alasan"] in ("replaced", "cancelled")]
+    known = all(isinstance(c["pemicu_keputusan"], list) for c in chosen)
+    return {
+        **found,
+        "ditutup_per_alasan": tally(c["alasan"] for c in shut),
+        "masih_aktif_di_batas": sum(
+            p["dibuka_hari"] <= span[1] and (p["penutupan"] is None or p["penutupan"]["hari"] > span[1]) for p in plans
+        ),
+        "tindakan_pengganti": tally(c["tindakan_pengganti"]["jenis"] for c in chosen if c["tindakan_pengganti"]),
+        "pemicu_penutupan": tally(t for c in chosen for t in c["pemicu_keputusan"])
+        if known
+        else absent(SOURCE, "turns_opened tidak ada, pemicu tidak direkonstruksi dari kronologi"),
+    }
+
+
+def summary(rows, messages, plans, world, span, present_days) -> dict[str, Any]:
+    inside = [r for r in rows if span[0] <= r["day"] <= span[1]]
+    mail = [m for m in messages if span[0] <= m["day"] <= span[1]]
+    wanted = list(range(span[0], span[1] + 1))
+    have = [d for d in wanted if d in present_days]
+    return {
+        "hari": list(span),
+        "hari_tersedia": ratio(len(have), len(wanted)),
+        "lengkap": have == wanted,
+        "giliran": turns(inside),
+        "rencana": plan_totals(plans, inside, span),
+        "ekologi": ecology(inside, world, span),
+        "komunikasi": communication(inside, mail, messages),
+        "biaya": costs(inside),
+        "individu": people(inside, mail),
+    }
+
+
+def candidate(kind: str, name: str, days: list[int], agents: list[str], refs: list[str], proof: dict, limit: str, other: list[str]) -> dict:
+    return {
+        "id": f"{kind}/{name}", "jenis": kind, "hari_awal": min(days), "hari_akhir": max(days), "individu": sorted(set(agents)),
+        "event_sumber": refs, "bukti": proof, "batas_bukti": limit, "penjelasan_alternatif": other, "status_tinjauan": "belum_ditinjau",
+    }
+
+
+def broken_plans(plans: list[dict]) -> list[dict]:
+    found = []
+    for p in plans:
+        shut = p["penutupan"]
+        if not shut or shut["alasan"] not in ("replaced", "cancelled"):
+            continue
+        chosen = shut["tindakan_pengganti"]
+        found.append(
+            candidate(
+                "rencana_terputus", p["plan_id"], [p["dibuka_hari"], shut["hari"]], [p["individu"]],
+                [p["event_pembukaan"], *(s["event"] for s in p["langkah"]), shut["event"], *([chosen["event"]] if chosen else [])],
+                {
+                    "alasan_penutupan": shut["alasan"], "langkah_dicoba": p["posisi_terakhir"], "jumlah_langkah": p["jumlah_langkah"],
+                    "pemicu_keputusan": shut["pemicu_keputusan"], "tindakan_pengganti": chosen,
+                },
+                "Aturan dunia menutup rencana pada setiap keputusan baru yang sah. Event tidak merekam apakah individu ingin mengakhirinya.",
+                [
+                    "individu memang memilih mengganti niatnya",
+                    "individu mengira rencana tetap berjalan sesudah satu tindakan selingan",
+                    "pilihan model berbeda pada permintaan yang sama",
+                ],
+            )
+        )
+    return found
+
+
+def opened_rooms(world: dict[str, Any], rows: list[dict], messages: list[dict], span: tuple[int, int]) -> list[dict]:
+    pairs = []
+    if "hari" in world:
+        for d in world["penempatan"]:
+            if d["opened_by"] and span[0] <= d["day"] <= span[1]:
+                proof = {"kapasitas": "terverifikasi", "ruang_sebelum_pengambilan": d["opened_by"]["room_before"], "ruang_sebelum_penempatan": d["room_before"]}
+                pairs.append((d["day"], d["place"], d["item"], d["opened_by"]["agent"], d["opened_by"]["ref"], d["agent"], d["ref"], proof))
+    else:
+        queues: dict[tuple, list[dict]] = defaultdict(list)
+        inside = [r for r in rows if span[0] <= r["day"] <= span[1] and r["act"] and r["act"]["status"] == "done"]
+        for r in sorted(inside, key=lambda r: (r["day"], r["act"]["order"])):
+            a = r["act"]
+            key = (r["day"], a["from"], a["item"])
+            if a["kind"] == "take":
+                queues[key].append(r)
+            elif a["kind"] == "drop" and queues[key]:
+                t = queues[key].pop(0)
+                proof = {"kapasitas": absent(SOURCE, "stok pagi tidak ada di ekspor ringkas, bisa jadi ruang sudah ada sebelumnya")}
+                pairs.append((*key, t["agent"], t["act"]["ref"], r["agent"], a["ref"], proof))
+    found = []
+    for day, place, item, taker, take_ref, dropper, drop_ref, proof in pairs:
+        talk = [m["id"] for m in messages if m["day"] < day and pair_of(m) == tuple(sorted((taker, dropper)))]
+        found.append(
+            candidate(
+                "ruang_dibuka_individu_lain", f"d{day:03d}-{place}-{item}-{dropper}", [day], [taker, dropper], [take_ref, drop_ref],
+                {**proof, "lokasi": place, "barang": item, "pengambil": taker, "penaruh": dropper, "pesan_sebelumnya_antar_keduanya": talk},
+                "Kecocokan waktu dan kapasitas saja. Urutan tindakan diundi, jadi ini bukan bukti koordinasi yang disepakati.",
+                ["urutan undian kebetulan menguntungkan", "keduanya bertindak sendiri-sendiri", "ada kesepakatan lewat pesan, perlu dibaca manual"],
+            )
+        )
+    return found
+
+
+def social_candidates(net: dict[str, Any], messages: list[dict]) -> list[dict]:
+    limit = "Kelompok dihitung sesudah melihat data dan belum membuktikan preferensi sosial. Peluang bertemu tidak merata."
+    other = ["berbagi lokasi awal", "jarang berpindah", "satu pesan cukup untuk menyambung dua kelompok"]
+    found, frozen = [], net["kelompok_dibekukan_pada_hari"]
+    for group in net["komponen"]:
+        mine = [m for m in messages if m["day"] <= frozen and m["sender"] in group and m["recipient"]]
+        edges = [h for h in net["hubungan"] if h["pasangan"][0] in group]
+        found.append(
+            candidate(
+                "kelompok_pesan", "-".join(group), [m["day"] for m in mine], group, [m["ref"] for m in mine],
+                {"pesan": len(mine), "hubungan": edges}, limit, other,
+            )
+        )
+    first = net["sesudah_beku"].get("pertama_lintas_kelompok")
+    if first:
+        m = next(m for m in messages if m["id"] == first["pesan"])
+        found.append(
+            candidate(
+                "pesan_lintas_kelompok", m["id"], [m["day"]], [m["sender"], m["recipient"]], [m["ref"]],
+                {"kelompok_dibekukan_pada_hari": frozen}, limit, other,
+            )
+        )
+    return found
+
+
+def text_candidates(texts: list[dict], rows: list[dict], messages: list[dict], places: set[str], span: tuple[int, int]) -> list[dict]:
+    """Hanya ID, token lokasi dan hari yang keluar. Isi teks tidak pernah disalin."""
+    named = [(t, {p.lower() for p in PLACE.findall(t["text"])}) for t in texts]
+    arrived = {m["id"]: m for m in messages}
+    limit = "Pencocokan token lokasi, bukan pemahaman isi. Kalimat bisa berupa pertanyaan, sangkalan atau kutipan."
+    found = []
+    strange: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for t, tokens in named:
+        for token in tokens - places:
+            strange[t["author"], token].append(t)
+    for (author, token), mine in sorted(strange.items()):
+        if not any(span[0] <= t["day"] <= span[1] for t in mine):
+            continue
+        carriers = [
+            t for t, tokens in named
+            if token in tokens and t["message_id"] and arrived[t["message_id"]]["recipient"] == author
+            and (arrived[t["message_id"]]["available_day"] or 10**9) <= mine[0]["day"]
+        ]
+        found.append(
+            candidate(
+                "lokasi_tidak_dikenal_dalam_teks", f"{author}-{token}", [t["day"] for t in mine], [author, *(t["author"] for t in carriers)],
+                [*(t["ref"] for t in carriers), *(t["ref"] for t in mine)],
+                {"token": token, "penyebutan": len(mine), "pesan_diterima_lebih_dulu": [t["message_id"] for t in carriers]},
+                limit, ["kesalahan independen", "salah hitung cincin lokasi", "menyalin dari pesan yang diterima"],
+            )
+        )
+    for r in rows:
+        act = r["act"]
+        if not (span[0] <= r["day"] <= span[1] and act and act["kind"] == "move" and act["status"] == "done"):
+            continue
+        recent = range(r["day"] - RECALL_DAYS, r["day"] + 1)
+        heard, own = [], []
+        for t, tokens in named:
+            m = arrived.get(t["message_id"])
+            if m and m["recipient"] == r["agent"] and m["available_day"] in recent:
+                if act["to"] in tokens or (tokens and m["available_day"] == r["day"]):
+                    heard.append((t, act["to"] in tokens))
+            elif not t["message_id"] and t["author"] == r["agent"] and t["day"] in recent and act["to"] in tokens:
+                own.append(t)
+        before = [o["day"] for o in rows if o["agent"] == r["agent"] and o["day"] < r["day"] and o["place"] == act["to"]]
+        name, days = f"{r['agent']}-d{r['day']:03d}", [r["day"]]
+        if heard:
+            found.append(
+                candidate(
+                    "pindah_sesudah_pesan_menyebut_lokasi", name, days + [t["day"] for t, _ in heard],
+                    [r["agent"], *(t["author"] for t, _ in heard)], [*(t["ref"] for t, _ in heard), act["ref"]],
+                    {"tujuan": act["to"], "pesan": [{"event": t["ref"], "oleh": t["author"], "menyebut_tujuan": hit} for t, hit in heard]},
+                    limit, ["perpindahan sudah direncanakan sendiri", "hanya ada dua tetangga, jadi kebetulan sering terjadi", "mengikuti isi pesan"],
+                )
+            )
+        if own and before:
+            found.append(
+                candidate(
+                    "kembali_ke_lokasi_yang_disebut_catatan", name, days + [t["day"] for t in own], [r["agent"]],
+                    [*(t["ref"] for t in own), act["ref"]],
+                    {"tujuan": act["to"], "terakhir_di_sana_hari": before[-1], "catatan_hari_yang_sama": any(t["day"] == r["day"] for t in own)},
+                    limit, ["catatan hanya melaporkan tetangga", "berkeliling cincin tanpa tujuan tertentu", "memakai ingatan tentang lokasi itu"],
+                )
+            )
+    return found
