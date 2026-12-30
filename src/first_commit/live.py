@@ -10,7 +10,7 @@ from .aether import Ledger
 from .clock import Clock
 from .gateway import Gateway
 from .models import RunManifest
-from .pricing import PriceVersion, load_catalog
+from .pricing import PriceVersion, known_prices, load_catalog
 from .prompts import PROMPT_VERSIONS, PromptUnfit, check_prompt, check_routes, needed_features
 from .providers import DeliveryTimeout, NotSent
 from .providers.cosmosin import (
@@ -22,6 +22,7 @@ from .providers.cosmosin import (
     request_key,
 )
 from .providers.natural import FIXTURE_ADAPTER, NATURAL_FIXTURE_PRICE, NaturalTransport, natural_sampling
+from .providers.pupuk import PUPUK, PUPUK_ADAPTER, PupukClient, PupukTransport
 from .guard import describe, unrecorded
 from .routing import RULE, RoutedProvider
 from .senate import energy_shares
@@ -50,26 +51,36 @@ class LiveAccess:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> LiveAccess:
+        if settings.uses_pupuk and settings.pupuk_url:
+            return cls(settings, PupukClient(settings.pupuk_key, settings.pupuk_url))
         return cls(settings, CosmosinClient(settings.api_key))
+
+
+def _is_pupuk(client: Any) -> bool:
+    return getattr(client, "provider_id", None) == PUPUK
 
 
 def _get(client: CosmosinClient, path: str) -> Any:
     try:
         reply = client.request("GET", path)
     except (NotSent, DeliveryTimeout):
-        raise LiveNotReady("CosmosIn tidak dapat dihubungi") from None
+        raise LiveNotReady(f"{'Pupuk' if _is_pupuk(client) else 'CosmosIn'} tidak dapat dihubungi") from None
     body = reply.json()
     if reply.status != 200 or not isinstance(body, dict):
         error = body.get("error") if isinstance(body, dict) else None
         code = error.get("code") if isinstance(error, dict) else None
-        raise LiveNotReady(f"CosmosIn menjawab HTTP {reply.status} {code or ''}".strip())
+        raise LiveNotReady(f"{'Pupuk' if _is_pupuk(client) else 'CosmosIn'} menjawab HTTP {reply.status} {code or ''}".strip())
     return body.get("data")
 
 
 def verify_price(client: CosmosinClient, price: PriceVersion) -> None:
+    if _is_pupuk(client) != (price.provider_id == PUPUK):
+        raise LiveNotReady(f"{price.model_id} bukan model penyedia yang dipilih")
     listed = next((m for m in _get(client, "/v1/models") or [] if m.get("id") == price.model_id), None)
     if listed is None:
-        raise LiveNotReady(f"{price.model_id} tidak lagi dijual di CosmosIn")
+        raise LiveNotReady(f"{price.model_id} tidak lagi dijual di {'Pupuk' if _is_pupuk(client) else 'CosmosIn'}")
+    if _is_pupuk(client):
+        return
     now = listed["pricing"]
     current = tuple(
         Decimal(str(now[name]))
@@ -81,6 +92,8 @@ def verify_price(client: CosmosinClient, price: PriceVersion) -> None:
 
 
 def account(client: CosmosinClient) -> dict[str, Any]:
+    if _is_pupuk(client):
+        raise LiveNotReady("Pupuk tidak menyediakan saldo atau batas belanja lewat API")
     key, credits = _get(client, "/v1/key"), _get(client, "/v1/credits")
     return {"balance_usd": credits["balance"], "spend_limit": key["spend_limit"], "key_type": key["type"]}
 
@@ -165,6 +178,8 @@ def open_live_gateway(access: Any, manifest: RunManifest, clock: Clock) -> Any:
         raise LiveNotReady(f"mode live belum siap: {', '.join(missing)}")
     config = manifest.config
     price = settings.price
+    if price.provider_id == PUPUK:
+        raise LiveNotReady("Pupuk hanya tersedia untuk dunia natural")
     if price.model_id != config.model_id:
         raise LiveNotReady(f"run ini memakai {config.model_id}, .env memilih {price.model_id}")
     if not config.api_agents:
@@ -247,7 +262,8 @@ def describe_provider(model_id: str | None, prompt_version: str = NATURAL_PROMPT
     if model_id is None:
         price, adapter = NATURAL_FIXTURE_PRICE, FIXTURE_ADAPTER
     else:
-        price, adapter = load_catalog()[model_id], ADAPTER_VERSION
+        price = known_prices()[model_id]
+        adapter = PUPUK_ADAPTER if price.provider_id == PUPUK else ADAPTER_VERSION
     return {
         "prompt_version": prompt_version,
         "adapter_version": adapter,
@@ -297,7 +313,7 @@ def _open_natural_gateway(access: LiveAccess, manifest: NaturalManifest, clock: 
         else:
             for agent_id in BEINGS:
                 ledger.allocate(cycle_id, "agent", f"{world}/{agent_id}", quota(config), parent=world)
-        transport = NaturalTransport(
+        transport = (PupukTransport if _is_pupuk(access.client) else NaturalTransport)(
             access.client, settings.price, config.option_order, manifest.prompt_version, config.seed
         )
         return Gateway(transport, ledger, manifest, access.pool)
@@ -316,6 +332,8 @@ def open_live_portraits(access: Any, manifest: RunManifest, gateway: Any) -> Any
 
 
 def reconcile(access: LiveAccess, ledger: Ledger, attempt_id: str, request_id: str | None = None) -> int | None:
+    if _is_pupuk(access.client):
+        return None
     lookup = request_id or request_key(attempt_id)
     reply = access.client.request("GET", f"/v1/generation?id={quote(lookup, safe='')}")
     if reply.status == 404:

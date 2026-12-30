@@ -805,9 +805,13 @@ def _models() -> None:
 def _preflight(args: argparse.Namespace) -> int:
     access = live_access_for(args.runs_dir)
     price = access.settings.price
-    if price is None or access.settings.api_key is None:
+    if price is None or (access.settings.pupuk_key if access.settings.uses_pupuk else access.settings.api_key) is None:
         raise ValueError(f"belum siap: {', '.join(access.settings.missing_for_live())}")
     verify_price(access.client, price)
+    if access.settings.uses_pupuk:
+        print(f"{price.model_id} tersedia di Pupuk. Harga tidak diumumkan, jadi dicocokkan pada setiap jawaban")
+        print(f"batas token {access.settings.token_cap or 'belum ditetapkan'}")
+        return _after_preflight(access, args)
     print(f"harga {price.model_id} cocok dengan katalog")
     info = account(access.client)
     print(f"key diterima, jenis {info['key_type']} · saldo ${info['balance_usd']}")
@@ -816,6 +820,10 @@ def _preflight(args: argparse.Namespace) -> int:
         print(f"spend limit ${limit['amount']} per {limit['period']}, sisa ${limit['remaining']}")
     else:
         print("PERINGATAN: key ini belum punya spend limit")
+    return _after_preflight(access, args)
+
+
+def _after_preflight(access: LiveAccess, args: argparse.Namespace) -> int:
     missing = access.settings.missing_for_live()
     if not args.keep:
         print(f"belum siap live: {', '.join(missing)}" if missing else "siap live")

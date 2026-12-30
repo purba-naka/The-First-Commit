@@ -40,9 +40,18 @@ class PriceVersion(Strict):
 _CATALOG = TypeAdapter(list[PriceVersion])
 
 
-def load_catalog() -> dict[str, PriceVersion]:
-    text = resources.files(__package__).joinpath("pricing_catalog.json").read_text(encoding="utf-8")
+def _read_catalog(name: str) -> dict[str, PriceVersion]:
+    text = resources.files(__package__).joinpath(name).read_text(encoding="utf-8")
     return {price.model_id: price for price in _CATALOG.validate_json(text)}
+
+
+def load_catalog() -> dict[str, PriceVersion]:
+    return _read_catalog("pricing_catalog.json")
+
+
+def known_prices() -> dict[str, PriceVersion]:
+    """Katalog CosmosIn ditambah model Pupuk. Pupuk hanya dipakai dunia natural."""
+    return {**load_catalog(), **_read_catalog("pricing_pupuk.json")}
 
 
 def scaled(price: PriceVersion, percent: int) -> PriceVersion:

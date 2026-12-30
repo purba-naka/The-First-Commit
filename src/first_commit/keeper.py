@@ -25,6 +25,7 @@ from .providers import DeliveryTimeout, NotSent
 from .runs import DB_NAME, create_natural_run, open_store, reopen
 from .settings import PREFIX, Settings, day_minutes
 from .store import RunStore
+from .token_cap import quality_hold, spent_tokens, token_hold, trouble_pause
 from .worlds import NATURAL
 from .worlds.natural import MixedRecording
 from .worlds.natural_prompt import BOTH_PROMPT
@@ -313,11 +314,34 @@ class Keeper:
                 if store.paused:
                     return Turn(RETRY_SECONDS, "dijeda operator")
                 last_cost, needed = day_cost(store.recent(1)), still_needed(store)
+                if needed and (held := self._trial_hold(store, needed, now)):
+                    return held
             finally:
                 store.close()
         if not needed:
             return self._close_paid_day()
         return self._hindrance(needed, last_cost) or self._run_day(self._open())
+
+    def _trial_hold(self, store: RunStore, needed: int, now: datetime) -> Turn | None:
+        """Hanya untuk dunia dengan batas token. Dunia lain tidak pernah melewati pemeriksaan ini."""
+        access = self.open_access() if self.open_access else None
+        if access is None or access.settings.token_cap is None or not access.ledger_path.is_file():
+            return None
+        ledger, price = Ledger.read_only(access.ledger_path, self.clock), access.settings.price
+        try:
+            used = spent_tokens(ledger, store.manifest().run_id, price)
+        finally:
+            ledger.close()
+        if note := token_hold(used, access.settings.token_cap, needed, price):
+            return Turn(RETRY_SECONDS, note)
+        events = store.events()
+        if note := quality_hold(events):
+            return Turn(RETRY_SECONDS, note)
+        times, cooling = store.last_day_times(), getattr(access.client, "cooling", lambda: 0.0)()
+        pause = trouble_pause(events, datetime.fromisoformat(times[1]), now) if times else 0.0
+        if (wait := max(pause, cooling)) > 0:
+            return Turn(min(wait, RETRY_SECONDS) + 1, f"router menolak, dicoba lagi sekitar {utc(now + timedelta(seconds=wait))}")
+        return None
 
     def _waiting(self, store: RunStore, due: datetime, now: datetime) -> str:
         opened = datetime.fromisoformat(store.last_day_times()[0])

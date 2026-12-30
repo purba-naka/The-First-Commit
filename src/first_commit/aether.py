@@ -627,6 +627,19 @@ class Ledger:
         ).fetchone()
         return dict(row) if row else None
 
+    def tokens(self, run_id: str) -> tuple[int, int]:
+        """Token yang tercatat, dan jumlah permintaan yang tokennya belum diketahui."""
+        counted = self._db.execute(
+            "SELECT COALESCE(SUM(json_extract(s.usage, '$.input_tokens') + json_extract(s.usage, '$.cached_input_tokens') "
+            "+ json_extract(s.usage, '$.cache_write_tokens') + json_extract(s.usage, '$.output_tokens')), 0) AS total "
+            "FROM settlements s JOIN reservations r USING (attempt_id) WHERE r.run_id = ?", (run_id,)
+        ).fetchone()["total"]
+        doubtful = self._db.execute(
+            "SELECT COUNT(*) AS total FROM reservations r LEFT JOIN settlements s USING (attempt_id) WHERE r.run_id = ? "
+            "AND (r.status IN ('reserved', 'sent', 'unknown') OR (r.status = 'settled' AND s.usage IS NULL))", (run_id,)
+        ).fetchone()["total"]
+        return counted, doubtful
+
     @property
     def stop_reason(self) -> str | None:
         return self._control("stop_paid")

@@ -8,12 +8,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-from .pricing import PriceVersion, load_catalog
+from .pricing import PriceVersion, known_prices
 
 PREFIX = "FIRST_COMMIT_"
 API_KEY_NAME = f"{PREFIX}COSMOSIN_API_KEY"
 API_KEY_PREFIX = "sk-cos-"
 ENV_FILE_NAME = f"{PREFIX}ENV_FILE"
+PUPUK_NAMES = {"PUPUK_KEY": "pupuk_key", "PUPUK_URL": "pupuk_url"}
+PUPUK = "pupuk"
 SHORTEST_DAY = Decimal(1) / 60
 LONGEST_DAY = Decimal(30 * 24 * 60)
 
@@ -42,6 +44,9 @@ class Settings(BaseModel):
     variant: Literal["kontrol", "pelapukan", "panduan", "gabungan"] = "gabungan"
     stop_at: datetime | None = None
     api_key: SecretStr | None = None
+    pupuk_key: SecretStr | None = None
+    pupuk_url: str | None = None
+    token_cap: int | None = Field(default=None, ge=1)
 
     @field_validator("minutes_per_day", mode="before")
     @classmethod
@@ -58,7 +63,7 @@ class Settings(BaseModel):
     @field_validator("model")
     @classmethod
     def _known_model(cls, value: str | None) -> str | None:
-        if value is not None and value not in load_catalog():
+        if value is not None and value not in known_prices():
             raise ValueError("model tidak ada di katalog tarif, lihat first-commit models")
         return value
 
@@ -71,13 +76,21 @@ class Settings(BaseModel):
 
     @property
     def price(self) -> PriceVersion | None:
-        return load_catalog()[self.model] if self.model else None
+        return known_prices()[self.model] if self.model else None
+
+    @property
+    def uses_pupuk(self) -> bool:
+        return self.price is not None and self.price.provider_id == PUPUK
 
     def missing_for_live(self) -> list[str]:
         missing = []
         if self.price is None:
             missing.append(f"{PREFIX}MODEL")
-        if self.api_key is None:
+        if self.uses_pupuk:
+            missing += [name for name, field in PUPUK_NAMES.items() if getattr(self, field) is None]
+            if self.token_cap is None:
+                missing.append(f"{PREFIX}TOKEN_CAP")
+        elif self.api_key is None:
             missing.append(API_KEY_NAME)
         if self.cycle_cap_usd is None:
             missing.append(f"{PREFIX}CYCLE_CAP_USD")
@@ -100,12 +113,13 @@ def read_env_file(path: Path) -> dict[str, str]:
 def load_settings(path: Path | None = None) -> Settings:
     path, values = path or Path(os.environ.get(ENV_FILE_NAME) or ".env"), {}
     for source in (read_env_file(path), os.environ):
-        values.update({name: value for name, value in source.items() if name.startswith(PREFIX) and value})
+        values.update({name: value for name, value in source.items() if (name.startswith(PREFIX) or name in PUPUK_NAMES) and value})
     fields = {
         name: values[PREFIX + name.upper()]
         for name in Settings.model_fields
-        if name != "api_key" and PREFIX + name.upper() in values
+        if name not in ("api_key", *PUPUK_NAMES.values()) and PREFIX + name.upper() in values
     }
     if API_KEY_NAME in values:
         fields["api_key"] = SecretStr(values[API_KEY_NAME])
+    fields |= {field: values[name] for name, field in PUPUK_NAMES.items() if name in values}
     return Settings(**fields)
