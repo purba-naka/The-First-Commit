@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, field_validator
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, field_validator, model_serializer
 from pydantic_core import PydanticCustomError
 
 from ..models import Outcome, QueueItem, Strict, Usage
@@ -23,7 +23,10 @@ TEXT_LIMITS = {
     "natural-3": {"say": 240, "own": 320},
     "natural-4": {"say": 240, "own": 320},
     "natural-5": {"say": 240, "own": 320},
+    "natural-6": {"say": 240, "own": 320},
 }
+
+KEEP_PLAN_RULES = frozenset({"natural-6"})
 
 Thing = Literal["water", "fiber"]
 ReviewEvent = Literal["message_received", "local_change"]
@@ -108,10 +111,19 @@ class CancelPlan(Strict):
     plan_id: str = Field(max_length=20)
 
 
+class ContinuePlan(Strict):
+    kind: Literal["continue_plan"]
+    plan_id: str = Field(max_length=20)
+
+
 Action = Annotated[
     Observe | NoOp | Move | Take | Drop | LeaveMark | Say | Rest | SetPlan | CancelPlan, Field(discriminator="kind")
 ]
+PlanAction = Annotated[
+    Observe | NoOp | Move | Take | Drop | LeaveMark | Say | Rest | SetPlan | CancelPlan | ContinuePlan, Field(discriminator="kind")
+]
 ACTION_KINDS = ("observe", "no_op", "move", "take", "drop", "leave_mark", "say", "rest", "set_plan", "cancel_plan")
+PLAN_ACTION_KINDS = (*ACTION_KINDS, "continue_plan")
 
 
 class CreateGoal(Strict):
@@ -165,8 +177,14 @@ class Decision(Strict):
     memory_note: NoteChange | None
 
 
+class PlanDecision(Decision):
+    """Bentuk jawaban sejak natural-6. Versi lama tetap menolak continue_plan dengan alasan yang sama seperti dulu."""
+
+    action: PlanAction
+
+
 STEP = TypeAdapter(Step)
-ACTION = TypeAdapter(Action)
+ACTION = TypeAdapter(PlanAction)
 
 
 class Place(Strict):
@@ -237,7 +255,13 @@ class Fact(Strict):
     reason: str | None = None
 
 
+def _without(names: tuple[str, ...], data: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in data.items() if value is not None or key not in names}
+
+
 class StandingPlan(Strict):
+    """review_after, asked dan postponed hanya terisi sejak natural-6, dan tidak ditulis ke event lama."""
+
     plan_id: str
     decision_id: str
     event_id: str | None = None
@@ -247,6 +271,21 @@ class StandingPlan(Strict):
     end_day: int
     review_on: list[ReviewEvent] = []
     review_day: int | None = None
+    review_after: int | None = None
+    asked: bool | None = None
+    postponed: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _without(("review_after", "asked", "postponed"), handler(self))
+
+
+class PlanEnd(Strict):
+    plan_id: str
+    day: int
+    how: str
+    steps_done: int
+    steps_total: int
 
 
 class LocalView(Strict):
@@ -266,6 +305,7 @@ class Being(Strict):
     waiting_since: int | None = None
     plan: StandingPlan | None = None
     plan_ended: tuple[int, str] | None = None
+    last_plan: PlanEnd | None = None
     ruling_decision: str | None = None
     goals: dict[str, Goal] = {}
     notes: dict[str, Note] = {}
@@ -298,11 +338,11 @@ class Chosen(Strict):
     event_id: str
     outcome: Outcome
     valid: bool
-    action: Action | None = None
+    action: PlanAction | None = None
 
 
 class Acted(Strict):
-    source: Literal["decision", "standing_plan"]
+    source: Literal["decision", "standing_plan", "continued_plan"]
     decision_id: str
     event_id: str
     status: Literal["done", "conflict", "failed"]
@@ -333,6 +373,7 @@ class NaturalObservation(Strict):
     left_out: list[str] = []
     why_now: dict[str, list[str]] = {}
     billing_cycle: str | None = None
+    last_plan: PlanEnd | None = None
 
 
 class Flow(Strict):

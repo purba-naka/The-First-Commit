@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 ANSWERED = ("ok", "invalid", "refused", "filtered")
 ITEMS = ("water", "fiber")
 SHORT, LONG = 5, 24
+PLAN_SOURCES = ("standing_plan", "continued_plan")
 RECALL_DAYS = 3
 
 MISSING = "data_hilang"
@@ -80,12 +81,15 @@ def turns(rows: list[dict]) -> dict[str, Any]:
         "tidur": sum(r["day_status"] == "resting" for r in rows),
         "tindakan_keputusan_baru": sum(r["source"] == "decision" for r in rows),
         "tindakan_otomatis": sum(r["source"] == "standing_plan" for r in rows),
+        "langkah_dilanjutkan": sum(r["source"] == "continued_plan" for r in rows),
         "tanpa_tindakan": sum(r["act"] is None for r in rows),
         "kesempatan_tidak_sah_dengan_langkah_otomatis": sum(
             r["eligible"] and not r["valid"] and r["source"] == "standing_plan" for r in rows
         ),
         "hasil_tindakan": {
-            name: tally(r["act"]["status"] for r in acts if r["source"] == name) for name in ("decision", "standing_plan")
+            name: tally(r["act"]["status"] for r in acts if r["source"] == name)
+            for name in ("decision", *PLAN_SOURCES)
+            if name != "continued_plan" or any(r["source"] == name for r in acts)
         },
         "tindakan": {
             kind: tally(r["act"]["status"] for r in acts if r["act"]["kind"] == kind)
@@ -487,6 +491,17 @@ def network(snapshot: tuple[list[dict], list[dict]], whole: tuple[list[dict], li
     return result
 
 
+def _choice(plan: dict[str, Any], row: dict[str, Any], day: int) -> str:
+    if not row["valid"]:
+        return "tidak ada pilihan sah"
+    if row["source"] == "continued_plan":
+        return "dilanjutkan"
+    shut = plan["penutupan"]
+    if shut and shut["hari"] == day and shut["alasan"] in ("replaced", "cancelled"):
+        return "dibatalkan" if shut["alasan"] == "cancelled" else "diganti"
+    return "ditunda"
+
+
 def plan_list(events: list[Ev], rows: list[dict], span: tuple[int, int]) -> list[dict[str, Any]]:
     at = {(r["agent"], r["day"]): r for r in rows}
     found: dict[str, dict[str, Any]] = {}
@@ -498,13 +513,15 @@ def plan_list(events: list[Ev], rows: list[dict], span: tuple[int, int]) -> list
                 "plan_id": plan["plan_id"], "individu": p["agent_id"], "dibuka_hari": e.day, "event_pembukaan": e.ref,
                 "keputusan_asal": plan["decision_id"], "jumlah_langkah": len(plan["steps"]),
                 "jenis_langkah": [s["kind"] for s in plan["steps"]], "hari_langkah": [plan["start_day"], plan["end_day"]],
-                "tinjauan_dipilih": {"kejadian": plan["review_on"], "hari": plan["review_day"]},
-                "langkah": [], "posisi_terakhir": 0, "kesempatan_saat_aktif": [], "penutupan": None,
+                "tinjauan_dipilih": {"kejadian": plan["review_on"], "hari": plan["review_day"], "sesudah_langkah": plan.get("review_after")},
+                "langkah": [], "posisi_terakhir": 0, "penundaan": [], "pilihan": [], "kesempatan_saat_aktif": [], "penutupan": None,
             }
         elif e.kind == "action_done" and p["plan_id"]:
             plan = found[p["plan_id"]]
             plan["langkah"].append({"hari": e.day, "langkah": p["step"], "jenis": p["action"]["kind"], "status": p["status"], "alasan": p["reason"], "event": e.ref})
             plan["posisi_terakhir"] = p["step"] + 1
+        elif e.kind == "plan_postponed":
+            found[p["plan_id"]]["penundaan"].append({"hari": e.day, "sebab": p["cause"], "lama": p["days"], "event": e.ref})
         elif e.kind == "plan_closed":
             plan, row = found[p["plan_id"]], at.get((p["agent_id"], e.day))
             by_choice = p["reason"] in ("replaced", "cancelled")
@@ -523,24 +540,28 @@ def plan_list(events: list[Ev], rows: list[dict], span: tuple[int, int]) -> list
                 plan["kesempatan_saat_aktif"].append(
                     {"hari": day, "pemicu": row["triggers"], "hasil": row["outcome"], "sah": row["valid"], "sumber_tindakan": row["source"]}
                 )
+                plan["pilihan"].append({"hari": day, "pilihan": _choice(plan, row, day)}
+                )
         plan["status_di_batas"] = plan["penutupan"]["alasan"] if plan["penutupan"] else "masih_aktif"
         plan["dibuka_sebelum_jendela"] = plan["dibuka_hari"] < span[0]
     return [p for p in found.values() if p["penutupan"] is None or p["penutupan"]["hari"] >= span[0]]
 
 
 def plan_totals(plans: list[dict] | None, rows: list[dict], span: tuple[int, int], gap: dict[str, Any] | None) -> dict[str, Any]:
-    steps = [r["act"] for r in rows if r["source"] == "standing_plan"]
+    steps = [r["act"] for r in rows if r["source"] in PLAN_SOURCES]
     found: dict[str, Any] = {
         "dibuka": sum(bool(r["act"]) and r["act"]["kind"] == "set_plan" and r["act"]["status"] == "done" for r in rows),
         "langkah_berhasil": ratio(sum(a["status"] == "done" for a in steps), len(steps)),
     }
     if plans is None:
-        return {**found, "ditutup_per_alasan": gap, "masih_aktif_di_batas": gap, "tindakan_pengganti": gap, "pemicu_penutupan": gap}
+        return {**found, "pilihan_saat_ditanya": gap, "hari_tertunda": gap, "ditutup_per_alasan": gap, "masih_aktif_di_batas": gap, "tindakan_pengganti": gap, "pemicu_penutupan": gap}
     shut = [p["penutupan"] for p in plans if p["penutupan"] and span[0] <= p["penutupan"]["hari"] <= span[1]]
     chosen = [c for c in shut if c["alasan"] in ("replaced", "cancelled")]
     known = all(isinstance(c["pemicu_keputusan"], list) for c in chosen)
     return {
         **found,
+        "pilihan_saat_ditanya": tally(c["pilihan"] for p in plans for c in p["pilihan"] if span[0] <= c["hari"] <= span[1]),
+        "hari_tertunda": sum(d["lama"] for p in plans for d in p["penundaan"] if span[0] <= d["hari"] <= span[1]),
         "ditutup_per_alasan": tally(c["alasan"] for c in shut),
         "masih_aktif_di_batas": sum(
             p["dibuka_hari"] <= span[1] and (p["penutupan"] is None or p["penutupan"]["hari"] > span[1]) for p in plans
@@ -593,7 +614,7 @@ def broken_plans(plans: list[dict]) -> list[dict]:
                     "alasan_penutupan": shut["alasan"], "langkah_dicoba": p["posisi_terakhir"], "jumlah_langkah": p["jumlah_langkah"],
                     "pemicu_keputusan": shut["pemicu_keputusan"], "tindakan_pengganti": chosen,
                 },
-                "Aturan dunia menutup rencana pada setiap keputusan baru yang sah. Event tidak merekam apakah individu ingin mengakhirinya.",
+                "Sebelum natural-6, setiap keputusan baru yang sah menutup rencana, apa pun maksudnya. Event tidak merekam apakah individu ingin mengakhirinya.",
                 [
                     "individu memang memilih mengganti niatnya",
                     "individu mengira rencana tetap berjalan sesudah satu tindakan selingan",

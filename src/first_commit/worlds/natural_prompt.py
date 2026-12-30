@@ -4,13 +4,14 @@ import json
 from typing import Any
 
 from ..rng import SplitMix64
-from .natural_types import ACTION_KINDS, CARRY_LIMIT, NaturalObservation
+from .natural_types import ACTION_KINDS, CARRY_LIMIT, KEEP_PLAN_RULES, PLAN_ACTION_KINDS, NaturalObservation, StandingPlan
 
 NATURAL_PROMPT = "alam-id-4"
 SAVINGS_PROMPT = "alam-id-5"
 DECAY_PROMPT = "alam-id-6"
 GUIDED_PROMPT = "alam-id-7"
 BOTH_PROMPT = "alam-id-8"
+PLAN_PROMPT = "alam-id-9"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -20,10 +21,13 @@ RULES_OF_PROMPT = {
     DECAY_PROMPT: "natural-5",
     GUIDED_PROMPT: "natural-4",
     BOTH_PROMPT: "natural-5",
+    PLAN_PROMPT: "natural-6",
 }
-SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT)
-VARIANTS = {"kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT}
-DECAY_RULES = frozenset({"natural-5"})
+SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT)
+VARIANTS = {
+    "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
+}
+DECAY_RULES = frozenset({"natural-5", "natural-6"})
 NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v not in SAVINGS_PROMPTS)
 NATURAL_MAX_OUTPUT = 700
 
@@ -104,6 +108,21 @@ _TEXTS[GUIDED_PROMPT] = _TEXTS["alam-id-4"] | {"say": _GUIDED_SAY}
 _TEXTS[BOTH_PROMPT] = _TEXTS[GUIDED_PROMPT]
 _LIMITS["natural-4"] = _LIMITS["natural-3"]
 _LIMITS["natural-5"] = _LIMITS["natural-3"]
+_LIMITS["natural-6"] = _LIMITS["natural-3"]
+_PLAN_ENDS_LINE = "- Keputusan baru mengakhiri rencanamu yang masih berjalan."
+_PLAN_KEPT_LINE = (
+    "- Rencanamu menjalankan satu langkah per hari. Pada hari kamu ditanya, tindakan selain continue_plan menunda langkah itu "
+    "satu hari dan rencana tetap tersimpan. Rencana berakhir bila semua langkahnya selesai, satu langkah gagal, kamu memilih "
+    "cancel_plan, atau kamu membuat rencana baru."
+)
+_TEXTS[PLAN_PROMPT] = _TEXTS[BOTH_PROMPT] | {
+    "rest": _ACTIONS["rest"] + " Rencanamu tetap tersimpan.",
+    "set_plan": _CLEARER["set_plan"].replace(
+        "review_after_days boleh berisi 1 sampai 7.",
+        "review_after_days boleh berisi 1 sampai 7, dan kamu ditanya lagi setelah sebanyak itu langkah dijalankan.",
+    ),
+    "continue_plan": "continue_plan: jalankan langkah berikutnya dari rencanamu hari ini, sebut plan_id.",
+}
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -125,14 +144,35 @@ _ENERGY = (
 )
 
 
-def option_list(order: str, seed: int, obs: NaturalObservation) -> list[str]:
+def action_kinds(version: str) -> tuple[str, ...]:
+    """Daftar ini ikut diundi menjadi urutan opsi, jadi daftar versi lama tidak boleh bertambah."""
+    return PLAN_ACTION_KINDS if RULES_OF_PROMPT[version] in KEEP_PLAN_RULES else ACTION_KINDS
+
+
+def option_list(order: str, seed: int, obs: NaturalObservation, version: str = NATURAL_PROMPT) -> list[str]:
+    kinds = action_kinds(version)
     if order == "undi":
-        return SplitMix64.from_seed(seed, f"opsi:{obs.agent_id}:{obs.day}").shuffled(ACTION_KINDS)
-    return list(ACTION_KINDS if order == "baku" else reversed(ACTION_KINDS))
+        return SplitMix64.from_seed(seed, f"opsi:{obs.agent_id}:{obs.day}").shuffled(kinds)
+    return list(kinds if order == "baku" else reversed(kinds))
+
+
+def _plan_status(plan: StandingPlan, day: int) -> dict[str, Any]:
+    left = [s.model_dump(mode="json") for s in plan.steps[plan.position :]]
+    waiting = plan.review_after is not None and not plan.asked and plan.review_after <= len(plan.steps)
+    return {
+        "id": plan.plan_id,
+        "next_step": left[0],
+        "steps_left": left,
+        "steps_done": plan.position,
+        "last_day": day + len(left) - 1,
+        "ask_me_on": plan.review_on,
+        "ask_me_after_more_steps": max(0, plan.review_after - plan.position) if waiting else None,
+    }
 
 
 def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
-    plan = obs.plan
+    plan, ended = obs.plan, obs.last_plan
+    keeps = RULES_OF_PROMPT[version] in KEEP_PLAN_RULES
     room = {} if version == "alam-id-1" else {"room_left": CARRY_LIMIT - sum(obs.carrying.values())}
     return {
         "day": obs.day,
@@ -159,11 +199,22 @@ def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
             {"id": f.event_id, "day": f.day, "action": f.action, "status": f.status, "reason": f.reason} for f in obs.facts
         ],
         "your_plan": plan
+        and _plan_status(plan, obs.day)
+        if keeps
+        else plan
         and {
             "id": plan.plan_id,
             "steps_left": [s.model_dump(mode="json") for s in plan.steps[plan.position :]],
             "last_day": plan.end_day,
         },
+        **(
+            {
+                "last_plan": ended
+                and {"id": ended.plan_id, "ended_on": ended.day, "how": ended.how, "steps_done": ended.steps_done, "steps_total": ended.steps_total}
+            }
+            if keeps
+            else {}
+        ),
         "why_now": obs.why_now,
     }
 
@@ -173,9 +224,11 @@ def build_natural_messages(
 ) -> list[dict[str, str]]:
     if version not in RULES_OF_PROMPT:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
-    actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs))
-    guided = version in (GUIDED_PROMPT, BOTH_PROMPT)
+    actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs, version))
+    guided = version in (GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT)
     base = _BASE.replace(_NOTE_LINE, _GUIDED_NOTE_LINE) if guided else _BASE
+    if RULES_OF_PROMPT[version] in KEEP_PLAN_RULES:
+        base = base.replace(_PLAN_ENDS_LINE, _PLAN_KEPT_LINE)
     world = _DECAY if RULES_OF_PROMPT[version] in DECAY_RULES else ""
     system = base.format(
         carry=CARRY_LIMIT, actions=actions,

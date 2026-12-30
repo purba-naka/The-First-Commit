@@ -9,7 +9,7 @@ SEBAGAI=(setpriv --reuid=firstcommit-coba --regid=firstcommit-coba --init-groups
 if [ "${1:-}" = pantau ]; then
   shift
   exec "${SEBAGAI[@]}" python3 -I /usr/local/lib/first-commit-pantau/pantau.py \
-    "$DATA/runs/coba" "$DATA/private/billing.sqlite" --target 130 "$@"
+    "$DATA/runs/coba" "$DATA/private/billing.sqlite" --target 250 "$@"
 fi
 exec "${SEBAGAI[@]}" PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 FIRST_COMMIT_ENV_FILE=/etc/first-commit-coba/env \
   /opt/first-commit-coba/.venv/bin/first-commit "$@"

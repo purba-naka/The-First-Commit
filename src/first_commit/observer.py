@@ -8,7 +8,7 @@ from typing import Any
 
 from .models import Event
 from .store import RunStore
-from .worlds.natural_types import ACTION_KINDS, NaturalManifest
+from .worlds.natural_types import PLAN_ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
 WINDOW_DAYS = 30
@@ -23,6 +23,7 @@ TROUBLE = ("rate_limited", "unavailable", "unknown")
 STATUS_TEXT = {
     "decided": "menjalankan keputusan baru",
     "following_plan": "menjalankan langkah rencana lama",
+    "continuing_plan": "memilih melanjutkan rencananya",
     "resting": "tidur",
     "deferred": "kesempatan tertunda karena jatah energi",
     "interrupted": "gangguan provider, tanpa tindakan",
@@ -181,7 +182,7 @@ def _tried(store: RunStore, rows: list[dict[str, Any]]) -> dict[str, dict[str, i
             kind = (json.loads(body) if isinstance(body, str) else body)["action"]["kind"]
         except (ValueError, KeyError, TypeError):
             kind = None
-        counts = found.setdefault(kind if kind in ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
+        counts = found.setdefault(kind if kind in PLAN_ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
         counts["tried"] += 1
         counts["valid"] += bool(row["decision"]["valid"])
     return dict(sorted(found.items()))
@@ -206,6 +207,7 @@ def _count(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "rest_choices": _share(chosen.count("rest"), valid),
         "sleeping_days": sum(r["day_status"] == "resting" for r in rows),
         "plan_steps": sum(r["action_source"] == "standing_plan" for r in rows),
+        **({"continued_steps": continued} if (continued := sum(r["action_source"] == "continued_plan" for r in rows)) else {}),
         "waiting_days": sum(r["waiting_since"] is not None for r in rows),
         "budget_denied": _share(outcomes["budget_denied"], opportunities),
         "provider_trouble": _share(sum(outcomes[name] for name in TROUBLE), opportunities),

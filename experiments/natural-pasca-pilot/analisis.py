@@ -24,13 +24,14 @@ from metrik import MISSING, SOURCE, VERSION, Ev, absent
 
 from first_commit.netguard import offline
 
-SCHEMA = "analisis-natural-2"
+SCHEMA = "analisis-natural-3"
 POPULATION = 10
-KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 6))
+KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 7))
 ROSTERS = dict.fromkeys(KNOWN_RULES, tuple(f"a{n:02d}" for n in range(1, POPULATION + 1)))
 PROMPT_RULES = {
     "alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2", "alam-id-4": "natural-3",
     "alam-id-5": "natural-4", "alam-id-6": "natural-5", "alam-id-7": "natural-4", "alam-id-8": "natural-5",
+    "alam-id-9": "natural-6",
 }
 NAME = re.compile(r"[A-Za-z0-9_.:/@-]{1,160}")
 REASON = re.compile(r"[a-z0-9_,.]{1,160}")
@@ -640,11 +641,14 @@ HEADLINES = (
     ("Tanpa jawaban lain per kesempatan", lambda m: value(m["giliran"]["tanpa_jawaban"], percent=True)),
     ("Tindakan keputusan baru", lambda m: value(m["giliran"]["tindakan_keputusan_baru"])),
     ("Tindakan otomatis", lambda m: value(m["giliran"]["tindakan_otomatis"])),
+    ("Langkah yang dilanjutkan atas pilihan", lambda m: value(m["giliran"]["langkah_dilanjutkan"])),
     ("Tidak sah dengan langkah otomatis hari itu", lambda m: value(m["giliran"]["kesempatan_tidak_sah_dengan_langkah_otomatis"])),
     ("Tidur", lambda m: value(m["giliran"]["tidur"])),
     ("Rencana dibuka", lambda m: value(m["rencana"]["dibuka"])),
     ("Rencana ditutup", lambda m: value(m["rencana"]["ditutup_per_alasan"])),
     ("Rencana masih aktif di batas", lambda m: value(m["rencana"]["masih_aktif_di_batas"])),
+    ("Pilihan saat ditanya di tengah rencana", lambda m: value(m["rencana"]["pilihan_saat_ditanya"])),
+    ("Hari rencana tertunda", lambda m: value(m["rencana"]["hari_tertunda"])),
     ("Tindakan pengganti rencana", lambda m: value(m["rencana"]["tindakan_pengganti"])),
     ("Langkah rencana berhasil", lambda m: value(m["rencana"]["langkah_berhasil"], percent=True)),
     ("Penempatan berhasil", lambda m: value(m["ekologi"]["penempatan"], percent=True)),
@@ -734,7 +738,7 @@ def per_agent(metrics: dict[str, Any]) -> str:
     out = io.StringIO()
     names = (
         "individu", "blok", "hari_awal", "hari_akhir", "lengkap", "hari_individu", "kesempatan", "dijawab", "sah", "tertunda", "tanpa_jawaban",
-        "tidur", "tindakan_keputusan_baru", "tindakan_otomatis", "berhasil", "gagal", "konflik", "lokasi_unik", "pindah_berhasil",
+        "tidur", "tindakan_keputusan_baru", "tindakan_otomatis", "langkah_dilanjutkan", "berhasil", "gagal", "konflik", "lokasi_unik", "pindah_berhasil",
         "pesan_terkirim", "perubahan_tujuan", "perubahan_catatan", "permintaan_berbiaya", "biaya_diketahui_ae", "biaya_belum_diketahui",
         "permintaan_tanpa_bukti_biaya", "biaya_lengkap", "biaya_akhir_ae", "reservasi_ae", "ae_per_keputusan_terkirim", "energi_akhir_ae",
     )
@@ -755,7 +759,7 @@ def per_agent(metrics: dict[str, Any]) -> str:
                     [
                         p["individu"], kind, *part["hari"], "ya" if part["lengkap"] else "tidak", g["hari_individu"], g["kesempatan"],
                         g["dijawab"]["pembilang"], g["sah"]["pembilang"], g["tertunda"]["pembilang"], g["tanpa_jawaban"]["pembilang"], g["tidur"],
-                        g["tindakan_keputusan_baru"], g["tindakan_otomatis"], results["done"], results["failed"], results["conflict"],
+                        g["tindakan_keputusan_baru"], g["tindakan_otomatis"], g["langkah_dilanjutkan"], results["done"], results["failed"], results["conflict"],
                         number(places), p["perpindahan"]["pembilang"], p["pesan_terkirim"],
                         sum(p["perubahan_tujuan"].values()), sum(p["perubahan_catatan"].values()), c["permintaan_berbiaya"],
                         c["diketahui_saat_kejadian_ae"], c["belum_diketahui_saat_kejadian"], c["permintaan_tanpa_bukti_biaya"],

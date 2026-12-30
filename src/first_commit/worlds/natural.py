@@ -29,6 +29,7 @@ from .natural_types import (
     BEINGS,
     CAPACITY,
     CARRY_LIMIT,
+    KEEP_PLAN_RULES,
     MARK_DAYS,
     PLACES,
     STEP,
@@ -37,6 +38,7 @@ from .natural_types import (
     Being,
     CancelPlan,
     Chosen,
+    ContinuePlan,
     Decision,
     Drop,
     Fact,
@@ -55,6 +57,7 @@ from .natural_types import (
     NaturalState,
     Note,
     Place,
+    PlanEnd,
     Rest,
     Say,
     Seen,
@@ -73,7 +76,8 @@ FACTS_KEPT = 30
 WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
 ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
-MEASURED_RULES = frozenset({"natural-4", "natural-5"})
+MEASURED_RULES = frozenset({"natural-4", "natural-5", "natural-6"})
+PLAN_SOURCES = ("standing_plan", "continued_plan")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -176,6 +180,10 @@ class DayContext:
     def day(self) -> int:
         return self.item.day
 
+    @property
+    def keeps_plans(self) -> bool:
+        return self.manifest.rules_version in KEEP_PLAN_RULES
+
     def draw(self, stream: str, things: list[str]) -> list[str]:
         return SplitMix64.from_seed(self.manifest.config.seed, f"{stream}:{self.day}").shuffled(sorted(things))
 
@@ -277,6 +285,7 @@ def observe(state: NaturalState, agent_id: str, day: int) -> NaturalObservation:
         notes=notes,
         facts=facts,
         plan=being.plan,
+        last_plan=being.last_plan,
         left_out=[
             *old_marks,
             *(m.message_id for m in later),
@@ -309,6 +318,8 @@ def _observe(ctx: DayContext) -> None:
     frozen = [observe(ctx.state, a, ctx.day) for a, b in ctx.state.beings.items() if b.resting_until is None]
     for obs in frozen:
         excluded = {"billing_cycle"} if obs.billing_cycle is None else set()
+        if not ctx.keeps_plans:
+            excluded.add("last_plan")
         ctx.emit("observation_frozen", obs.model_dump(mode="json", exclude=excluded))
 
 
@@ -329,6 +340,8 @@ def _triggers(state: NaturalState, being: Being, day: int) -> tuple[list[str], l
     if plan is not None:
         if plan.review_day == day:
             mine.append("review_day")
+        if plan.review_after is not None and not plan.asked and plan.position >= plan.review_after:
+            mine.append("review_due")
         if "message_received" in plan.review_on and any(m.day == day - 1 for m in being.inbox):
             mine.append("message_received")
         before, now = being.last_view, _view(state.observations[being.agent_id])
@@ -376,7 +389,7 @@ def _check_world(state: NaturalState, being: Being, decision: Decision) -> None:
     action = decision.action
     if isinstance(action, Say) and (action.target_id not in state.beings or action.target_id == being.agent_id):
         raise DecisionRefused("penerima_tidak_dikenal")
-    if isinstance(action, CancelPlan) and (being.plan is None or being.plan.plan_id != action.plan_id):
+    if isinstance(action, (CancelPlan, ContinuePlan)) and (being.plan is None or being.plan.plan_id != action.plan_id):
         raise DecisionRefused("rencana_bukan_milik_atau_tidak_aktif")
 
 
@@ -435,7 +448,15 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
         _record_attempt(ctx, agent_id, decision_id, attempt, made)
     if decision is None:
         return
-    if being.plan:
+    if being.plan and ctx.keeps_plans and not isinstance(decision.action, (SetPlan, CancelPlan)):
+        if not isinstance(decision.action, ContinuePlan):
+            asleep = isinstance(decision.action, Rest)
+            payload = {
+                "agent_id": agent_id, "plan_id": being.plan.plan_id, "decision_id": decision_id,
+                "cause": "rest" if asleep else "action", "days": decision.action.days if asleep else 1,
+            }
+            ctx.emit("plan_postponed", payload, cause_id=made)
+    elif being.plan:
         ended = "cancelled" if isinstance(decision.action, CancelPlan) else "replaced"
         payload = {"agent_id": agent_id, "plan_id": being.plan.plan_id, "reason": ended, "decision_id": decision_id}
         ctx.emit("plan_closed", payload, cause_id=made)
@@ -452,7 +473,8 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
             start_day=day + 1,
             end_day=day + len(action.steps),
             review_on=sorted(set(action.review_on)),
-            review_day=day + action.review_after_days if action.review_after_days else None,
+            review_day=day + action.review_after_days if action.review_after_days and not ctx.keeps_plans else None,
+            review_after=action.review_after_days if ctx.keeps_plans else None,
         )
         ctx.emit("plan_set", {"agent_id": agent_id, "plan": plan.model_dump(mode="json")}, cause_id=made)
     elif isinstance(action, Rest):
@@ -511,16 +533,18 @@ def _act(ctx: DayContext) -> None:
     for agent_id, being in state.beings.items():
         chosen = state.chosen.get(agent_id)
         plan = being.plan
-        if chosen and chosen.valid:
+        if chosen and chosen.valid and isinstance(chosen.action, ContinuePlan):
+            due[agent_id] = plan.steps[plan.position], "continued_plan", chosen.decision_id, plan.position, chosen.event_id
+        elif chosen and chosen.valid:
             due[agent_id] = chosen.action, "decision", chosen.decision_id, None, chosen.event_id
-        elif plan and being.resting_until is None and plan.start_day <= day <= plan.end_day:
+        elif plan and being.resting_until is None and plan.start_day <= day and (ctx.keeps_plans or day <= plan.end_day):
             due[agent_id] = plan.steps[plan.position], "standing_plan", plan.decision_id, plan.position, plan.event_id
     order = ctx.draw("konflik", list(due))
     ctx.emit("action_order", {"order": order})
     for agent_id in order:
         action, source, decision_id, step, origin = due[agent_id]
         being, view = state.beings[agent_id], state.observations[agent_id]
-        plan_id = being.plan.plan_id if source == "standing_plan" else None
+        plan_id = being.plan.plan_id if source in PLAN_SOURCES else None
         status, reason, changes = _attempt_action(state, being, action, view)
         done = ctx.emit(
             "action_done",
@@ -548,7 +572,7 @@ def _act(ctx: DayContext) -> None:
                 message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text
             )
             ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
-        if source == "standing_plan":
+        if source in PLAN_SOURCES:
             finished = step + 1 == len(being.plan.steps)
             if status != "done" or finished:
                 ended = "plan_finished" if status == "done" else "plan_failed"
@@ -577,11 +601,13 @@ def _close(ctx: DayContext) -> None:
             status = "resting"
         elif source == "standing_plan":
             status = "following_plan"
+        elif source == "continued_plan":
+            status = "continuing_plan"
         elif source == "decision":
             status = "decided"
         else:
             status = STATUS[chosen.outcome] if chosen else "idle"
-        prior = None if source == "decision" else act.decision_id if act else being.ruling_decision
+        prior = None if source in ("decision", "continued_plan") else act.decision_id if act else being.ruling_decision
         ctx.emit(
             "agent_day",
             {
@@ -621,6 +647,8 @@ def check_invariants(state: NaturalState) -> None:
     for being in state.beings.values():
         if min(being.carrying.values()) < 0 or sum(being.carrying.values()) > CARRY_LIMIT or being.energy_ae < 0:
             raise InvariantError(f"hari {state.day}: bawaan atau energi {being.agent_id} tidak sah")
+        if being.plan and being.plan.position >= len(being.plan.steps):
+            raise InvariantError(f"hari {state.day}: rencana {being.plan.plan_id} sudah habis tetapi masih aktif")
     for place in state.places.values():
         for thing in THINGS:
             if place.stock[thing] < 0 or place.stock[thing] + place.waiting[thing] > place.capacity[thing]:
@@ -681,6 +709,9 @@ def _turns_opened(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.turns = {t["agent_id"]: Turn.model_validate(t) for t in p["turns"]}
     for agent_id, obs in s.observations.items():
         s.beings[agent_id].last_view = _view(obs)
+    for agent_id, turn in s.turns.items():
+        if "review_due" in turn.agent_triggers:
+            s.beings[agent_id].plan.asked = True
 
 
 def _turn_order(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -710,6 +741,7 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     if answered or blocked:
         being.inbox = [m for m in being.inbox if m.message_id not in shown]
     if answered:
+        being.last_plan = None
         being.answered_on = e.day
         being.known = [*being.known, *(i for i in shown if i not in being.known)]
 
@@ -757,6 +789,9 @@ def _plan_closed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     being = s.beings[p["agent_id"]]
     if being.plan is None or being.plan.plan_id != p["plan_id"]:
         raise ValueError(f"rencana {p['plan_id']} tidak aktif")
+    being.last_plan = PlanEnd(
+        plan_id=p["plan_id"], day=e.day, how=p["reason"], steps_done=being.plan.position, steps_total=len(being.plan.steps)
+    )
     being.plan, being.ruling_decision = None, None
     being.plan_ended = (e.day, p["reason"]) if p["reason"] in ("plan_finished", "plan_failed") else None
 
@@ -774,6 +809,15 @@ def _plan_set(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     if being.plan:
         raise ValueError(f"{being.agent_id} masih punya rencana aktif")
     being.plan, being.ruling_decision = plan.model_copy(update={"event_id": e.event_id}), plan.decision_id
+
+
+def _plan_postponed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    being = s.beings[p["agent_id"]]
+    if being.plan is None or being.plan.plan_id != p["plan_id"]:
+        raise ValueError(f"rencana {p['plan_id']} tidak aktif")
+    if p["days"] < 1:
+        raise ValueError("penundaan paling sedikit satu hari")
+    being.plan.postponed = (being.plan.postponed or 0) + p["days"]
 
 
 def _rest_started(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -803,7 +847,7 @@ def _action_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.acted[being.agent_id] = Acted(
         source=p["action_source"], decision_id=p["decision_id"], event_id=e.event_id, status=p["status"]
     )
-    if p["action_source"] == "standing_plan":
+    if p["action_source"] in PLAN_SOURCES:
         if STEP.validate_json(json.dumps(p["action"])) != being.plan.steps[being.plan.position]:
             raise ValueError(f"langkah {p['plan_id']} berbeda dari rencana")
         being.plan.position += 1
@@ -855,6 +899,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "goal_changed": _goal_changed,
     "note_changed": _note_changed,
     "plan_set": _plan_set,
+    "plan_postponed": _plan_postponed,
     "rest_started": _rest_started,
     "action_order": _action_order,
     "action_done": _action_done,

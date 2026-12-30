@@ -300,8 +300,8 @@ def test_the_second_prompt_only_clarifies_plans_and_room():
     changed = [new for old, new in zip(old_rules.splitlines(), new_rules.splitlines(), strict=True) if old != new]
     assert [line.split(":")[0] for line in changed] == ["- take", "- set_plan"]
     assert {**json.loads(old_data), "room_left": 2} == json.loads(new_data)
-    with pytest.raises(ValueError, match="alam-id-9"):
-        build_natural_messages(observation, version="alam-id-9")
+    with pytest.raises(ValueError, match="alam-id-99"):
+        build_natural_messages(observation, version="alam-id-99")
 
 
 def test_the_third_prompt_only_adds_the_full_place_and_the_longer_limit():

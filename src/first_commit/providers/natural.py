@@ -84,7 +84,7 @@ class _NaturalBody:
             delivery=delivery,
             options=None
             if RULES_OF_PROMPT[self.prompt_version] == "natural-1"
-            else option_list(self._option_order, self._order_seed, obs),
+            else option_list(self._option_order, self._order_seed, obs, self.prompt_version),
         )
 
 

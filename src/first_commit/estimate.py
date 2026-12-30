@@ -23,6 +23,7 @@ from .worlds.natural_types import (
     NaturalObservation,
     Note,
     NoteVersion,
+    PlanEnd,
     Seen,
     StandingPlan,
 )
@@ -32,6 +33,7 @@ WIDEST = "\U0001f30a"
 
 def fullest_observation() -> NaturalObservation:
     text, decision, limits = WIDEST * MAX_TEXT, "a10-d9999", TEXT_LIMITS[NATURAL_RULES]
+    ended = PlanEnd(plan_id="a10-p9999", day=9999, how="plan_finished", steps_done=7, steps_total=7)
     own, said = WIDEST * limits["own"], WIDEST * limits["say"]
     goal = GoalVersion(revision=999, text=own, status="active", day=9999, origin_decision_id=decision)
     note = NoteVersion(revision=999, text=own, day=9999, origin_decision_id=decision)
@@ -60,8 +62,9 @@ def fullest_observation() -> NaturalObservation:
             for i in range(SHOWN["facts"])
         ],
         plan=StandingPlan.model_validate(
-            {"plan_id": "a10-p9999", "decision_id": decision, "steps": [step] * 7, "start_day": 9999, "end_day": 9999}
+            {"plan_id": "a10-p9999", "decision_id": decision, "steps": [step] * 7, "start_day": 9999, "end_day": 9999, "review_on": ["message_received", "local_change"], "review_after": 7}
         ),
+        last_plan=ended,
         why_now={
             "your_choice": ["woke", "review_day", "message_received", "local_change"],
             "calendar": ["run_start", "still_waiting", "plan_finished", "no_plan"],
