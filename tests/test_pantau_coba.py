@@ -113,7 +113,7 @@ def test_one_memory_hides_what_that_individual_never_saw(wide_world):
         view.pick = pick
         name, known = view.agent, view.world.days[45]["seen"][view.agent]
         text = "\n".join(picture(view))
-        assert text.count("belum dikenal") == 12 - len(known) and f"mengenal {len(known)} dari 12" in text
+        assert text.count("tak dikenal") == 12 - len(known) and f"mengenal {len(known)} dari 12" in text
         assert all((f"─ {place} ─" in text) == (place in known) for place in pantau.SPOTS), name
 
 

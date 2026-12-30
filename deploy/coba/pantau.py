@@ -669,7 +669,7 @@ class View:
             board.put(x, y + tall - 1, "╰" + "─" * inner + "╯", edge)
             board.put(x + 2, y, f" {name if not fog else '?'} ", "dim" if fog else "bold")
             if fog:
-                board.put(x + 1, y + tall // 2, "belum dikenal"[:inner], "dim")
+                board.put(x + 1, y + tall // 2, "tak dikenal"[:inner], "dim")
                 continue
             stock = memory[1] if memory else now["stock"][name]
             if memory and now["at"].get(eyes) != name:
