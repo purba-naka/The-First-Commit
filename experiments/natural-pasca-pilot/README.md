@@ -39,12 +39,12 @@ Ambil `world.sqlite` dari hasil `first-commit backup`, atau dari run yang proses
 | Berkas | Isi |
 |---|---|
 | `manifest.json` | nama, ukuran dan SHA-256 sumber, versi, jendela, hal yang tidak tersedia. Tanpa path lengkap |
-| `metrics.json` | agregat, blok 5 hari, blok 24 hari, tiap rencana, jaringan pesan, kualitas data |
+| `metrics.json` | agregat, blok 5 hari, blok 24 hari, tindak lanjut pesan, tiap rencana, jaringan pesan, kualitas data |
 | `per_agent.csv` | satu baris per individu per blok |
 | `candidates.jsonl` | kejadian untuk ditinjau manual |
 | `ringkasan.md` | tabel untuk dibaca |
 
-Skema: `analisis-natural-1`. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
+Skema: `analisis-natural-2`. Hasil skema 1 tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
 
 Angka yang tidak terdefinisi ditulis `null` beserta kodenya:
 
@@ -55,6 +55,29 @@ Angka yang tidak terdefinisi ditulis `null` beserta kodenya:
 | `tidak_ada_di_sumber` | jenis sumber ini tidak memuatnya |
 | `tidak_didukung_versi` | versi aturan itu belum mencatatnya |
 | `nilai_belum_diketahui` | biaya belum pasti saat kejadian. Bukan nol |
+| `bukti_biaya_hilang` | ada permintaan terkirim tanpa catatan biaya di sumber. Bukan nol |
+
+## Batas waktu
+
+Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sampai hari akhirnya. Memperpanjang jendela tidak mengubah blok yang sudah lengkap.
+
+- **Tabel per blok:** ketersediaan, masuk konteks dan pesan balik dihitung sampai akhir blok, tertulis di `diamati_sampai_hari`.
+- **`tindak_lanjut_pesan`:** pesan yang sama, diamati sampai akhir jendela. Angka ini memang bertambah bila jendela diperpanjang.
+- **Jaringan:** hanya pesan dari awal jendela sampai hari pembekuan. Untuk hubungan baru sesudah hari 20, jalankan dari hari 1 dengan `--group-day 20`.
+- **Penerima pesan:** event mencatatnya pada hari kirim. Ekspor ringkas baru membuktikannya saat pesan tersedia bagi penerima, jadi angkanya bisa lebih rendah daripada `--world`. Yang belum diketahui dihitung terpisah.
+- **Riwayat sebelum jendela** hanya dipakai untuk stok awal, lokasi, rencana yang masih aktif, dan daftar pesan pada kandidat ruang. Daftar itu menyebut rentangnya sendiri.
+- **Penyelesaian biaya akhir** di ekspor ringkas adalah nilai saat ekspor dibuat, bukan saat blok berakhir.
+
+## Sumber yang tidak utuh
+
+| Keadaan | Perlakuan |
+|---|---|
+| ID permintaan, event atau baris ganda | ditolak |
+| Individu di luar daftar versi itu, atau ID yang tidak cocok dengan pemilik dan harinya | ditolak |
+| Individu hilang pada satu hari | dibaca, ditandai belum lengkap, namanya disebut |
+| Permintaan `api` terkirim tanpa catatan biaya | total akhir dan rasio biaya `null`, subtotal dan jumlahnya disebut |
+| Penolakan anggaran, blok lokal, belum terkirim, atau contoh sintetis tanpa biaya | bukan bukti yang hilang |
+| Versi tidak dapat dibuktikan | ekspor ringkas ditandai belum lengkap, event ditolak. Beri `--manifest` |
 
 ## Cara menghitung
 

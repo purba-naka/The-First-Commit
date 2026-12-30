@@ -13,7 +13,8 @@ import json
 import re
 import sqlite3
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,9 +24,14 @@ from metrik import MISSING, SOURCE, VERSION, Ev, absent
 
 from first_commit.netguard import offline
 
-SCHEMA = "analisis-natural-1"
+SCHEMA = "analisis-natural-2"
 POPULATION = 10
 KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 6))
+ROSTERS = dict.fromkeys(KNOWN_RULES, tuple(f"a{n:02d}" for n in range(1, POPULATION + 1)))
+PROMPT_RULES = {
+    "alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2", "alam-id-4": "natural-3",
+    "alam-id-5": "natural-4", "alam-id-6": "natural-5", "alam-id-7": "natural-4", "alam-id-8": "natural-5",
+}
 NAME = re.compile(r"[A-Za-z0-9_.:/@-]{1,160}")
 REASON = re.compile(r"[a-z0-9_,.]{1,160}")
 SIDE_FILES = ("-wal", "-shm", "-journal")
@@ -53,6 +59,10 @@ class Data:
     texts: list[dict[str, Any]] = field(default_factory=list)
     gaps: dict[str, dict[str, Any]] = field(default_factory=dict)
     quality: dict[str, Any] = field(default_factory=dict)
+    roster: tuple[str, ...] | None = None
+
+
+Build = Callable[[int], Data]
 
 
 def digest(path: Path) -> str:
@@ -120,7 +130,46 @@ def unique(names: list[Any], what: str) -> None:
         raise Rejected(f"{what} ganda di sumber: {', '.join(again[:5])}")
 
 
-def read_history(path: Path, last: int) -> Data:
+def roster_for(prompts: set[str], said: dict[str, Any] | None) -> tuple[str, ...] | None:
+    """Daftar individu menurut versi yang terbukti. None berarti versinya tidak dapat dibuktikan."""
+    if len(prompts) > 1:
+        raise Rejected("sumber mencampur lebih dari satu versi prompt")
+    if said and prompts - {said["prompt_version"]}:
+        raise Rejected("versi prompt di sumber berbeda dari manifest")
+    if said:
+        return ROSTERS[said["rules_version"]]
+    return ROSTERS.get(PROMPT_RULES.get(next(iter(prompts), None)))
+
+
+def check_members(names: set[Any], roster: tuple[str, ...], where: str) -> None:
+    if foreign := sorted({clean(name) for name in names} - set(roster)):
+        raise Rejected(f"individu asing di {where}: {', '.join(foreign[:5])}")
+
+
+def check_owner(fits: bool, agent: str, day: int) -> None:
+    if not fits:
+        raise Rejected(f"ID keputusan, pengamatan atau permintaan {agent} hari {day} tidak cocok dengan pemiliknya")
+
+
+def amount(value: Any) -> int | None:
+    if value is not None and (type(value) is not int or value < 0):
+        raise Rejected("ada nilai biaya yang bukan bilangan bulat tak negatif")
+    return value
+
+
+def bill_state(eligible: bool, source: str | None, sent: bool | None, bill: Any) -> str:
+    if bill:
+        return "ada"
+    if not eligible or sent is False:
+        return "tidak_perlu"
+    return "fixture_gratis" if source == "fixture" else "hilang"
+
+
+def read_history(path: Path, last: int, said: dict[str, Any] | None = None) -> Data:
+    return open_history(path, said)(last)
+
+
+def open_history(path: Path, said: dict[str, Any] | None = None) -> Build:
     body = load_json(path)
     source = body.get("rows") if isinstance(body, dict) else None
     if not isinstance(source, list) or not source:
@@ -128,29 +177,46 @@ def read_history(path: Path, last: int) -> Data:
     try:
         unique([(r["day"], r["agent_id"]) for r in source], "baris hari dan individu")
         unique([r["event_id"] for r in source], "event")
+        unique([clean(r["cost"]["attempt_id"]) for r in source if r["cost"]], "permintaan")
         runs, worlds = {r["run_id"] for r in source}, {r["world_id"] for r in source}
         if len(runs) != 1 or len(worlds) != 1:
             raise Rejected("sumber mencampur lebih dari satu run atau dunia")
-        rows = [history_row(r) for r in source if r["day"] <= last]
+        run_id, world_id = clean(runs.pop()), clean(worlds.pop())
+        roster = roster_for({r["exposure"]["prompt_version"] for r in source} - {None}, said)
+        for r in source if roster else []:
+            check_members({r["agent_id"], *(r["exposure"]["present"] or [])}, roster, f"hari {r['day']}")
+            check_history_ids(r, run_id)
+        ready = sorted((history_row(r) for r in source), key=lambda r: (r["day"], r["agent"]))
     except (KeyError, TypeError, AttributeError, ValueError) as error:
-        raise Rejected(f"bentuk baris tidak dikenal: {type(error).__name__} {error}") from None
-    prompts = sorted({r["prompt"] for r in rows if r["prompt"]})
-    models = sorted({r["model"] for r in rows if r["model"]})
-    rows.sort(key=lambda r: (r["day"], r["agent"]))
-    jumps = trace_places(rows)
-    gaps = {
-        "teks_terlalu_panjang": absent(SOURCE, "ukuran teks tidak ada di ekspor ringkas"),
-        "stok_lokasi": absent(SOURCE, "stok, pertumbuhan dan pelapukan tidak ada di ekspor ringkas"),
-        "penutupan_rencana": absent(SOURCE, "plan_closed tidak ada di ekspor ringkas"),
-        "token": absent(SOURCE, "token tidak ada di ekspor ringkas"),
-        "penerima_pesan": absent(SOURCE, "penerima hanya diketahui bila pesan muncul di daftar tersedia penerima"),
-        "versi_aturan": absent(SOURCE, "versi aturan hanya ada di manifest, beri --manifest"),
-    }
-    identity = {
-        "run_id": clean(runs.pop()), "world_id": clean(worlds.pop()),
-        "prompt_version": prompts, "model_version": models,
-    }
-    return Data("ekspor_ringkas", identity, rows, history_messages(source, rows, last), gaps=gaps, quality={"lokasi_tidak_sinambung": jumps})
+        raise Rejected(f"bentuk baris tidak dikenal: {type(error).__name__}") from None
+
+    def build(last: int) -> Data:
+        rows = [dict(r) for r in ready if r["day"] <= last]
+        jumps = trace_places(rows)
+        gaps = {
+            "teks_terlalu_panjang": absent(SOURCE, "ukuran teks tidak ada di ekspor ringkas"),
+            "stok_lokasi": absent(SOURCE, "stok, pertumbuhan dan pelapukan tidak ada di ekspor ringkas"),
+            "penutupan_rencana": absent(SOURCE, "plan_set dan plan_closed tidak ada di ekspor ringkas, alasan penutupan tidak ditebak"),
+            "token": absent(SOURCE, "token tidak ada di ekspor ringkas"),
+            "penerima_pesan": absent(SOURCE, "penerima hanya diketahui sejak pesan muncul di daftar tersedia penerima"),
+            "versi_aturan": absent(SOURCE, "versi aturan hanya ada di manifest, beri --manifest"),
+        }
+        identity = {
+            "run_id": run_id, "world_id": world_id,
+            "prompt_version": sorted({r["prompt"] for r in rows if r["prompt"]}),
+            "model_version": sorted({r["model"] for r in rows if r["model"]}),
+        }
+        return Data("ekspor_ringkas", identity, rows, history_messages(rows), gaps=gaps, quality={"lokasi_tidak_sinambung": jumps}, roster=roster)
+
+    return build
+
+
+def check_history_ids(r: dict[str, Any], run_id: str) -> None:
+    agent, day, name = r["agent_id"], r["day"], f"{r['agent_id']}-d{r['day']:03d}"
+    check_owner(r["decision_id"] == (name if r["eligible"] else None), agent, day)
+    check_owner(r["exposure"]["observation_id"] in (None, f"{name}-obs"), agent, day)
+    if r["cost"]:
+        check_owner(r["eligible"] and r["cost"]["attempt_id"].startswith(f"{run_id}/{name}-"), agent, day)
 
 
 def history_row(r: dict[str, Any]) -> dict[str, Any]:
@@ -168,6 +234,7 @@ def history_row(r: dict[str, Any]) -> dict[str, Any]:
         }
     now = cost and cost["now"]
     settled = isinstance(now, dict) and now.get("status") in ("settled", "released")
+    sent = sent_flag(r["request_outcome"], seen["delivery"])
     return {
         "day": r["day"], "agent": clean(r["agent_id"]), "eligible": r["eligible"], "decision_id": r["decision_id"],
         "outcome": r["request_outcome"], "valid": bool(choice and choice["valid"]), "reason": reason_code(choice and choice["reason"]),
@@ -175,20 +242,30 @@ def history_row(r: dict[str, Any]) -> dict[str, Any]:
         "triggers": [*r["agent_triggers"], *r["protocol_triggers"]], "source": r["action_source"], "day_status": r["day_status"],
         "act": act, "present": seen["present"] if seen["observation_id"] else None, "place": None,
         "goal_ops": [c["op"] for c in r["personal"] if "-g" in c["id"]], "note_ops": [c["op"] for c in r["personal"] if "-n" in c["id"]],
-        "cost": cost and {"then": cost["then"]["cost_ae"], "reserved": cost["then"]["reserved_ae"], "final": now["final_ae"] if settled else None},
-        "tokens": None, "body_bytes": None, "sent": sent_flag(r["request_outcome"], seen["delivery"]),
+        "cost": bill_of(cost and cost["then"], now.get("final_ae") if settled else None),
+        "bill": bill_state(r["eligible"], choice and choice["source"], sent, cost),
+        "tokens": None, "body_bytes": None, "sent": sent,
         "energy_seen": r.get("energy_seen_ae"), "energy_end": r.get("energy_end_ae"),
         "prompt": seen["prompt_version"], "model": choice and choice["model_version"],
         "available": seen["available"], "loaded": seen["sent"],
     }
 
 
+def bill_of(then: dict[str, Any] | None, final: Any) -> dict[str, Any] | None:
+    if not then:
+        return None
+    if amount(then["reserved_ae"]) is None:
+        raise Rejected("ada permintaan tanpa nilai reservasi")
+    return {"then": amount(then["cost_ae"]), "reserved": then["reserved_ae"], "final": amount(final)}
+
+
 def sent_flag(outcome: str | None, delivery: str | None) -> bool | None:
-    if delivery is not None:
-        return delivery in ("terkirim", "tidak_pasti")
+    """Jawaban membuktikan pengiriman. None berarti tidak ada bukti ke arah mana pun."""
     if outcome in metrik.ANSWERED:
         return True
-    return False if outcome in ("budget_denied", "local_block", None) else None
+    if delivery is not None:
+        return delivery in ("terkirim", "tidak_pasti")
+    return False if outcome in ("budget_denied", "local_block") else None
 
 
 def trace_places(rows: list[dict[str, Any]]) -> list[str]:
@@ -213,7 +290,8 @@ def trace_places(rows: list[dict[str, Any]]) -> list[str]:
     return jumps
 
 
-def history_messages(source: list[dict], rows: list[dict], last: int) -> list[dict[str, Any]]:
+def history_messages(rows: list[dict]) -> list[dict[str, Any]]:
+    """Penerima baru diketahui pada hari pertama pesan tersedia baginya, bukan pada hari kirim."""
     found = {}
     for r in sorted(rows, key=lambda r: (r["day"], r["act"]["order"] or 0 if r["act"] else 0)):
         if r["act"] and r["act"]["kind"] == "say" and r["act"]["status"] == "done":
@@ -222,7 +300,10 @@ def history_messages(source: list[dict], rows: list[dict], last: int) -> list[di
     for r in rows:
         for name in r["available"]:
             if name in found and r["agent"] != found[name]["sender"]:
+                if found[name]["recipient"] not in (None, r["agent"]):
+                    raise Rejected(f"{name} tersedia bagi lebih dari satu penerima")
                 found[name]["recipient"] = r["agent"]
+                found[name]["recipient_day"] = found[name]["recipient_day"] or r["day"]
                 found[name]["available_day"] = found[name]["available_day"] or r["day"]
                 if name in r["loaded"]:
                     found[name]["context_day"] = found[name]["context_day"] or r["day"]
@@ -232,11 +313,15 @@ def history_messages(source: list[dict], rows: list[dict], last: int) -> list[di
 def message(name: str, sender: str, recipient: str | None, day: int, ref: str, known: bool) -> dict[str, Any]:
     return {
         "id": clean(name), "sender": sender, "recipient": recipient, "day": day, "ref": ref,
-        "available_day": None, "context_day": None, "context_known": known,
+        "recipient_day": day if recipient else None, "available_day": None, "context_day": None, "context_known": known,
     }
 
 
-def read_world(path: Path, last: int, allow_text: bool) -> Data:
+def read_world(path: Path, last: int, allow_text: bool, said: dict[str, Any] | None = None) -> Data:
+    return open_world(path, allow_text, said)(last)
+
+
+def open_world(path: Path, allow_text: bool, said: dict[str, Any] | None = None) -> Build:
     db = sqlite3.connect(f"{path.as_uri()}?mode=ro&immutable=1", uri=True)
     try:
         db.execute("PRAGMA query_only=1")
@@ -257,10 +342,14 @@ def read_world(path: Path, last: int, allow_text: bool) -> Data:
     if {e["world_id"] for e in raw} != {identity["world_id"]}:
         raise Rejected("sumber mencampur lebih dari satu dunia")
     events = [Ev(clean(e["event_id"]), e["seq"], e["day"], e["kind"], e["payload"], e["cause_id"]) for e in raw]
-    return from_events("event_lengkap", identity, events, last, allow_text, usage)
+    return event_builder("event_lengkap", identity, events, allow_text, usage, said or identity)
 
 
-def read_excerpt(path: Path, last: int, allow_text: bool) -> Data:
+def read_excerpt(path: Path, last: int, allow_text: bool, said: dict[str, Any] | None = None) -> Data:
+    return open_excerpt(path, allow_text, said)(last)
+
+
+def open_excerpt(path: Path, allow_text: bool, said: dict[str, Any] | None = None) -> Build:
     body = load_json(path)
     if not isinstance(body, list) or not body or not all(isinstance(e, dict) and {"day", "kind", "p"} <= set(e) for e in body):
         raise Rejected(f"{path.name} bukan daftar potongan event")
@@ -269,13 +358,17 @@ def read_excerpt(path: Path, last: int, allow_text: bool) -> Data:
         raise Rejected("urutan potongan event tidak menaik")
     events = [Ev(f"baris-{i:05d}", i, e["day"], e["kind"], e["p"], None) for i, e in enumerate(body, 1)]
     identity = {key: None for key in (*MANIFEST_KEYS, *CONFIG_KEYS)}
-    prompts = {e.p.get("prompt_version") for e in events if e.kind == "decision_made"} - {None}
-    models = {e.p.get("model_version") for e in events if e.kind == "decision_made"} - {None}
-    identity |= {"prompt_version": sorted(prompts), "model_version": sorted(models)}
-    data = from_events("potongan_event", identity, events, last, allow_text, {})
-    data.gaps["identitas_run"] = absent(SOURCE, "run_id, world_id dan versi aturan tidak ada di potongan event")
-    data.gaps["event_id"] = absent(SOURCE, "event_id, seq dan cause_id tidak ada. Rujukan baris-N adalah posisi di berkas, bukan ID event")
-    return data
+    ready = event_builder("potongan_event", identity, events, allow_text, {}, said)
+
+    def build(last: int) -> Data:
+        data = ready(last)
+        made = [e.p for e in data.events if e.kind == "decision_made"]
+        data.identity |= {f"{key}_version": sorted({p.get(f"{key}_version") for p in made} - {None}) for key in ("prompt", "model")}
+        data.gaps["identitas_run"] = absent(SOURCE, "run_id, world_id dan versi aturan tidak ada di potongan event")
+        data.gaps["event_id"] = absent(SOURCE, "event_id, seq dan cause_id tidak ada. Rujukan baris-N adalah posisi di berkas, bukan ID event")
+        return data
+
+    return build
 
 
 NEEDED = {
@@ -284,10 +377,44 @@ NEEDED = {
 }
 
 
-def from_events(kind: str, identity: dict, events: list[Ev], last: int, allow_text: bool, usage: dict) -> Data:
-    closed = Counter(e.day for e in events if e.kind == "agent_day")
-    unfinished = sorted(d for d in {e.day for e in events} if closed[d] < POPULATION)
-    events = [e for e in events if e.day <= last and closed[e.day] >= POPULATION]
+def event_builder(kind: str, identity: dict, events: list[Ev], allow_text: bool, usage: dict, said: dict[str, Any] | None) -> Build:
+    try:
+        roster = roster_for({e.p.get("prompt_version") for e in events if e.kind == "decision_made"} - {None}, said)
+        if roster is None:
+            raise Rejected("versi aturan tidak dapat dibuktikan dari sumber, beri --manifest")
+        for e in events:
+            check_event_ids(e, roster)
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise Rejected(f"bentuk event tidak dikenal: {type(error).__name__}") from None
+
+    def build(last: int) -> Data:
+        try:
+            return from_events(kind, dict(identity), [e for e in events if e.day <= last], allow_text, usage, roster)
+        except (KeyError, TypeError, AttributeError, ValueError) as error:
+            raise Rejected(f"bentuk event tidak dikenal: {type(error).__name__}") from None
+
+    return build
+
+
+def check_event_ids(e: Ev, roster: tuple[str, ...]) -> None:
+    p = e.p
+    check_members({p[key] for key in ("agent_id", "owner_id", "sender", "recipient", "author") if p.get(key) is not None}, roster, f"hari {e.day}")
+    if e.kind not in ("decision_made", "attempt_recorded", "agent_day"):
+        return
+    agent = p["owner_id" if e.kind == "attempt_recorded" else "agent_id"]
+    name = f"{agent}-d{e.day:03d}"
+    check_owner(p["decision_id"] == (None if e.kind == "agent_day" and not p["eligible"] else name), agent, e.day)
+    if e.kind == "attempt_recorded":
+        check_owner(clean(p["attempt_id"]).startswith(f"{name}-"), agent, e.day)
+
+
+def from_events(kind: str, identity: dict, events: list[Ev], allow_text: bool, usage: dict, roster: tuple[str, ...]) -> Data:
+    closing: dict[int, set[str]] = defaultdict(set)
+    for e in events:
+        if e.kind == "agent_day":
+            closing[e.day].add(e.p["agent_id"])
+    unfinished = sorted(d for d in {e.day for e in events} if closing[d] != set(roster))
+    events = [e for e in events if e.day not in unfinished]
     for name in ("agent_day", "decision_made", "action_done", "observation_frozen"):
         unique([(e.day, e.p["agent_id"]) for e in events if e.kind == name], name)
     unique([e.p["attempt_id"] for e in events if e.kind == "attempt_recorded"], "permintaan")
@@ -296,7 +423,6 @@ def from_events(kind: str, identity: dict, events: list[Ev], last: int, allow_te
     rows, messages, texts = [], {}, []
     place: dict[str, str] = {}
     orders_match = True
-    turn_known = "turns_opened" in kinds
     for day in sorted({e.day for e in events}):
         today = [e for e in events if e.day == day]
         by = {k: {e.p.get("agent_id") or e.p.get("owner_id"): e for e in today if e.kind == k} for k in ("observation_frozen", "decision_made", "attempt_recorded", "action_done", "agent_day")}
@@ -307,9 +433,9 @@ def from_events(kind: str, identity: dict, events: list[Ev], last: int, allow_te
         orders_match &= not wanted or wanted == [e.p["agent_id"] for e in today if e.kind == "action_done"]
         for e in today:
             if e.kind == "message_sent":
-                messages[e.p["message_id"]] = message(e.p["message_id"], clean(e.p["sender"]), clean(e.p["recipient"]), day, e.ref, "turns_opened" in kinds)
+                messages[e.p["message_id"]] = message(e.p["message_id"], clean(e.p["sender"]), clean(e.p["recipient"]), day, e.ref, kind == "event_lengkap")
         for agent, e in sorted(by["agent_day"].items()):
-            rows.append(event_row(e, agent, day, by, turn.get(agent) if turn_known else None, morning, usage))
+            rows.append(event_row(e, agent, day, by, turn.get(agent), morning, usage))
             moved = by["action_done"].get(agent)
             if moved and moved.p["changes"].get("place_id"):
                 place[agent] = moved.p["changes"]["place_id"]
@@ -323,7 +449,7 @@ def from_events(kind: str, identity: dict, events: list[Ev], last: int, allow_te
         gaps["konteks_permintaan"] = absent(SOURCE, "context tidak ada, sehingga pesan masuk permintaan dan ukuran permintaan tidak tersedia")
         gaps["token"] = absent(SOURCE, "usage tidak ada di potongan event")
         gaps["biaya_akhir"] = absent(SOURCE, "penyelesaian akhir ada di ledger, yang tidak dibaca alat ini")
-    return Data(kind, identity, rows, list(messages.values()), events, texts, gaps, quality)
+    return Data(kind, identity, rows, list(messages.values()), events, texts, gaps, quality, roster)
 
 
 def event_row(e: Ev, agent: str, day: int, by: dict, turn: dict | None, morning: dict[str, str], usage: dict) -> dict[str, Any]:
@@ -338,6 +464,7 @@ def event_row(e: Ev, agent: str, day: int, by: dict, turn: dict | None, morning:
             "reason": reason_code(a["reason"]), "from": clean(a["from_place"]), "to": change.get("place_id") or a["from_place"],
             "plan_id": a["plan_id"], "step": a["step"], "item": a["action"].get("item"),
         }
+    sent = sent_flag(p["request_outcome"], context.get("delivery"))
     present = None
     if obs:
         here = morning.get(agent)
@@ -350,9 +477,9 @@ def event_row(e: Ev, agent: str, day: int, by: dict, turn: dict | None, morning:
         "triggers": [*turn["agent_triggers"], *turn["protocol_triggers"]] if turn else None,
         "source": p["action_source"], "day_status": p["day_status"], "act": act, "present": present, "place": morning.get(agent),
         "goal_ops": [], "note_ops": [],
-        "cost": bill and {"then": bill.p["cost_ae"], "reserved": bill.p["reserved_ae"], "final": None},
+        "cost": bill_of(bill and bill.p, None), "bill": bill_state(p["eligible"], choice.get("source"), sent, bill),
         "tokens": usage.get(p["decision_id"]), "body_bytes": context.get("body_bytes"),
-        "sent": sent_flag(p["request_outcome"], context.get("delivery")),
+        "sent": sent,
         "energy_seen": obs.p.get("energy_ae") if obs else None, "energy_end": p.get("energy_end_ae"),
         "prompt": choice.get("prompt_version"), "model": choice.get("model_version"),
         "available": [], "loaded": context.get("items_loaded") or [],
@@ -383,63 +510,103 @@ def text_of(e: Ev) -> dict[str, Any] | None:
 
 
 def count_changes(data: Data) -> None:
+    if data.events is None:
+        return
     at = {(r["agent"], r["day"]): r for r in data.rows}
-    for e in data.events or []:
+    for r in data.rows:
+        r["goal_ops"], r["note_ops"] = [], []
+    for e in data.events:
         if e.kind in ("goal_changed", "note_changed"):
             at[e.p["agent_id"], e.day]["goal_ops" if e.kind == "goal_changed" else "note_ops"].append(clean(e.p["op"]))
 
 
-def analyse(data: Data, first: int, last: int, frozen: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+@dataclass
+class View:
+    """Keadaan yang diketahui pada akhir satu hari. Tidak memuat apa pun dari hari sesudahnya."""
+
+    data: Data
+    members: dict[int, set[str]]
+    full: set[int]
+    world: dict[str, Any]
+    plans: list[dict[str, Any]] | None
+    plan_gap: dict[str, Any] | None
+
+
+def view_at(build: Build, first: int, end: int) -> View:
+    data = build(end)
     count_changes(data)
-    span, rows = (first, last), data.rows
-    per_day = Counter(r["day"] for r in rows)
-    full = {d for d, n in per_day.items() if n == POPULATION}
-    missing = [d for d in range(first, last + 1) if d not in per_day]
-    if not any(first <= d <= last for d in per_day):
+    members: dict[int, set[str]] = defaultdict(set)
+    for r in data.rows:
+        members[r["day"]].add(r["agent"])
+    full = {d for d, names in members.items() if data.roster and names == set(data.roster)}
+    if data.events is None:
+        return View(data, members, full, data.gaps["stok_lokasi"], None, data.gaps["penutupan_rencana"])
+    world = metrik.fold_world(data.events, end)
+    if broken := sorted(set(range(1, end + 1)) - full):
+        data.gaps["rencana"] = absent(MISSING, f"rencana hanya dapat ditelusuri dari hari 1 tanpa celah, hilang: {broken}")
+        return View(data, members, full, world, None, data.gaps["rencana"])
+    return View(data, members, full, world, metrik.plan_list(data.events, data.rows, (first, end)), None)
+
+
+def analyse(build: Build, first: int, last: int, frozen: int | None) -> tuple[Data, dict[str, Any], list[dict[str, Any]]]:
+    views: dict[int, View] = {}
+
+    def at(end: int) -> View:
+        if end not in views:
+            views[end] = view_at(build, first, end)
+        return views[end]
+
+    def part(block: tuple[int, int]) -> dict[str, Any]:
+        inside = (max(block[0], first), min(block[1], last))
+        v = at(inside[1])
+        found = metrik.summary(v.data.rows, v.data.messages, v.plans, v.plan_gap, v.world, inside, v.full)
+        return {**found, "blok": list(block), "lengkap": found["lengkap"] and inside == block}
+
+    whole, frozen = at(last), last if frozen is None else frozen
+    data, span = whole.data, (first, last)
+    if not any(d >= first for d in whole.members):
         raise Rejected(f"tidak ada data pada hari {first} sampai {last}")
-    broken = sorted(set(range(1, last + 1)) - full)
-    world, plans = data.gaps.get("stok_lokasi"), None
-    if data.events is not None:
-        world = metrik.fold_world(data.events, last)
-        if broken:
-            data.gaps["rencana"] = absent(MISSING, f"rencana hanya dapat ditelusuri dari hari 1 tanpa celah, hilang: {broken}")
-        else:
-            plans = metrik.plan_list(data.events, rows, span)
-    frozen = last if frozen is None else frozen
-    net = metrik.network(rows, data.messages, span, frozen)
-
-    def part(span: tuple[int, int]) -> dict[str, Any]:
-        inside = (max(span[0], first), min(span[1], last))
-        found = metrik.summary(rows, data.messages, plans, world, inside, full)
-        return {**found, "blok": list(span), "lengkap": found["lengkap"] and inside == span}
-
-    def parts(size: int) -> list[dict[str, Any]]:
-        return [part(s) for s in metrik.block_spans(first, last, size)]
-
+    then = at(frozen).data
+    net = metrik.network((then.rows, then.messages), (data.rows, data.messages), span, frozen)
+    blocks = {size: metrik.block_spans(first, last, size) for size in (metrik.SHORT, metrik.LONG)}
+    short_of = {d: set(data.roster or ()) - names for d, names in sorted(whole.members.items()) if d >= first}
+    unproven = [r["decision_id"] for r in data.rows if r["day"] >= first and r["bill"] == "hilang"]
+    aggregate = part(span)
+    del aggregate["blok"]
     metrics = {
         "skema": SCHEMA,
         "sumber": data.kind,
         "jendela": list(span),
-        "agregat": metrik.summary(rows, data.messages, plans, world, span, full),
-        "blok_5_hari": parts(metrik.SHORT),
-        "blok_24_hari": parts(metrik.LONG),
-        "rencana_per_id": plans if plans is not None else data.gaps.get("rencana") or data.gaps["penutupan_rencana"],
+        "agregat": aggregate,
+        "blok_5_hari": [part(b) for b in blocks[metrik.SHORT]],
+        "blok_24_hari": [part(b) for b in blocks[metrik.LONG]],
+        "tindak_lanjut_pesan": [
+            {
+                "blok": list(b), "diamati_sampai_hari": last,
+                **metrik.arrivals(metrik.between(data.messages, max(b[0], first), min(b[1], last)), data.messages),
+            }
+            for size in blocks for b in blocks[size]
+        ],
+        "rencana_per_id": whole.plans if whole.plans is not None else whole.plan_gap,
         "jaringan": net,
         "kualitas": {
             **data.quality,
-            "hari_hilang": missing,
-            "hari_dengan_baris_kurang": {str(d): POPULATION - n for d, n in sorted(per_day.items()) if first <= d <= last and n != POPULATION},
-            "ketidaksesuaian_stok": world.get("ketidaksesuaian", world),
+            "hari_hilang": [d for d in range(first, last + 1) if d not in whole.members],
+            "hari_dengan_baris_kurang": {str(d): len(names) for d, names in short_of.items() if names},
+            "individu_hilang": {str(d): sorted(names) for d, names in short_of.items() if names},
+            "populasi": "terverifikasi" if data.roster else absent(VERSION, "versi aturan tidak dapat dibuktikan, daftar individu tidak bisa diperiksa"),
+            "permintaan_tanpa_bukti_biaya": unproven,
+            "ketidaksesuaian_stok": whole.world.get("ketidaksesuaian", whole.world),
         },
         "tidak_tersedia": data.gaps,
     }
-    found = [*metrik.opened_rooms(world, rows, data.messages, span), *metrik.social_candidates(net, data.messages)]
-    if plans is not None:
-        found += metrik.broken_plans(plans)
+    found = [*metrik.opened_rooms(whole.world, data.rows, data.messages, span), *metrik.social_candidates(net, then.messages, data.messages)]
+    if whole.plans is not None:
+        found += metrik.broken_plans(whole.plans)
     if data.texts:
         places = {e.p["place_id"] for e in data.events if e.kind == "observation_frozen"}
-        found += metrik.text_candidates(data.texts, rows, data.messages, places, span)
-    return metrics, sorted(found, key=lambda c: (c["jenis"], c["hari_awal"], c["hari_akhir"], c["id"]))
+        found += metrik.text_candidates(data.texts, data.rows, data.messages, places, span)
+    return data, metrics, sorted(found, key=lambda c: (c["jenis"], c["hari_awal"], c["hari_akhir"], c["id"]))
 
 
 def value(found: Any, digits: int = 1, percent: bool = False) -> str:
@@ -450,9 +617,18 @@ def value(found: Any, digits: int = 1, percent: bool = False) -> str:
             return f"{found['pembilang']}/{found['penyebut']} (tidak terdefinisi)"
         shown = f"{100 * found['nilai']:.{digits}f}%" if percent else f"{found['nilai']:.{digits}f}"
         return f"{found['pembilang']}/{found['penyebut']} = {shown}"
+    if found.get("subtotal_diketahui_ae") is not None:
+        return f"tidak lengkap, baru diketahui {found['subtotal_diketahui_ae']} ({found['kode']})"
+    if found.get("batas_bawah") is not None:
+        return f"tidak lengkap, paling sedikit {found['batas_bawah']:.{digits}f} ({found['kode']})"
     if "kode" in found:
         return f"tidak tersedia ({found['kode']})"
     return ", ".join(f"{k} {v}" for k, v in found.items()) or "tidak ada"
+
+
+def known_cost(cost: dict[str, Any]) -> str:
+    partial = cost["permintaan_tanpa_bukti_biaya"] or cost["belum_diketahui_saat_kejadian"]
+    return f"{cost['diketahui_saat_kejadian_ae']}{' (subtotal, tidak lengkap)' if partial else ''}"
 
 
 HEADLINES = (
@@ -479,8 +655,10 @@ HEADLINES = (
     ("Pesan terkirim per usaha", lambda m: value(m["komunikasi"]["terkirim"], percent=True)),
     ("Pesan masuk konteks penerima", lambda m: value(m["komunikasi"]["masuk_konteks"], percent=True)),
     ("Pasangan berkirim pesan", lambda m: f"{m['komunikasi']['pasangan_unik']}, dua arah {m['komunikasi']['pasangan_dua_arah']}"),
-    ("Biaya diketahui saat kejadian (Æ)", lambda m: value(m["biaya"]["diketahui_saat_kejadian_ae"])),
+    ("Biaya diketahui saat kejadian (Æ)", lambda m: known_cost(m["biaya"])),
     ("Biaya belum diketahui saat kejadian", lambda m: value(m["biaya"]["belum_diketahui_saat_kejadian"])),
+    ("Permintaan tanpa bukti biaya", lambda m: value(m["biaya"]["permintaan_tanpa_bukti_biaya"])),
+    ("Penyelesaian akhir (Æ)", lambda m: value(m["biaya"]["penyelesaian_akhir_ae"])),
     ("Æ per kesempatan", lambda m: value(m["biaya"]["per_kesempatan"])),
     ("Æ per keputusan terkirim", lambda m: value(m["biaya"]["per_keputusan_terkirim"])),
     ("Æ per jawaban sah", lambda m: value(m["biaya"]["per_jawaban_sah"])),
@@ -503,6 +681,8 @@ def render(metrics: dict[str, Any], identity: dict[str, Any], candidates: list[d
     lines += [f"- {text}" for text in LIMITS] + [""]
     if not whole["lengkap"]:
         lines += [f"**Jendela tidak lengkap.** {json.dumps(metrics['kualitas'], ensure_ascii=False)}", ""]
+    if lost := whole["biaya"]["permintaan_tanpa_bukti_biaya"]:
+        lines += [f"**Bukti biaya tidak lengkap.** {lost} permintaan tidak punya catatan biaya. Total akhir dan rasio biaya tidak dihitung.", ""]
     lines += ["## Agregat", "", *table(["Metrik", "Nilai"], [[name, pick(whole)] for name, pick in HEADLINES])]
     picked = [h for h in HEADLINES if h[0] in ("Kesempatan", "Sah per dijawab", "Tindakan otomatis", "Penempatan berhasil", "Pesan terkirim per usaha", "Æ per keputusan terkirim", "Ukuran permintaan (byte)")]
     for size, name in ((5, "blok_5_hari"), (24, "blok_24_hari")):
@@ -523,8 +703,9 @@ def render(metrics: dict[str, Any], identity: dict[str, Any], candidates: list[d
     net = metrics["jaringan"]
     lines += [
         "## Jaringan pesan", "",
-        f"- Dibekukan pada hari {net['kelompok_dibekukan_pada_hari']}: {'; '.join(', '.join(g) for g in net['komponen']) or 'tidak ada'}",
-        f"- Tanpa pesan: {', '.join(net['tanpa_pesan']) or 'tidak ada'}", "",
+        f"- Hari {net['rentang'][0]}-{net['rentang'][1]}, memakai yang diketahui sampai hari {net['kelompok_dibekukan_pada_hari']}: {'; '.join(', '.join(g) for g in net['komponen']) or 'tidak ada'}",
+        f"- Pesan yang penerimanya diketahui: {value(net['pesan_dengan_penerima_diketahui'], percent=True)}",
+        f"- Tanpa pesan yang diketahui: {', '.join(net['tanpa_pesan']) or 'tidak ada'}", "",
         "## Kandidat untuk ditinjau", "",
         *table(["Jenis", "Jumlah"], [[k, n] for k, n in metrik.tally(c["jenis"] for c in candidates).items()]),
         "## Tidak tersedia", "",
@@ -555,8 +736,12 @@ def per_agent(metrics: dict[str, Any]) -> str:
         "individu", "blok", "hari_awal", "hari_akhir", "lengkap", "hari_individu", "kesempatan", "dijawab", "sah", "tertunda", "tanpa_jawaban",
         "tidur", "tindakan_keputusan_baru", "tindakan_otomatis", "berhasil", "gagal", "konflik", "lokasi_unik", "pindah_berhasil",
         "pesan_terkirim", "perubahan_tujuan", "perubahan_catatan", "permintaan_berbiaya", "biaya_diketahui_ae", "biaya_belum_diketahui",
-        "reservasi_ae", "ae_per_keputusan_terkirim", "energi_akhir_ae",
+        "permintaan_tanpa_bukti_biaya", "biaya_lengkap", "biaya_akhir_ae", "reservasi_ae", "ae_per_keputusan_terkirim", "energi_akhir_ae",
     )
+
+    def number(found: Any) -> Any:
+        return "" if isinstance(found, dict) else found
+
     sheet = csv.writer(out, lineterminator="\n")
     sheet.writerow(names)
     for kind, parts in (("semua", [metrics["agregat"]]), ("5_hari", metrics["blok_5_hari"]), ("24_hari", metrics["blok_24_hari"])):
@@ -571,9 +756,11 @@ def per_agent(metrics: dict[str, Any]) -> str:
                         p["individu"], kind, *part["hari"], "ya" if part["lengkap"] else "tidak", g["hari_individu"], g["kesempatan"],
                         g["dijawab"]["pembilang"], g["sah"]["pembilang"], g["tertunda"]["pembilang"], g["tanpa_jawaban"]["pembilang"], g["tidur"],
                         g["tindakan_keputusan_baru"], g["tindakan_otomatis"], results["done"], results["failed"], results["conflict"],
-                        places if isinstance(places, int) else "", p["perpindahan"]["pembilang"], p["pesan_terkirim"],
+                        number(places), p["perpindahan"]["pembilang"], p["pesan_terkirim"],
                         sum(p["perubahan_tujuan"].values()), sum(p["perubahan_catatan"].values()), c["permintaan_berbiaya"],
-                        c["diketahui_saat_kejadian_ae"], c["belum_diketahui_saat_kejadian"], c["reservasi_ae"],
+                        c["diketahui_saat_kejadian_ae"], c["belum_diketahui_saat_kejadian"], c["permintaan_tanpa_bukti_biaya"],
+                        "tidak" if c["permintaan_tanpa_bukti_biaya"] or c["belum_diketahui_saat_kejadian"] else "ya",
+                        number(c["penyelesaian_akhir_ae"]), number(c["reservasi_ae"]),
                         "" if c["per_keputusan_terkirim"]["nilai"] is None else c["per_keputusan_terkirim"]["nilai"],
                         energy if isinstance(energy, int) else "",
                     ]
@@ -597,18 +784,23 @@ def run(args: argparse.Namespace) -> dict[str, str]:
     inputs = [(kind, source)] + ([("manifest", check_input(args.manifest, "manifest"))] if args.manifest else [])
     out = check_output(args.out, [path for _, path in inputs])
     before = {path: digest(path) for _, path in inputs}
+    said = identity_of(load_json(inputs[1][1])) if args.manifest else None
     if kind == "history":
-        data = read_history(source, args.to_day)
+        read = open_history(source, said)
     else:
-        data = (read_world if kind == "world" else read_excerpt)(source, args.to_day, args.allow_text)
-    if args.manifest:
-        said = identity_of(load_json(inputs[1][1]))
-        if any(data.identity.get(key) not in (None, said[key]) for key in ("run_id", "world_id")):
-            raise Rejected("manifest milik run lain")
-        data.identity |= {k: v for k, v in said.items() if k not in ("prompt_version",)} | {"prompt_version": said["prompt_version"]}
-        for name in ("versi_aturan", "identitas_run"):
-            data.gaps.pop(name, None)
-    metrics, candidates = analyse(data, args.from_day, args.to_day, args.group_day)
+        read = (open_world if kind == "world" else open_excerpt)(source, args.allow_text, said)
+
+    def build(last: int) -> Data:
+        data = read(last)
+        if said:
+            if any(data.identity.get(key) not in (None, said[key]) for key in ("run_id", "world_id")):
+                raise Rejected("manifest milik run lain")
+            data.identity |= said
+            for name in ("versi_aturan", "identitas_run"):
+                data.gaps.pop(name, None)
+        return data
+
+    data, metrics, candidates = analyse(build, args.from_day, args.to_day, args.group_day)
     manifest = {
         "skema": SCHEMA,
         "alat": {name: digest(Path(__file__).with_name(name)) for name in ("analisis.py", "metrik.py")},
