@@ -1,0 +1,70 @@
+"""Pengamat membaca dunia natural-7 sampai natural-9 dan angkanya cocok dengan event."""
+
+import json
+import shutil
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[3] / "tests")]
+
+import analisis
+from natural_helpers import happened, make_natural
+
+from first_commit.observer import natural_report, write_natural
+from first_commit.worlds.natural_prompt import NEW_PROMPTS, PLAN_PROMPT, WIDE_USEFUL_PROMPT
+
+
+def world(tmp_path, prompt, days=40):
+    source = tmp_path / "asal.sqlite"
+    engine = make_natural(path=source, generator="demo", days=days, seed=8, prompt=prompt, refill="tabungan", energy_ae=6_000_000)
+    engine.run_until()
+    events = {kind: happened(engine, kind) for kind in ("action_done", "observation_frozen")}
+    export = tmp_path / "ekspor"
+    export.mkdir()
+    write_natural(export, natural_report(engine.store))
+    (export / "manifest.json").write_text(engine.manifest.model_dump_json(), encoding="utf-8")
+    engine.close()
+    copy = tmp_path / "salinan" / "world.sqlite"
+    copy.parent.mkdir()
+    shutil.copy(source, copy)
+    return copy, events
+
+
+def read(tmp_path, name, *source, days=40):
+    out = tmp_path / name
+    assert analisis.main([*map(str, source), "--from-day", "1", "--to-day", str(days), "--out", str(out)]) == 0
+    return json.loads((out / "metrics.json").read_text(encoding="utf-8")), (out / "ringkasan.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("prompt", [*NEW_PROMPTS, PLAN_PROMPT])
+def test_the_numbers_match_the_events(tmp_path, prompt):
+    copy, events = world(tmp_path, prompt)
+    metrics, text = read(tmp_path, "hasil", "--world", copy)
+    assert metrics["kualitas"]["ketidaksesuaian_stok"] == [] and metrics["agregat"]["lengkap"]
+    found, acts = metrics["agregat"]["penjelajahan"], events["action_done"]
+    mixes = [a for a in acts if a["action"]["kind"] == "combine"]
+    assert found["gabungan"]["dicoba"] == len(mixes)
+    assert found["alat_dibuat"] == dict(Counter(a["changes"]["tool"]["kind"] for a in mixes if a["status"] == "done"))
+    seen = {(o["agent_id"], o["place_id"]) for o in events["observation_frozen"]}
+    seen |= {(a["agent_id"], a["changes"]["place_id"]) for a in acts if a["changes"]["place_id"]}
+    assert found["lokasi_per_individu"]["pembilang"] == len(seen)
+    homes = 10
+    assert found["pindah_ke_lokasi_baru"]["pembilang"] == len(seen) - homes
+    assert "Lokasi dikunjungi per individu" in text
+
+
+def test_the_short_export_agrees_where_it_can(tmp_path):
+    copy, _ = world(tmp_path, WIDE_USEFUL_PROMPT, days=25)
+    export = tmp_path / "ekspor"
+    whole = read(tmp_path, "penuh", "--world", copy, days=25)[0]["agregat"]
+    source = ("--history", export / "natural_history.json", "--manifest", export / "manifest.json")
+    short = read(tmp_path, "ringkas", *source, days=25)[0]["agregat"]
+    for name in ("lokasi_per_individu", "pindah_ke_lokasi_baru", "hari_terakhir_ada_lokasi_baru"):
+        assert short["penjelajahan"][name] == whole["penjelajahan"][name]
+    unknown = "teks_terlalu_panjang"
+    assert {**short["giliran"], unknown: None} == {**whole["giliran"], unknown: None}
+    assert short["penjelajahan"]["gabungan"]["kode"] == "tidak_ada_di_sumber"

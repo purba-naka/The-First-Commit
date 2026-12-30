@@ -8,8 +8,8 @@ from pydantic import ValidationError
 from .sanitize import SECRET
 from .worlds.natural_types import (
     MAX_TEXT,
-    KEEP_PLAN_RULES,
     NATURAL_RULES,
+    SHAPES,
     TEXT_LIMITS,
     Being,
     CorrectNote,
@@ -19,7 +19,6 @@ from .worlds.natural_types import (
     GoalVersion,
     Note,
     NoteVersion,
-    PlanDecision,
     RetractNote,
     ReviseGoal,
     WriteNote,
@@ -39,7 +38,7 @@ class DecisionRefused(ValueError):
 
 
 def parse_decision(body: Any, rules_version: str = NATURAL_RULES) -> Decision:
-    shape = PlanDecision if rules_version in KEEP_PLAN_RULES else Decision
+    shape = SHAPES.get(rules_version, Decision)
     read = shape.model_validate_json if isinstance(body, str) else shape.model_validate
     try:
         decision = read(body, context=TEXT_LIMITS[rules_version])

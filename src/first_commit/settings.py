@@ -41,7 +41,7 @@ class Settings(BaseModel):
     run_cap_calls: int = Field(default=5, ge=1)
     seed: int = 42
     minutes_per_day: Decimal = Decimal(60)
-    variant: Literal["kontrol", "pelapukan", "panduan", "gabungan", "rencana"] = "gabungan"
+    variant: Literal["kontrol", "pelapukan", "panduan", "gabungan", "rencana", "luas", "guna", "luas-guna"] = "gabungan"
     stop_at: datetime | None = None
     api_key: SecretStr | None = None
     pupuk_key: SecretStr | None = None

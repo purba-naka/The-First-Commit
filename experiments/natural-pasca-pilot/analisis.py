@@ -24,14 +24,14 @@ from metrik import MISSING, SOURCE, VERSION, Ev, absent
 
 from first_commit.netguard import offline
 
-SCHEMA = "analisis-natural-3"
+SCHEMA = "analisis-natural-4"
 POPULATION = 10
-KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 7))
+KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 10))
 ROSTERS = dict.fromkeys(KNOWN_RULES, tuple(f"a{n:02d}" for n in range(1, POPULATION + 1)))
 PROMPT_RULES = {
     "alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2", "alam-id-4": "natural-3",
     "alam-id-5": "natural-4", "alam-id-6": "natural-5", "alam-id-7": "natural-4", "alam-id-8": "natural-5",
-    "alam-id-9": "natural-6",
+    "alam-id-9": "natural-6", "alam-id-10": "natural-7", "alam-id-11": "natural-8", "alam-id-12": "natural-9",
 }
 NAME = re.compile(r"[A-Za-z0-9_.:/@-]{1,160}")
 REASON = re.compile(r"[a-z0-9_,.]{1,160}")
@@ -542,7 +542,8 @@ def view_at(build: Build, first: int, end: int) -> View:
     full = {d for d, names in members.items() if data.roster and names == set(data.roster)}
     if data.events is None:
         return View(data, members, full, data.gaps["stok_lokasi"], None, data.gaps["penutupan_rencana"])
-    world = metrik.fold_world(data.events, end)
+    prompts = {e.p.get("prompt_version") for e in data.events if e.kind == "decision_made"} - {None}
+    world = metrik.fold_world(data.events, end, data.identity.get("rules_version") or PROMPT_RULES.get(next(iter(prompts), None)))
     if broken := sorted(set(range(1, end + 1)) - full):
         data.gaps["rencana"] = absent(MISSING, f"rencana hanya dapat ditelusuri dari hari 1 tanpa celah, hilang: {broken}")
         return View(data, members, full, world, None, data.gaps["rencana"])
@@ -560,7 +561,7 @@ def analyse(build: Build, first: int, last: int, frozen: int | None) -> tuple[Da
     def part(block: tuple[int, int]) -> dict[str, Any]:
         inside = (max(block[0], first), min(block[1], last))
         v = at(inside[1])
-        found = metrik.summary(v.data.rows, v.data.messages, v.plans, v.plan_gap, v.world, inside, v.full)
+        found = metrik.summary(v.data.rows, v.data.messages, v.plans, v.plan_gap, v.world, inside, v.full, v.data.events)
         return {**found, "blok": list(block), "lengkap": found["lengkap"] and inside == block}
 
     whole, frozen = at(last), last if frozen is None else frozen
@@ -656,6 +657,12 @@ HEADLINES = (
     ("Gagal, penuh baru saat eksekusi", lambda m: value(m["ekologi"]["gagal_penuh_baru_saat_eksekusi"])),
     ("Berhasil dengan ruang sejak pagi", lambda m: value(m["ekologi"]["berhasil_dengan_ruang_sejak_pagi"])),
     ("Berhasil setelah individu lain mengambil", lambda m: value(m["ekologi"]["berhasil_setelah_pengambilan"])),
+    ("Lokasi dikunjungi per individu, sejak hari 1", lambda m: value(m["penjelajahan"]["lokasi_per_individu"])),
+    ("Pindah ke lokasi yang baru baginya", lambda m: value(m["penjelajahan"]["pindah_ke_lokasi_baru"], percent=True)),
+    ("Hari terakhir ada lokasi baru", lambda m: value(m["penjelajahan"]["hari_terakhir_ada_lokasi_baru"])),
+    ("Gabungan dicoba", lambda m: value(m["penjelajahan"]["gabungan"])),
+    ("Alat dibuat", lambda m: value(m["penjelajahan"]["alat_dibuat"])),
+    ("Alat dipakai untuk akibatnya", lambda m: value(m["penjelajahan"]["alat_dipakai"])),
     ("Pesan terkirim per usaha", lambda m: value(m["komunikasi"]["terkirim"], percent=True)),
     ("Pesan masuk konteks penerima", lambda m: value(m["komunikasi"]["masuk_konteks"], percent=True)),
     ("Pasangan berkirim pesan", lambda m: f"{m['komunikasi']['pasangan_unik']}, dua arah {m['komunikasi']['pasangan_dua_arah']}"),

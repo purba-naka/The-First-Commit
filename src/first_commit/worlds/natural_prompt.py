@@ -4,7 +4,17 @@ import json
 from typing import Any
 
 from ..rng import SplitMix64
-from .natural_types import ACTION_KINDS, CARRY_LIMIT, KEEP_PLAN_RULES, PLAN_ACTION_KINDS, NaturalObservation, StandingPlan
+from .natural_types import (
+    ACTION_KINDS,
+    CARRY_LIMIT,
+    KEEP_PLAN_RULES,
+    PLAN_ACTION_KINDS,
+    USEFUL_ACTION_KINDS,
+    USEFUL_RULES,
+    WIDE_RULES,
+    NaturalObservation,
+    StandingPlan,
+)
 
 NATURAL_PROMPT = "alam-id-4"
 SAVINGS_PROMPT = "alam-id-5"
@@ -12,6 +22,9 @@ DECAY_PROMPT = "alam-id-6"
 GUIDED_PROMPT = "alam-id-7"
 BOTH_PROMPT = "alam-id-8"
 PLAN_PROMPT = "alam-id-9"
+WIDE_PROMPT = "alam-id-10"
+USEFUL_PROMPT = "alam-id-11"
+WIDE_USEFUL_PROMPT = "alam-id-12"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -22,12 +35,18 @@ RULES_OF_PROMPT = {
     GUIDED_PROMPT: "natural-4",
     BOTH_PROMPT: "natural-5",
     PLAN_PROMPT: "natural-6",
+    WIDE_PROMPT: "natural-7",
+    USEFUL_PROMPT: "natural-8",
+    WIDE_USEFUL_PROMPT: "natural-9",
 }
-SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT)
+SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
+    "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT,
 }
-DECAY_RULES = frozenset({"natural-5", "natural-6"})
+DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
+TRIED_SHOWN = 20
 NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v not in SAVINGS_PROMPTS)
 NATURAL_MAX_OUTPUT = 700
 
@@ -108,7 +127,7 @@ _TEXTS[GUIDED_PROMPT] = _TEXTS["alam-id-4"] | {"say": _GUIDED_SAY}
 _TEXTS[BOTH_PROMPT] = _TEXTS[GUIDED_PROMPT]
 _LIMITS["natural-4"] = _LIMITS["natural-3"]
 _LIMITS["natural-5"] = _LIMITS["natural-3"]
-_LIMITS["natural-6"] = _LIMITS["natural-3"]
+_LIMITS |= dict.fromkeys(KEEP_PLAN_RULES, _LIMITS["natural-3"])
 _PLAN_ENDS_LINE = "- Keputusan baru mengakhiri rencanamu yang masih berjalan."
 _PLAN_KEPT_LINE = (
     "- Rencanamu menjalankan satu langkah per hari. Pada hari kamu ditanya, tindakan selain continue_plan menunda langkah itu "
@@ -123,6 +142,44 @@ _TEXTS[PLAN_PROMPT] = _TEXTS[BOTH_PROMPT] | {
     ),
     "continue_plan": "continue_plan: jalankan langkah berikutnya dari rencanamu hari ini, sebut plan_id.",
 }
+_PLACES_LINE = (
+    "- Ada lima lokasi yang tersambung melingkar. Tiap lokasi menyimpan water dan fiber, dan pulih sebagian setiap pagi."
+)
+_CARRY_LINE = "- Kamu dapat membawa paling banyak {carry} unit gabungan."
+_WIDE_LINE = (
+    "- Lokasi tersambung lewat jalur. neighbours memuat lokasi tetangga dan jenis jalurnya. Kamu hanya tahu lokasi yang "
+    "pernah kamu lihat atau dengar. places_you_know memuat lokasi yang pernah kamu lihat sendiri, isinya saat itu dan "
+    "hari kamu melihatnya, jadi isinya sekarang bisa berbeda."
+)
+_WIDE_STOCK_LINE = "- Lokasi menyimpan water atau fiber dengan jumlah berbeda, dan pulih sebagian setiap pagi."
+_USEFUL_STOCK_LINE = (
+    "- Tiap lokasi menyimpan barang tertentu dalam jumlah berbeda. Barang pulih sampai grows_up_to, ada yang cepat dan ada "
+    "yang lambat."
+)
+_USEFUL_CARRY_LINE = (
+    "- Kamu dapat membawa paling banyak carry_limit unit gabungan, termasuk alat.\n"
+    "- Alat memakan satu tempat bawaan dan aus setelah 30 hari. Akibat alat yang kamu bawa tertulis di your_tools."
+)
+_WIDE_TEXTS = {
+    "observe": "observe: melihat isi semua lokasi tetangga hari ini. Hasilnya masuk ke places_you_know mulai besok.",
+    "move": "move: pindah ke satu lokasi tetangga, sebut to dengan namanya. Jalur biasa bebas dilewati. Jalur kering memakai satu water milikmu.",
+}
+_WATER_WAY = " Jalur air tidak bisa dilewati begitu saja."
+_USEFUL_TEXTS = {
+    "take": "take: ambil satu unit dari lokasimu, sebut item. Bisa barang atau alat yang ada di sana. Gagal bila room_left nol.",
+    "drop": "drop: taruh satu unit milikmu di lokasimu, sebut item. Bisa barang atau alat. Dapat diambil siapa pun mulai besok.",
+    "combine": (
+        "combine: gabungkan dua unit barang yang kamu bawa, sebut items berisi dua nama barang, boleh sama. Sebagian gabungan "
+        "menghasilkan satu alat dan memakai kedua unit itu. Gabungan lain tidak menghasilkan apa-apa dan tidak memakai barang. "
+        "combinations_you_tried memuat yang pernah kamu coba."
+    ),
+}
+_USEFUL_STEPS = _TEXTS[PLAN_PROMPT]["set_plan"].replace(
+    "hanya observe, no_op, move, take dan drop.", "hanya observe, no_op, move, take, drop dan combine."
+)
+_TEXTS[WIDE_PROMPT] = _TEXTS[PLAN_PROMPT] | _WIDE_TEXTS
+_TEXTS[USEFUL_PROMPT] = _TEXTS[PLAN_PROMPT] | _USEFUL_TEXTS | {"set_plan": _USEFUL_STEPS}
+_TEXTS[WIDE_USEFUL_PROMPT] = _TEXTS[USEFUL_PROMPT] | _WIDE_TEXTS | {"move": _WIDE_TEXTS["move"] + _WATER_WAY}
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -135,6 +192,16 @@ _DECAY = (
     "\n- Setiap pagi, setelah pemulihan, satu pasangan lokasi dan jenis barang diundi. Bila pasangan itu masih "
     "menyimpan barang dari kemarin, satu unitnya hilang. Barang yang baru tersedia pagi itu dan barang bawaan tidak hilang."
 )
+_NEW_DECAY = (
+    "\n- Setiap pagi, satu unit barang yang tergeletak sejak kemarin di salah satu lokasi hilang. Lokasi dan jenisnya diundi. "
+    "Barang bawaan tidak hilang."
+)
+_EFFECTS = {
+    "basket": "kamu dapat membawa sampai 7 unit",
+    "raft": "kamu dapat melewati jalur air",
+    "tool": "take mengambil dua unit sekaligus bila tersedia dan muat",
+}
+_JAR = {True: "jalur kering tidak memakai water milikmu", False: "pindah dua lokasi tidak memakai water milikmu"}
 _ENERGY = (
     "- energy_left adalah energi saat pengamatan. Setiap keputusan baru memakai energi, termasuk keputusan untuk tidur. "
     "Selama tidur dan saat langkah rencana berjalan otomatis tidak ada biaya keputusan baru.\n"
@@ -146,7 +213,10 @@ _ENERGY = (
 
 def action_kinds(version: str) -> tuple[str, ...]:
     """Daftar ini ikut diundi menjadi urutan opsi, jadi daftar versi lama tidak boleh bertambah."""
-    return PLAN_ACTION_KINDS if RULES_OF_PROMPT[version] in KEEP_PLAN_RULES else ACTION_KINDS
+    rules = RULES_OF_PROMPT[version]
+    if rules in USEFUL_RULES:
+        return USEFUL_ACTION_KINDS
+    return PLAN_ACTION_KINDS if rules in KEEP_PLAN_RULES else ACTION_KINDS
 
 
 def option_list(order: str, seed: int, obs: NaturalObservation, version: str = NATURAL_PROMPT) -> list[str]:
@@ -219,25 +289,70 @@ def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
     }
 
 
+def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str, Any]) -> dict[str, Any]:
+    """Menambah yang hanya ada di dunia baru. Barang yang belum pernah terlihat tidak boleh disebut, juga dengan angka nol."""
+    rules, place = RULES_OF_PROMPT[version], dict(seen["place"])
+    wide, useful = rules in WIDE_RULES, rules in USEFUL_RULES
+    room = {thing: qty for thing, qty in obs.capacity.items() if qty}
+    place["stock"] = {thing: qty for thing, qty in obs.stock.items() if qty or thing in room}
+    found = {**seen, "place": place, "carrying": {thing: qty for thing, qty in obs.carrying.items() if qty}}
+    details = {f.event_id: f.what for f in obs.facts}
+    found["what_happened_to_you"] = [{**f, "what": details[f["id"]]} for f in seen["what_happened_to_you"]]
+    if wide:
+        names = SplitMix64.from_seed(seed, f"jalur:{obs.agent_id}:{obs.day}").shuffled(sorted(obs.neighbours))
+        place["neighbours"] = {name: obs.neighbours[name] for name in names}
+        found["places_you_know"] = [
+            {"id": k.place_id, "seen_on": k.day, "stock": k.stock, **({"neighbours": k.paths} if k.paths else {})}
+            for k in obs.known_places
+        ]
+    if useful:
+        del place["capacity"]
+        place |= {"grows_up_to": room, "tools": [t.kind for t in obs.tools_here]}
+        effects = _EFFECTS | {"jar": _JAR[wide]}
+        found["your_tools"] = [{"kind": t.kind, "effect": effects[t.kind], "last_day": t.last_day} for t in obs.tools]
+        found["combinations_you_tried"] = [
+            {"items": pair.split("+"), "result": made} for pair, made in list(obs.tried.items())[-TRIED_SHOWN:]
+        ]
+        found["carry_limit"] = obs.carry_limit
+        found["room_left"] = max(0, obs.carry_limit - sum(obs.carrying.values()) - len(obs.tools))
+    else:
+        place["capacity"] = room
+    return found
+
+
+def _new_world(base: str, version: str) -> str:
+    rules = RULES_OF_PROMPT[version]
+    wide, useful = rules in WIDE_RULES, rules in USEFUL_RULES
+    stock = _USEFUL_STOCK_LINE if useful else _WIDE_STOCK_LINE
+    ring = "- Ada lima lokasi yang tersambung melingkar."
+    base = base.replace(_PLACES_LINE, f"{_WIDE_LINE if wide else ring}\n{stock}")
+    return base.replace(_CARRY_LINE, _USEFUL_CARRY_LINE) if useful else base
+
+
 def build_natural_messages(
     obs: NaturalObservation, option_order: str = "baku", version: str = NATURAL_PROMPT, seed: int = 0
 ) -> list[dict[str, str]]:
     if version not in RULES_OF_PROMPT:
         raise ValueError(f"prompt {version} tidak dikenal, pilihannya {', '.join(NATURAL_PROMPTS)}")
     actions = "\n".join(f"- {_TEXTS[version][kind]}" for kind in option_list(option_order, seed, obs, version))
-    guided = version in (GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT)
+    guided, new = version in (GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS), version in NEW_PROMPTS
     base = _BASE.replace(_NOTE_LINE, _GUIDED_NOTE_LINE) if guided else _BASE
     if RULES_OF_PROMPT[version] in KEEP_PLAN_RULES:
         base = base.replace(_PLAN_ENDS_LINE, _PLAN_KEPT_LINE)
-    world = _DECAY if RULES_OF_PROMPT[version] in DECAY_RULES else ""
+    if new:
+        base = _new_world(base, version)
+    world = _NEW_DECAY if new else _DECAY if RULES_OF_PROMPT[version] in DECAY_RULES else ""
     system = base.format(
         carry=CARRY_LIMIT, actions=actions,
         limits=_GUIDED_LIMITS if guided else _LIMITS[RULES_OF_PROMPT[version]],
         energy=(f"\n{_ENERGY}" if version in SAVINGS_PROMPTS else "") + world,
     )
+    seen = _visible(obs, version)
+    if new:
+        seen = _new_facts(obs, version, seed, seen)
     return [
         {"role": "system", "content": system},
-        {"role": "user", "content": json.dumps(_visible(obs, version), ensure_ascii=False, separators=(",", ":"))},
+        {"role": "user", "content": json.dumps(seen, ensure_ascii=False, separators=(",", ":"))},
     ]
 
 

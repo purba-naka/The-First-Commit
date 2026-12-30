@@ -44,7 +44,7 @@ Ambil `world.sqlite` dari hasil `first-commit backup`, atau dari run yang proses
 | `candidates.jsonl` | kejadian untuk ditinjau manual |
 | `ringkasan.md` | tabel untuk dibaca |
 
-Skema: `analisis-natural-2`. Hasil skema 1 tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
+Skema: `analisis-natural-4`. Hasil skema lama tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
 
 Angka yang tidak terdefinisi ditulis `null` beserta kodenya:
 
@@ -86,6 +86,8 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - **Rencana** ditelusuri lewat ID. Pemicu penutupan diambil dari `turns_opened`. Bila event itu tidak ada, pemicunya `null`.
 - **Stok** disusun ulang dari pengamatan hari 1, lalu dicocokkan dengan setiap pengamatan, hasil tindakan dan `day_closed`. Selisihnya muncul di `kualitas.ketidaksesuaian_stok`.
 - **Ruang yang dibuka individu lain** hanya dicatat bila penempatan itu gagal tanpa pengambilan sebelumnya. Satu pengambilan hanya dipasangkan sekali. Dari `--history` kapasitas tidak bisa diperiksa, jadi kandidatnya ditandai belum terverifikasi.
+- **Lokasi dikunjungi** dihitung sejak hari 1 dari lokasi pagi dan tujuan pindah. Lokasi yang hanya terlihat lewat `observe` tidak dihitung.
+- **Alat dipakai untuk akibatnya** berarti menyeberang jalur air, melewati jalur kering atau dua lokasi tanpa memakai air, mengambil dua unit, atau mengambil saat bawaan sudah empat.
 - **Hari bersama** berarti berada di lokasi yang sama saat pengamatan pagi.
 - **Token** mengikuti catatan provider di jurnal. `input_tokens` tidak termasuk `cached_input_tokens`.
 - **Pesan balik** adalah pesan ke arah sebaliknya sesudah pesan masuk konteks. Dunia tidak merekam tautan balasan, jadi `balasan_terbukti` selalu `null`.
@@ -95,7 +97,7 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - Satu dunia dan satu seed. Tidak ada kesimpulan sebab-akibat, termasuk saat dua dunia dibandingkan.
 - Kandidat adalah kecocokan yang terlihat, bukan motif. Pencocokan teks hanya mengenali token lokasi, bukan makna kalimat.
 - Pada `--history`, penerima pesan yang belum sampai di akhir jendela tidak diketahui.
-- Aturan selain `natural-1` sampai `natural-5` ditolak bila manifest diberikan, sampai artinya diperiksa.
+- Aturan selain `natural-1` sampai `natural-9` ditolak bila manifest diberikan, sampai artinya diperiksa.
 
 ## Tes
 

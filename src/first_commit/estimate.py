@@ -8,24 +8,32 @@ from .pricing import PriceVersion, max_cost_ae
 from .providers.cosmosin import TEMPLATE_OVERHEAD_TOKENS
 from .providers.natural import NaturalTransport
 from .worlds.natural import SHOWN
-from .worlds.natural_prompt import NATURAL_MAX_OUTPUT
+from .worlds.natural_land import GOODS, WIDE_CAPACITY
+from .worlds.natural_prompt import NATURAL_MAX_OUTPUT, RULES_OF_PROMPT, TRIED_SHOWN
 from .worlds.natural_types import (
+    BASKET_LIMIT,
     BEINGS,
     CARRY_LIMIT,
     MAX_TEXT,
     NATURAL_RULES,
     TEXT_LIMITS,
+    USEFUL_RULES,
+    WIDE_RULES,
+    Combine,
     Fact,
     Goal,
     GoalVersion,
+    Known,
     Mark,
     Message,
+    MoveTo,
     NaturalObservation,
     Note,
     NoteVersion,
     PlanEnd,
     Seen,
     StandingPlan,
+    Tool,
 )
 
 WIDEST = "\U0001f30a"
@@ -70,6 +78,26 @@ def fullest_observation() -> NaturalObservation:
             "calendar": ["run_start", "still_waiting", "plan_finished", "no_plan"],
         },
     )
+
+
+def fullest_new(version: str) -> NaturalObservation:
+    """Pengamatan terbesar yang mungkin di dunia sejak natural-7. Semua lokasi dikenal dan semua daftar penuh."""
+    rules, base = RULES_OF_PROMPT[version], fullest_observation()
+    full = {thing: 99 for thing in (GOODS if rules in USEFUL_RULES else ("water", "fiber"))}
+    roads = {name: "kering" for name in list(WIDE_CAPACITY)[:3]}
+    change: dict[str, Any] = {"stock": full, "capacity": full, "carrying": full}
+    fact = Fact(event_id="d9999-act-00-0000", day=9999, action="combine", status="failed", reason="tidak_menghasilkan", what="x" * 45)
+    change["facts"] = [fact.model_copy(update={"event_id": f"d9999-act-00-{i:04d}"}) for i in range(SHOWN["facts"])]
+    if rules in WIDE_RULES:
+        change |= {"place_id": "dako", "neighbours": roads}
+        change["known_places"] = [Known(place_id=name, day=9999, stock=full, paths=roads) for name in list(WIDE_CAPACITY)[1:]]
+        change["plan"] = base.plan.model_copy(update={"steps": [MoveTo(kind="move", to="dako")] * 7})
+    if rules in USEFUL_RULES:
+        tool = Tool(tool_id="alat-a10-d9999", kind="tool", made_by="a10", made_day=9999, last_day=9999, holder="a10")
+        change |= {"tools": [tool] * BASKET_LIMIT, "tools_here": [tool] * 10 * BASKET_LIMIT, "carry_limit": BASKET_LIMIT}
+        change["tried"] = {f"{'x' * 16}+{i:016d}": "basket" for i in range(TRIED_SHOWN)}
+        change["plan"] = base.plan.model_copy(update={"steps": [Combine(kind="combine", items=["fiber", "fiber"])] * 7})
+    return base.model_copy(update=change)
 
 
 def estimate_natural(

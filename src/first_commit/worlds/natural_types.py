@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, field_validator, model_serializer
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, create_model, field_validator, model_serializer
 from pydantic_core import PydanticCustomError
 
 from ..models import Outcome, QueueItem, Strict, Usage
@@ -24,11 +24,20 @@ TEXT_LIMITS = {
     "natural-4": {"say": 240, "own": 320},
     "natural-5": {"say": 240, "own": 320},
     "natural-6": {"say": 240, "own": 320},
+    "natural-7": {"say": 240, "own": 320},
+    "natural-8": {"say": 240, "own": 320},
+    "natural-9": {"say": 240, "own": 320},
 }
 
-KEEP_PLAN_RULES = frozenset({"natural-6"})
+WIDE_RULES = frozenset({"natural-7", "natural-9"})
+USEFUL_RULES = frozenset({"natural-8", "natural-9"})
+KEEP_PLAN_RULES = frozenset({"natural-6"}) | WIDE_RULES | USEFUL_RULES
+TOOL_DAYS = 30
+BASKET_LIMIT = 7
 
 Thing = Literal["water", "fiber"]
+Good = Literal["water", "fiber", "wood", "clay", "stone"]
+ToolKind = Literal["basket", "raft", "jar", "tool"]
 ReviewEvent = Literal["message_received", "local_change"]
 GoalStatus = Literal["active", "paused", "completed", "abandoned"]
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
@@ -46,6 +55,7 @@ def _within(kind: str) -> AfterValidator:
 
 OwnText = Annotated[str, Field(min_length=1), _within("own")]
 SayText = Annotated[str, Field(min_length=1), _within("say")]
+Name = Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")]
 Sources = Annotated[list[str], Field(max_length=5)]
 
 
@@ -80,6 +90,26 @@ class Drop(Strict):
     item: Thing
 
 
+class MoveTo(Strict):
+    kind: Literal["move"]
+    to: Name
+
+
+class TakeAny(Take):
+    """Nama apa pun diterima, supaya daftar barang yang ada tidak bocor lewat alasan penolakan."""
+
+    item: Name
+
+
+class DropAny(Drop):
+    item: Name
+
+
+class Combine(Strict):
+    kind: Literal["combine"]
+    items: list[Name] = Field(min_length=2, max_length=2)
+
+
 class LeaveMark(Strict):
     kind: Literal["leave_mark"]
     text: ShortText
@@ -97,6 +127,8 @@ class Rest(Strict):
 
 
 Step = Annotated[Observe | Move | Take | Drop | NoOp, Field(discriminator="kind")]
+NewStep = Annotated[MoveTo | TakeAny | DropAny | Combine, Field(discriminator="kind")]
+AnyStep = Step | NewStep
 
 
 class SetPlan(Strict):
@@ -104,6 +136,10 @@ class SetPlan(Strict):
     steps: list[Step] = Field(min_length=1, max_length=7)
     review_on: list[ReviewEvent] = Field(default=[], max_length=2)
     review_after_days: int | None = Field(default=None, ge=1, le=7)
+
+
+class AnyPlan(SetPlan):
+    steps: list[AnyStep] = Field(min_length=1, max_length=7)
 
 
 class CancelPlan(Strict):
@@ -122,8 +158,10 @@ Action = Annotated[
 PlanAction = Annotated[
     Observe | NoOp | Move | Take | Drop | LeaveMark | Say | Rest | SetPlan | CancelPlan | ContinuePlan, Field(discriminator="kind")
 ]
+AnyAction = PlanAction | Annotated[MoveTo | TakeAny | DropAny | Combine | AnyPlan, Field(discriminator="kind")]
 ACTION_KINDS = ("observe", "no_op", "move", "take", "drop", "leave_mark", "say", "rest", "set_plan", "cancel_plan")
 PLAN_ACTION_KINDS = (*ACTION_KINDS, "continue_plan")
+USEFUL_ACTION_KINDS = (*PLAN_ACTION_KINDS, "combine")
 
 
 class CreateGoal(Strict):
@@ -183,15 +221,54 @@ class PlanDecision(Decision):
     action: PlanAction
 
 
-STEP = TypeAdapter(Step)
-ACTION = TypeAdapter(PlanAction)
+def _shape(name: str, *moves: Any) -> type[PlanDecision]:
+    """Bentuk jawaban satu versi aturan: hanya tindakan yang memang ada di dunia itu."""
+    steps = Annotated[Observe | NoOp, Field()]
+    for move in moves:
+        steps = steps | move
+    options = Annotated[steps, Field(discriminator="kind")]
+    plan = create_model(f"{name}Plan", __base__=SetPlan, steps=(list[options], Field(min_length=1, max_length=7)))
+    action = Annotated[steps | LeaveMark | Say | Rest | plan | CancelPlan | ContinuePlan, Field(discriminator="kind")]
+    return create_model(name, __base__=PlanDecision, action=(action, ...))
+
+
+SHAPES: dict[str, type[Decision]] = {
+    "natural-6": PlanDecision,
+    "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
+    "natural-8": _shape("UsefulDecision", Move, TakeAny, DropAny, Combine),
+    "natural-9": _shape("WideUsefulDecision", MoveTo, TakeAny, DropAny, Combine),
+}
+
+STEP = TypeAdapter(AnyStep)
+ACTION = TypeAdapter(AnyAction)
 
 
 class Place(Strict):
     place_id: str
-    capacity: dict[Thing, int]
-    stock: dict[Thing, int]
-    waiting: dict[Thing, int] = {"water": 0, "fiber": 0}
+    capacity: dict[Good, int]
+    stock: dict[Good, int]
+    waiting: dict[Good, int] = {"water": 0, "fiber": 0}
+
+
+class Tool(Strict):
+    """holder adalah ID individu atau lokasi. Di lokasi, alat baru bisa diambil mulai ready_on."""
+
+    tool_id: str
+    kind: ToolKind
+    made_by: str
+    made_day: int
+    last_day: int
+    holder: str
+    ready_on: int = 0
+
+
+class Known(Strict):
+    """Yang diingat dari satu lokasi, seperti saat terakhir dilihat. paths kosong bila belum pernah didatangi."""
+
+    place_id: str
+    day: int
+    stock: dict[Good, int]
+    paths: dict[str, str] | None = None
 
 
 class Mark(Strict):
@@ -247,16 +324,25 @@ class Note(Strict):
         return self.versions[-1]
 
 
+def _without(names: tuple[str, ...], data: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in data.items() if value is not None or key not in names}
+
+
 class Fact(Strict):
+    """what hanya terisi sejak natural-7, dan tidak ditulis ke event lama."""
+
     event_id: str
     day: int
     action: str
     status: str
     reason: str | None = None
+    what: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _without(("what",), handler(self))
 
 
-def _without(names: tuple[str, ...], data: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in data.items() if value is not None or key not in names}
 
 
 class StandingPlan(Strict):
@@ -265,7 +351,7 @@ class StandingPlan(Strict):
     plan_id: str
     decision_id: str
     event_id: str | None = None
-    steps: list[Step]
+    steps: list[AnyStep]
     position: int = 0
     start_day: int
     end_day: int
@@ -290,7 +376,7 @@ class PlanEnd(Strict):
 
 class LocalView(Strict):
     place_id: str
-    stock: dict[Thing, int]
+    stock: dict[Good, int]
     present: list[str]
     marks: list[str]
 
@@ -298,7 +384,7 @@ class LocalView(Strict):
 class Being(Strict):
     agent_id: str
     place_id: str
-    carrying: dict[Thing, int]
+    carrying: dict[Good, int]
     energy_ae: int
     resting_until: int | None = None
     woke_on: int | None = None
@@ -315,6 +401,8 @@ class Being(Strict):
     answered_on: int | None = None
     withheld: list[str] = []
     last_view: LocalView | None = None
+    places_seen: dict[str, Known] = {}
+    tried: dict[str, str | None] = {}
 
     @field_validator("plan_ended", mode="before")
     @classmethod
@@ -338,7 +426,7 @@ class Chosen(Strict):
     event_id: str
     outcome: Outcome
     valid: bool
-    action: PlanAction | None = None
+    action: AnyAction | None = None
 
 
 class Acted(Strict):
@@ -358,13 +446,13 @@ class NaturalObservation(Strict):
     day: int
     agent_id: str
     place_id: str
-    stock: dict[Thing, int]
-    capacity: dict[Thing, int]
+    stock: dict[Good, int]
+    capacity: dict[Good, int]
     neighbours: dict[str, str]
     present: list[Seen]
     marks: list[Mark]
     messages: list[Message]
-    carrying: dict[Thing, int]
+    carrying: dict[Good, int]
     energy_ae: int
     goals: list[Goal]
     notes: list[Note]
@@ -374,6 +462,11 @@ class NaturalObservation(Strict):
     why_now: dict[str, list[str]] = {}
     billing_cycle: str | None = None
     last_plan: PlanEnd | None = None
+    known_places: list[Known] | None = None
+    tools: list[Tool] | None = None
+    tools_here: list[Tool] | None = None
+    tried: dict[str, str | None] | None = None
+    carry_limit: int | None = None
 
 
 class Flow(Strict):
@@ -400,7 +493,8 @@ class NaturalState(Strict):
     order: list[str] = []
     chosen: dict[str, Chosen] = {}
     acted: dict[str, Acted] = {}
-    flow: dict[Thing, Flow] = {}
+    flow: dict[Good, Flow] = {}
+    tools: dict[str, Tool] = {}
     closed: dict[str, Outcome] = {}
     corrected: dict[str, int] = {}
     cycle_id: str | None = None

@@ -50,7 +50,7 @@ def test_recording_without_a_profile_is_read_as_laboratory():
     ("change", "message"),
     [
         ({"world_kind": "wisata"}, "world_kind wisata tidak dikenal"),
-        ({"rules_version": "natural-9"}, "natural memakai aturan natural-9, engine memakai natural-1"),
+        ({"rules_version": "natural-99"}, "natural memakai aturan natural-99, engine memakai natural-1"),
     ],
 )
 def test_unknown_profile_or_rules_are_named_and_refused(change, message):

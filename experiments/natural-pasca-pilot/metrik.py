@@ -1,6 +1,6 @@
 """Hitungan pengamat Natural. Fungsi murni atas baris dan event yang sudah dibaca analisis.py.
 
-Tidak membuka berkas, tidak mengubah masukan dan tidak mengimpor program dunia.
+Tidak membuka berkas dan tidak mengubah masukan. Dari program dunia hanya tabel petanya yang dipakai.
 """
 
 from __future__ import annotations
@@ -9,8 +9,12 @@ import re
 from collections import Counter, defaultdict
 from typing import Any, NamedTuple
 
+from first_commit.worlds.natural_land import DRY, WATER, land_of
+from first_commit.worlds.natural_types import CARRY_LIMIT
+
 ANSWERED = ("ok", "invalid", "refused", "filtered")
 ITEMS = ("water", "fiber")
+PATHS = land_of("natural-9").paths
 SHORT, LONG = 5, 24
 PLAN_SOURCES = ("standing_plan", "continued_plan")
 RECALL_DAYS = 3
@@ -199,7 +203,7 @@ def people(rows: list[dict], messages: list[dict]) -> list[dict[str, Any]]:
     return found
 
 
-def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
+def fold_world(events: list[Ev], last: int, rules: str | None = None) -> dict[str, Any]:
     """Susun ulang stok dari event, lalu cocokkan dengan setiap pengamatan dan penutupan hari."""
     by_day: dict[int, list[Ev]] = defaultdict(list)
     for e in events:
@@ -208,12 +212,16 @@ def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
         return absent(MISSING, f"stok hanya dapat disusun dari hari 1 tanpa celah, hilang: {gaps}")
     first = {e.p["place_id"]: e.p for e in by_day[1] if e.kind == "observation_frozen"}
     carrying = {e.p["agent_id"]: dict(e.p["carrying"]) for e in by_day[1] if e.kind == "observation_frozen"}
+    land = land_of(rules) if rules else None
+    items, endless = land.things if land else ITEMS, bool(land and land.recipes)
     if len(first) < 5 or len(carrying) < 10:
         return absent(MISSING, "pengamatan hari 1 tidak memuat semua lokasi dan individu")
     capacity = {place: dict(p["capacity"]) for place, p in sorted(first.items())}
     stock = {place: dict(p["stock"]) for place, p in sorted(first.items())}
-    waiting = {place: dict.fromkeys(ITEMS, 0) for place in stock}
-    for e in by_day[1]:
+    if land:
+        capacity, stock = ({place: dict(room) for place, room in land.capacity.items()} for _ in range(2))
+    waiting = {place: dict.fromkeys(items, 0) for place in stock}
+    for e in by_day[1] if land is None else ():
         if e.kind == "regrown":
             stock[e.p["place_id"]][e.p["item"]] -= e.p["qty"]
         elif e.kind == "decayed":
@@ -224,7 +232,7 @@ def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
 
     days, drops, issues = [], [], []
     for day in range(1, last + 1):
-        flow = {i: {"awal": total(i), "tumbuh": 0, "lapuk": 0, "dipakai": 0, "dilepas": 0, "diambil": 0, "ditaruh": 0} for i in ITEMS}
+        flow = {i: {"awal": total(i), "tumbuh": 0, "lapuk": 0, "dipakai": 0, "dilepas": 0, "diambil": 0, "ditaruh": 0} for i in items}
         morning = None
         takes: dict[tuple[str, str], list[dict]] = defaultdict(list)
         used_room: Counter = Counter()
@@ -251,7 +259,15 @@ def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
             elif e.kind == "action_done":
                 morning = morning or freeze()
                 place, change, kind = p["from_place"], p["changes"], p["action"]["kind"]
-                if kind in ("take", "drop"):
+                if kind in ("take", "drop") and p["action"]["item"] in items and endless:
+                    item = p["action"]["item"]
+                    if kind == "drop":
+                        drops.append({
+                            "ref": e.ref, "day": day, "agent": p["agent_id"], "place": place, "item": item, "status": p["status"],
+                            "reason": p["reason"], "full_seen": False, "full_then": False, "room_before": None, "opened_by": None,
+                        })
+                    flow[item]["diambil" if kind == "take" else "ditaruh"] += abs((change.get("carrying") or {}).get(item, 0))
+                elif kind in ("take", "drop") and p["action"]["item"] in items:
                     item = p["action"]["item"]
                     room = capacity[place][item] - stock[place][item] - waiting[place][item]
                     key = (place, item)
@@ -291,25 +307,25 @@ def fold_world(events: list[Ev], last: int) -> dict[str, Any]:
                         mine["awal"], mine["tumbuh"], mine["dipakai"], mine["lapuk"],
                     ):
                         issues.append(f"hari {day}: arus {item} berbeda dari day_closed")
-        for item in ITEMS:
+        for item in items:
             f = flow[item]
             f["akhir"] = total(item)
             if f["awal"] + f["tumbuh"] - f["lapuk"] - f["dipakai"] != f["akhir"]:
                 issues.append(f"hari {day}: jumlah {item} tidak seimbang")
         for place in stock:
-            for item in ITEMS:
-                if stock[place][item] < 0 or stock[place][item] + waiting[place][item] > capacity[place][item]:
+            for item in items:
+                if stock[place][item] < 0 or (not endless and stock[place][item] + waiting[place][item] > capacity[place][item]):
                     issues.append(f"hari {day}: stok {item} di {place} di luar kapasitas")
         days.append(
             {
                 "hari": day,
                 "arus": flow,
                 "stok_pagi": morning or freeze(),
-                "bawaan_akhir": {i: sum(c[i] for c in carrying.values()) for i in ITEMS},
-                "menunggu_akhir": {i: sum(w[i] for w in waiting.values()) for i in ITEMS},
+                "bawaan_akhir": {i: sum(c[i] for c in carrying.values()) for i in items},
+                "menunggu_akhir": {i: sum(w[i] for w in waiting.values()) for i in items},
             }
         )
-    return {"kapasitas": capacity, "hari": days, "penempatan": drops, "ketidaksesuaian": issues}
+    return {"barang": list(items), "kapasitas": capacity, "hari": days, "penempatan": drops, "ketidaksesuaian": issues}
 
 
 def ecology(rows: list[dict], world: dict[str, Any], span: tuple[int, int]) -> dict[str, Any]:
@@ -329,15 +345,16 @@ def ecology(rows: list[dict], world: dict[str, Any], span: tuple[int, int]) -> d
     }
     if "hari" not in world:
         return {**found, "stok_dan_arus": world, "berhasil_dengan_ruang_sejak_pagi": world, "berhasil_setelah_pengambilan": world}
+    items = world["barang"]
     days = [d for d in world["hari"] if span[0] <= d["hari"] <= span[1]]
     mine = [d for d in world["penempatan"] if span[0] <= d["day"] <= span[1] and d["status"] == "done"]
     flows = {
         item: {name: sum(d["arus"][item][name] for d in days) for name in ("tumbuh", "lapuk", "dipakai", "dilepas", "diambil", "ditaruh")}
         | {"total_awal": days[0]["arus"][item]["awal"], "total_akhir": days[-1]["arus"][item]["akhir"]}
-        for item in ITEMS
+        for item in items
     } if days else {}
-    slots = [(d["stok_pagi"][place][item], room[item]) for d in days for place, room in world["kapasitas"].items() for item in ITEMS]
-    whole_full = [all(d["stok_pagi"][p][i] >= room[i] for p, room in world["kapasitas"].items() for i in ITEMS) for d in days]
+    slots = [(d["stok_pagi"][place][i], room[i]) for d in days for place, room in world["kapasitas"].items() for i in items if room[i]]
+    whole_full = [all(d["stok_pagi"][p][i] >= room[i] for p, room in world["kapasitas"].items() for i in items) for d in days]
     return {
         **found,
         "berhasil_dengan_ruang_sejak_pagi": sum(d["opened_by"] is None for d in mine),
@@ -351,6 +368,64 @@ def ecology(rows: list[dict], world: dict[str, Any], span: tuple[int, int]) -> d
             "bawaan_akhir": days[-1]["bawaan_akhir"] if days else {},
             "menunggu_akhir": days[-1]["menunggu_akhir"] if days else {},
         },
+    }
+
+
+def exploration(rows: list[dict], events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Lokasi dikunjungi dibaca dari lokasi pagi sejak hari 1, jadi bisa dibandingkan antar versi dunia."""
+    visited: dict[str, dict[str, int]] = defaultdict(dict)
+    moves = fresh = 0
+    known = [r for r in rows if r["day"] <= span[1] and r["place"]]
+    for r in sorted(known, key=lambda r: r["day"]):
+        seen, act = visited[r["agent"]], r["act"]
+        seen.setdefault(r["place"], r["day"])
+        if act and act["kind"] == "move" and act["status"] == "done" and act["to"] != r["place"]:
+            if span[0] <= r["day"]:
+                moves += 1
+                fresh += act["to"] not in seen
+            seen.setdefault(act["to"], r["day"])
+    found: dict[str, Any] = {
+        "lokasi_per_individu": ratio(sum(map(len, visited.values())), len(visited)),
+        "lokasi_dikunjungi_siapa_pun": len({place for seen in visited.values() for place in seen}),
+        "pindah_ke_lokasi_baru": ratio(fresh, moves),
+        "hari_terakhir_ada_lokasi_baru": max((day for seen in visited.values() for day in seen.values()), default=0),
+    }
+    if events is None:
+        gap = absent(SOURCE, "hasil gabungan dan alat tidak ada di ekspor ringkas")
+        return {**found, "gabungan": gap, "alat_dibuat": gap, "alat_dipakai": gap}
+    acts = [e.p for e in events if e.kind == "action_done" and span[0] <= e.day <= span[1]]
+    mixes = [p for p in acts if p["action"]["kind"] == "combine"]
+    use: Counter = Counter()
+    tools: dict[str, dict[str, Any]] = {}
+    loads: dict[str, int] = {}
+    for e in events:
+        p = e.p
+        if e.kind == "tool_worn":
+            tools.pop(p["tool_id"], None)
+        elif e.kind == "observation_frozen":
+            loads[p["agent_id"]] = sum(p.get("carrying", {}).values()) + len(p.get("tools", []))
+        elif e.kind == "action_done":
+            change, who = p["changes"], p["agent_id"]
+            mine = {t["kind"] for t in tools.values() if t["holder"] == who}
+            kind, what = p["action"]["kind"], p["action"]
+            if p["status"] == "done" and span[0] <= e.day <= span[1]:
+                road = PATHS.get(p["from_place"], {}).get(what.get("to")) if kind == "move" else None
+                use["raft"] += road == WATER and "raft" in mine
+                use["jar"] += "jar" in mine and (road == DRY or what.get("steps") == 2)
+                use["tool"] += kind == "take" and abs(sum((change.get("carrying") or {}).values())) == 2
+                use["basket"] += kind == "take" and "basket" in mine and loads.get(who, 0) >= CARRY_LIMIT
+            if tool := change.get("tool"):
+                tools[tool["tool_id"]] = tool
+    return {
+        **found,
+        "gabungan": {
+            "dicoba": len(mixes),
+            "berhasil": sum(p["status"] == "done" for p in mixes),
+            "tanpa_hasil": sum(p["reason"] == "tidak_menghasilkan" for p in mixes),
+            "bahan_kurang": sum(p["reason"] == "tidak_punya_barang" for p in mixes),
+        },
+        "alat_dibuat": tally(p["changes"]["tool"]["kind"] for p in mixes if p["status"] == "done"),
+        "alat_dipakai": {kind: qty for kind, qty in sorted(use.items()) if qty},
     }
 
 
@@ -573,7 +648,7 @@ def plan_totals(plans: list[dict] | None, rows: list[dict], span: tuple[int, int
     }
 
 
-def summary(rows, messages, plans, plan_gap, world, span, present_days) -> dict[str, Any]:
+def summary(rows, messages, plans, plan_gap, world, span, present_days, events=None) -> dict[str, Any]:
     """Semua masukan harus sudah dipotong pada span[1], supaya hari sesudahnya tidak ikut."""
     inside = [r for r in rows if span[0] <= r["day"] <= span[1]]
     mail = [m for m in messages if span[0] <= m["day"] <= span[1]]
@@ -586,6 +661,7 @@ def summary(rows, messages, plans, plan_gap, world, span, present_days) -> dict[
         "giliran": turns(inside),
         "rencana": plan_totals(plans, inside, span, plan_gap),
         "ekologi": ecology(inside, world, span),
+        "penjelajahan": exploration(rows, events, span),
         "komunikasi": communication(inside, mail, messages, span[1]),
         "biaya": costs(inside),
         "individu": people(inside, mail),

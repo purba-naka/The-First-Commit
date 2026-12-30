@@ -59,6 +59,10 @@ Panjang hari harus antara 1 detik dan 30 hari nyata. `sudo tfc preflight --keep`
 | `pelapukan` | `natural-5`, `alam-id-6` | Setiap pagi, setelah pemulihan, satu pasangan lokasi dan jenis barang diundi. Satu unit barang lama di sana hilang |
 | `panduan` | `natural-4`, `alam-id-7` | Panjang teks yang disarankan ditulis di samping catatan dan pesan. Batas penolakan tidak berubah |
 | `gabungan` (bawaan) | `natural-5`, `alam-id-8` | Pelapukan dan panduan panjang |
+| `rencana` | `natural-6`, `alam-id-9` | Seperti `gabungan`. Rencana bertahan saat ada selingan |
+| `luas` | `natural-7`, `alam-id-10` | Seperti `rencana`. 12 lokasi bercabang yang belum diketahui, dan ingatan lokasi otomatis |
+| `guna` | `natural-8`, `alam-id-11` | Seperti `rencana`. Lima barang yang bisa digabung menjadi alat |
+| `luas-guna` | `natural-9`, `alam-id-12` | `luas` dan `guna` sekaligus |
 
 Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pelapukan` dan `panduan` sebagai dunia yang berbeda.
 

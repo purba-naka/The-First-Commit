@@ -33,9 +33,41 @@ def _feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, Any]]:
     return options
 
 
+def _new_feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, Any]]:
+    """Seperti _feasible untuk dunia sejak natural-7. Tidak dipakai dunia lama, supaya undiannya tidak bergeser."""
+
+    def some(items: Any) -> Any:
+        items = list(items)
+        return items[rng.next() % len(items)]
+
+    useful, limit = obs.tools is not None, obs.carry_limit or CARRY_LIMIT
+    room = limit - sum(obs.carrying.values()) - len(obs.tools or [])
+    mine = [item for item, qty in obs.carrying.items() if qty]
+    step = {"kind": "move", "to": some(obs.neighbours)} if obs.known_places is not None else {"kind": "move", "direction": some((1, -1)), "steps": some((1, 2))}
+    options = [{"kind": "no_op"}, {"kind": "observe"}, {"kind": "rest", "days": some((1, 2, 3))}, step, dict(step)]
+    if room > 0:
+        options += [{"kind": "take", "item": item} for item, qty in obs.stock.items() if qty]
+        options += [{"kind": "take", "item": tool.kind} for tool in obs.tools_here or []]
+    options += [{"kind": "drop", "item": item} for item in mine if useful or obs.stock[item] < obs.capacity[item]]
+    if useful and mine:
+        options += [{"kind": "combine", "items": [some(mine), some(mine)]} for _ in range(2)]
+    if obs.tools:
+        options.append({"kind": "drop", "item": some(obs.tools).kind})
+    if obs.carrying["fiber"]:
+        options.append({"kind": "leave_mark", "text": f"contoh tanda {obs.agent_id} hari {obs.day}"})
+    if obs.present:
+        options.append({"kind": "say", "target_id": some(obs.present).id, "text": f"contoh pesan {obs.agent_id} hari {obs.day}"})
+    steps = [step, {"kind": "observe"}, *([{"kind": "combine", "items": ["fiber", "fiber"]}] if useful else []), {"kind": "no_op"}]
+    options.append({"kind": "set_plan", "steps": steps[: 1 + rng.next() % len(steps)], "review_on": some(([], ["message_received"]))})
+    if obs.plan:
+        options += [{"kind": "continue_plan", "plan_id": obs.plan.plan_id}] * 2
+    return options
+
+
 def invent(generator: str, obs: NaturalObservation, seed: int) -> dict[str, Any]:
     if generator == "diam":
         return _reply({"kind": "no_op"})
     rng = SplitMix64.from_seed(seed, f"contoh:{obs.agent_id}:{obs.day}")
-    options = _feasible(obs, rng)
+    new = obs.known_places is not None or obs.tools is not None
+    options = _new_feasible(obs, rng) if new else _feasible(obs, rng)
     return _reply(options[rng.next() % len(options)])
