@@ -76,8 +76,7 @@ def test_a_pause_for_the_pilot_is_not_shown_as_a_failure(tmp_path, monkeypatch, 
     if held:
         flag.touch()
     monkeypatch.setattr(pantau, "HELD", flag)
-    monkeypatch.setattr(pantau.subprocess, "run", lambda *_, **__: type("Done", (), {"stdout": state + "
-"}))
+    monkeypatch.setattr(pantau.subprocess, "run", lambda *_, **__: type("Done", (), {"stdout": f" {state} "}))
     world = pantau.World(tmp_path, tmp_path / "x.sqlite")
     world.service, world.closed = pantau.service_state(), 5
     view = pantau.View(world, 250)
