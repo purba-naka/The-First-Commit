@@ -17,6 +17,8 @@ install -d -m 0700 -o "$ORANG" -g "$ORANG" "$DATA"
 install -d -m 0750 -o root -g "$ORANG" "$ATUR"
 [ -f "$ATUR/env" ] || install -m 0640 -o root -g "$ORANG" "$KODE/deploy/coba/env.example" "$ATUR/env"
 
+[ -f "$ATUR/nama" ] || echo "NAMA=coba-$(date -u +%Y%m%d-%H%M)" > "$ATUR/nama"
+
 cd "$KODE"
 UV_PYTHON_INSTALL_DIR="$KODE/.python" uv sync --frozen --no-dev --python 3.12
 chmod -R go+rX "$KODE"

@@ -7,9 +7,11 @@ After=network-online.target
 User=firstcommit-coba
 Group=firstcommit-coba
 WorkingDirectory=/var/lib/first-commit-coba
+# Nama dunia ikut membentuk nomor unik setiap permintaan, jadi nama lama tidak boleh dipakai lagi pada kunci yang sama.
+EnvironmentFile=/etc/first-commit-coba/nama
 Environment=FIRST_COMMIT_ENV_FILE=/etc/first-commit-coba/env
 Environment=PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/first-commit-coba/.venv/bin/first-commit keep --mode live --name coba
+ExecStart=/opt/first-commit-coba/.venv/bin/first-commit keep --mode live --name ${NAMA}
 Restart=always
 RestartSec=60
 TimeoutStopSec=300

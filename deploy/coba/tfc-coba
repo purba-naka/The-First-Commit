@@ -3,13 +3,21 @@
 # Tampilan langsung: tfc-coba pantau
 [ "$(id -u)" -eq 0 ] || exec sudo -- "$0" "$@"
 DATA=/var/lib/first-commit-coba
+NAMA=$(sed -n 's/^NAMA=//p' /etc/first-commit-coba/nama 2> /dev/null)
 cd "$DATA" || exit 1
 SEBAGAI=(setpriv --reuid=firstcommit-coba --regid=firstcommit-coba --init-groups env -i PATH=/usr/bin:/bin
   HOME="$DATA" LANG=C.UTF-8 TERM="${TERM:-xterm-256color}")
 if [ "${1:-}" = pantau ]; then
   shift
   exec "${SEBAGAI[@]}" python3 -I /opt/first-commit-coba/deploy/coba/pantau.py \
-    "$DATA/runs/coba" "$DATA/private/billing.sqlite" --target 250 "$@"
+    "$DATA/runs/${NAMA:-coba}" "$DATA/private/billing.sqlite" --target 250 "$@"
 fi
+# "coba" berarti dunia percobaan yang sedang berjalan, apa pun nama aslinya.
+for ((i = 1; i < $#; i++)); do
+  if [ "${!i}" = --name ] || [ "${!i}" = --run ]; then
+    n=$((i + 1))
+    [ "${!n}" != coba ] || set -- "${@:1:i}" "${NAMA:-coba}" "${@:i+2}"
+  fi
+done
 exec "${SEBAGAI[@]}" PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 FIRST_COMMIT_ENV_FILE=/etc/first-commit-coba/env \
   /opt/first-commit-coba/.venv/bin/first-commit "$@"
