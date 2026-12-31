@@ -1,0 +1,11 @@
+[Unit]
+Description=Jeda dunia percobaan saat pilot membuka hari
+After=first-commit.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/first-commit-coba/deploy/coba/jeda.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

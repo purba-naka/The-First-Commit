@@ -19,6 +19,8 @@ LEAST_ANSWERS = 50
 LEAST_VALID_PERCENT = 80
 FIRST_PAUSE = 15 * 60
 LONGEST_PAUSE = 6 * 3600
+# Lebih besar dari permintaan natural terpenuh di semua versi prompt, dijaga tes. Dipakai saat jendela model jauh lebih luas.
+LARGEST_REQUEST = 60_000
 
 
 @dataclass(frozen=True)
@@ -34,7 +36,7 @@ class Tokens:
 def worst_request(price: PriceVersion) -> int:
     if price.tier_max_input_tokens is None:
         raise ValueError(f"{price.model_id} belum punya batas masukan, batas token tidak dapat dijamin")
-    return price.tier_max_input_tokens + NATURAL_MAX_OUTPUT
+    return min(price.tier_max_input_tokens, LARGEST_REQUEST) + NATURAL_MAX_OUTPUT
 
 
 def spent_tokens(ledger: Ledger, run_id: str, price: PriceVersion) -> Tokens:
