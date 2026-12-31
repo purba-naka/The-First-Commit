@@ -68,6 +68,10 @@ GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menu
          "complete": "menyelesaikan tujuan", "abandon": "meninggalkan tujuan"}
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
           ("5", "Reboot server", 30), ("6", "Tutup dan buka pengiriman", 40), ("7", "Jeda", 50), ("8", "Backup malam", 56))
+HOLDS = {
+    "selesai: batas": "dunia selesai, batas token tercapai", "menunggu jatah": "menunggu jatah biaya harian, lanjut sendiri",
+    "menunggu kuota": "menunggu kuota panggilan", "router menolak": "penyedia model menolak, dicoba lagi sendiri",
+}
 HELD = Path("/run/first-commit-coba-jeda")
 ZONE = timezone(timedelta(hours=7))
 Line = list[tuple[str, str]]
@@ -235,6 +239,7 @@ class World:
         self.ledger: dict = {}
         self.log: list[str] = []
         self.next_at, self.service, self.service_at, self.trouble = None, "", 0.0, ""
+        self.over, self.held = False, ""
 
     def _rows(self, path: Path, *queries: tuple) -> list[list[tuple]]:
         db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=2)
@@ -271,7 +276,10 @@ class World:
             self._read(json.loads(body), seconds(at))
             self.seq = seq
         status = self.folder / "keeper.json"
-        due = json.loads(status.read_text(encoding="utf-8")).get("next_at") if status.is_file() else None
+        said = json.loads(status.read_text(encoding="utf-8")) if status.is_file() else {}
+        due, note = said.get("next_at"), clean(said.get("note") or "")
+        self.over = note.startswith("selesai")
+        self.held = "" if note.startswith("menunggu hari berikutnya") else HOLDS.get(" ".join(note.split()[:2]).rstrip(","), note)
         self.next_at = seconds(due) if due else None
         self._read_ledger()
         self._read_log()
@@ -379,7 +387,9 @@ class World:
             found.append("jadwal bergeser hampir 30 menit, periksa STOP_AT")
         if self.service in ("inactive", "failed") and self.closed < target:
             found.append(f"layanan {self.service}, dunia tidak berjalan")
-        elif self.next_at and time.time() - self.next_at > 600 and self.closed < target:
+        elif self.held and not self.over and self.held not in HOLDS.values():
+            found.append(self.held)
+        elif self.next_at and not self.held and time.time() - self.next_at > 600 and self.closed < target:
             found.append(f"hari {self.closed + 1} terlambat {int((time.time() - self.next_at) / 60)} menit")
         return found
 
@@ -528,7 +538,7 @@ class View:
         world = self.world
         name = f" THE FIRST COMMIT · {clean(world.folder.name)}"
         mark = {"active": ("● berjalan", "baik"), "jeda": ("● dijeda sebentar untuk pilot, lanjut sendiri", "awas"), "": ("○ status tidak diketahui", "dim")}.get(world.service, (f"● {world.service}", "bahaya"))
-        if world.closed >= self.target:
+        if world.closed >= self.target or world.over:
             mark = ("● selesai", "aksen")
         right = f"{clock(time.time())} WIB "
         gap = width - wide(name) - wide(mark[0]) - wide(right) - 3
@@ -551,6 +561,8 @@ class View:
         line: Line = [(f" Hari {world.closed} dari {self.target}  ", "bold"), ("█" * full, "aksen"), ("░" * (room - full), "dim"), (f"  {part:.0%}", "")]
         if world.day > world.closed:
             line.append((f"  ·  hari {world.day} sedang berjalan", "aksen"))
+        elif world.held:
+            line.append((f"  ·  {world.held}", "aksen" if world.over else "awas"))
         elif world.next_at and world.closed < self.target:
             left = int(world.next_at - time.time())
             text = f"hari {world.closed + 1} dibuka {left // 60}:{left % 60:02d} lagi" if left > 0 else f"hari {world.closed + 1} segera dibuka"

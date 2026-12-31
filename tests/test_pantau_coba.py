@@ -84,6 +84,24 @@ def test_a_pause_for_the_pilot_is_not_shown_as_a_failure(tmp_path, monkeypatch, 
     assert any("tidak berjalan" in line for line in world.alerts(250)) == alarm
 
 
+@pytest.mark.parametrize(
+    ("note", "shown", "late", "over"),
+    [
+        ("selesai: batas token, terpakai 2400496 dari 3000000", "dunia selesai, batas token tercapai", False, True),
+        ("menunggu jatah harian, tersedia 2379 dari 3252", "menunggu jatah biaya harian", False, False),
+        ("router menolak, dicoba lagi sekitar 19:39 UTC", "penyedia model menolak", False, False),
+        ("menunggu hari berikutnya sampai 2026-12-31 19:28 UTC", "segera dibuka", True, False),
+    ],
+)
+def test_the_real_reason_is_shown_instead_of_being_late(wide_world, note, shown, late, over):
+    view, _ = wide_world
+    status = view.world.folder / "keeper.json"
+    status.write_text(pantau.json.dumps({"next_at": "2026-01-01T00:00:00+00:00", "note": note}), encoding="utf-8")
+    view.world.refresh()
+    text = " ".join(picture(view))
+    assert shown in text and ("terlambat" in text) == late and ("● selesai" in text) == over
+
+
 def test_the_drawing_has_every_road_in_a_straight_line():
     assert {(frozenset(road[:2]), road[2]) for road in pantau.ROADS} == {(frozenset(road[:2]), road[2]) for road in WIDE_PATHS}
     for a, b, _ in pantau.ROADS:
