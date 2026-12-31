@@ -59,6 +59,15 @@ def _new_feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, An
         options.append({"kind": "say", "target_id": some(obs.present).id, "text": f"contoh pesan {obs.agent_id} hari {obs.day}"})
     steps = [step, {"kind": "observe"}, *([{"kind": "combine", "items": ["fiber", "fiber"]}] if useful else []), {"kind": "no_op"}]
     options.append({"kind": "set_plan", "steps": steps[: 1 + rng.next() % len(steps)], "review_on": some(([], ["message_received"]))})
+    if obs.requests is not None and obs.present:
+        friend = some(obs.present)
+        if mine:
+            options += [{"kind": "give", "target_id": friend.id, "item": some(mine)}] * 2
+        if obs.tools:
+            options.append({"kind": "give", "target_id": friend.id, "item": some(obs.tools).kind})
+        options.append({"kind": "ask", "target_id": friend.id, "item": some(["fiber", "water", *(friend.carrying or {}), *(friend.tools or [])])})
+        options += [{"kind": "give", "target_id": r.sender, "item": r.item} for r in obs.requests] * 2
+        steps.insert(1, {"kind": "give", "target_id": friend.id, "item": "fiber"})
     if obs.plan:
         options += [{"kind": "continue_plan", "plan_id": obs.plan.plan_id}] * 2
     return options

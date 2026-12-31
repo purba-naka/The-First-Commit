@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from first_commit.worlds.natural_land import WIDE_PATHS
-from first_commit.worlds.natural_prompt import BOTH_PROMPT, NEW_PROMPTS, PLAN_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BOTH_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
 from natural_helpers import make_natural
 
 spec = importlib.util.spec_from_file_location("pantau_coba", Path(__file__).resolve().parents[1] / "deploy/coba/pantau.py")
@@ -38,10 +38,10 @@ def test_every_page_shows_every_world(tmp_path, monkeypatch, prompt):
     assert not tools or any(view._tools(holder) for holder in {t.holder for t in tools.values()})
 
 
-@pytest.fixture
-def wide_world(tmp_path, monkeypatch):
+@pytest.fixture(params=[WIDE_USEFUL_PROMPT, SHARE_PROMPT])
+def wide_world(tmp_path, monkeypatch, request):
     monkeypatch.setattr(pantau, "service_state", lambda: "active")
-    engine = make_natural(path=tmp_path / "world.sqlite", generator="demo", days=45, seed=6, prompt=WIDE_USEFUL_PROMPT, refill="tabungan", energy_ae=6_000_000)
+    engine = make_natural(path=tmp_path / "world.sqlite", generator="demo", days=45, seed=6, prompt=request.param, refill="tabungan", energy_ae=6_000_000)
     states = {}
     while engine.next_event() is not None:
         if engine.state.queue and engine.state.queue[0].phase == 0 or not engine.state.queue:
@@ -125,3 +125,13 @@ def test_the_band_marks_every_choice(wide_world):
         row = next(r for r in rows if r.startswith(f"  {name[1:]} "))
         expected = "".join(pantau.MARKS.get(view.world.did[name].get(d, ("", ""))[0], (" ",))[0] for d in range(1, 46))
         assert row[7:52] == expected
+
+
+def test_gifts_show_on_the_map_and_in_the_talk_page(wide_world):
+    view, _ = wide_world
+    gifts = view.world.gifts
+    for gift in gifts[:15]:
+        view.at_day, view.page = gift["day"], "dunia"
+        assert any(f"{g['from'][1:]}→{g['to'][1:]}" in "".join(picture(view)) for g in gifts if g["day"] == gift["day"])
+    view.page, view.at_day = "percakapan", None
+    assert (f"{len(gifts)} pemberian" in "".join(picture(view))) == bool(gifts)

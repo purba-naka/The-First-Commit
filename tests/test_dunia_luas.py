@@ -119,6 +119,24 @@ def test_the_previous_prompt_is_byte_for_byte_the_same():
     assert seals == ["d8a4cce62ac7b8412f80580e", "a0eba83a701b6609a5a679bf"]
 
 
+PACKET_THREE = {
+    "alam-id-10": ("34e1d4aeed630997f887646d", "90794bafeaf8d1e48aaf66c8"),
+    "alam-id-11": ("328fc8b73b60332ed02074e4", "a748c7304c213bf915543f61"),
+    "alam-id-12": ("8ba9cbe8099e94122b3d7fb8", "c41f459fdd6e3fec91790be8"),
+}
+
+
+@pytest.mark.parametrize("prompt", sorted(PACKET_THREE))
+def test_the_wide_worlds_stay_the_same_after_sharing_was_added(prompt):
+    engine = make_natural(generator="demo", days=40, seed=7, prompt=prompt, **SAVINGS)
+    engine.run_until()
+    views = [NaturalObservation.model_validate_json(json.dumps(p)) for p in happened(engine, "observation_frozen")]
+    bodies = [build_natural_messages(o, "undi", prompt, 47) for o in views]
+    events = [e.model_dump(mode="json") for e in engine.store.events()]
+    engine.close()
+    assert tuple(hashlib.sha256(json.dumps(b, ensure_ascii=False).encode()).hexdigest()[:24] for b in (bodies, events)) == PACKET_THREE[prompt]
+
+
 def test_old_events_never_carry_the_new_fields():
     engine = make_natural(generator="demo", days=12, prompt=PLAN_PROMPT, **SAVINGS)
     engine.run_until()
@@ -133,8 +151,8 @@ def test_every_variant_can_be_chosen_in_the_settings():
 
 
 def test_each_switch_has_its_own_variant():
-    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna")} == {
-        "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9",
+    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi")} == {
+        "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9", "berbagi": "natural-10",
     }
     assert (land_of("natural-7").recipes, land_of("natural-8").paths) == ({}, None)
     assert land_of("natural-9").recipes and land_of("natural-9").paths and land_of("natural-6") is None
@@ -434,6 +452,7 @@ def test_nobody_is_told_what_they_have_not_seen(prompt, seed):
                 seen |= {p["place_id"], *p["neighbours"]}
             had |= {k for k, n in p["stock"].items() if n} | {k for k, n in p["capacity"].items() if n}
             had |= {t["kind"] for t in p.get("tools_here", [])}
+            had |= {k for s in p["present"] for k in [*s.get("carrying", {}), *s.get("tools", [])]} | {r["item"] for r in p.get("requests", [])}
             text = build_natural_messages(NaturalObservation.model_validate_json(json.dumps(p)), "undi", prompt, seed)[1]["content"]
             words = set(re.findall(r'"([a-z]+)"|([a-z]+)->([a-z]+)', text))
             words = {w for group in words for w in group if w} | set(re.findall(r"\d ([a-z]+)", text))
@@ -441,6 +460,8 @@ def test_nobody_is_told_what_they_have_not_seen(prompt, seed):
             assert not (words & (HIDDEN_GOODS | TOOL_NAMES)) - had, (who, e.day)
         elif e.kind == "action_done":
             goods[who] |= {t["kind"] for t in [p["changes"].get("tool")] if t}
+            if given := p["changes"].get("given"):
+                goods.setdefault(given["to"], set()).add(given["item"])
             for stock in p["changes"].get("seen", {}).values():
                 goods[who] |= set(stock)
     engine.close()
@@ -486,10 +507,17 @@ def audit(engine):
                     assert pile[item] >= 0
             if p["action"]["kind"] == "take" and p["status"] == "done" and not change.get("tool"):
                 assert change["carrying"] == {k: -v for k, v in change["stock"].items()}
+            given = change.get("given")
+            assert bool(given) == (p["action"]["kind"] == "give" and p["status"] == "done")
+            if given:
+                assert at.get(given["to"], place) == place and given["to"] != who
+                if not change.get("tool"):
+                    assert change["carrying"] == {given["item"]: -1}
+                    bags[given["to"]][given["item"]] += 1
             if tool := change.get("tool"):
                 before = tools.get(tool["tool_id"])
                 assert (before is None) == (p["action"]["kind"] == "combine")
-                assert before is None or {before["holder"], tool["holder"]} == {who, place}
+                assert before is None or {before["holder"], tool["holder"]} == {who, given["to"] if given else place}
                 tools[tool["tool_id"]] = tool
             at[who] = change["place_id"] or place
     assert set(lost.values()) == {1}

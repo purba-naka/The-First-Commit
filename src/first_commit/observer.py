@@ -8,7 +8,7 @@ from typing import Any
 
 from .models import Event
 from .store import RunStore
-from .worlds.natural_types import USEFUL_ACTION_KINDS, NaturalManifest
+from .worlds.natural_types import SHARE_ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
 WINDOW_DAYS = 30
@@ -49,7 +49,7 @@ def _processed(choice: dict[str, Any]) -> str | None:
 def _seen_ids(obs: dict[str, Any]) -> list[str]:
     named = [m["mark_id"] for m in obs["marks"]] + [m["message_id"] for m in obs["messages"]]
     named += [g["goal_id"] for g in obs["goals"]] + [n["note_id"] for n in obs["notes"]]
-    named += [f["event_id"] for f in obs["facts"]]
+    named += [f["event_id"] for f in obs["facts"]] + [r["request_id"] for r in obs.get("requests") or []]
     return [*named, obs["plan"]["plan_id"]] if obs["plan"] else named
 
 
@@ -182,7 +182,7 @@ def _tried(store: RunStore, rows: list[dict[str, Any]]) -> dict[str, dict[str, i
             kind = (json.loads(body) if isinstance(body, str) else body)["action"]["kind"]
         except (ValueError, KeyError, TypeError):
             kind = None
-        counts = found.setdefault(kind if kind in USEFUL_ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
+        counts = found.setdefault(kind if kind in SHARE_ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
         counts["tried"] += 1
         counts["valid"] += bool(row["decision"]["valid"])
     return dict(sorted(found.items()))

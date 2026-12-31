@@ -18,6 +18,7 @@ PATHS = land_of("natural-9").paths
 SHORT, LONG = 5, 24
 PLAN_SOURCES = ("standing_plan", "continued_plan")
 RECALL_DAYS = 3
+ANSWER_DAYS, USE_DAYS = 5, 10
 
 MISSING = "data_hilang"
 VERSION = "tidak_didukung_versi"
@@ -298,6 +299,8 @@ def fold_world(events: list[Ev], last: int, rules: str | None = None) -> dict[st
                 for name, pile in (("carrying", carrying[p["agent_id"]]), ("stock", stock[place]), ("waiting", waiting[place])):
                     for item, qty in (change.get(name) or {}).items():
                         pile[item] += qty
+                if (given := change.get("given")) and not change.get("tool"):
+                    carrying[given["to"]][given["item"]] += 1
                 for item, qty in (change.get("used") or {}).items():
                     flow[item]["dipakai"] += qty
             elif e.kind == "day_closed" and "flow" in p:
@@ -426,6 +429,35 @@ def exploration(rows: list[dict], events: list[Ev] | None, span: tuple[int, int]
         },
         "alat_dibuat": tally(p["changes"]["tool"]["kind"] for p in mixes if p["status"] == "done"),
         "alat_dipakai": {kind: qty for kind, qty in sorted(use.items()) if qty},
+    }
+
+
+def sharing(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Pemberian dan permintaan langsung. Dipenuhi berarti yang diminta memberi barang itu kepada peminta sesudah harinya."""
+    names = ("memberi", "gagal_per_sebab", "barang", "meminta", "dipenuhi", "pasangan", "pemberi", "bahan_dipakai_menggabung")
+    if events is None:
+        return dict.fromkeys(names, absent(SOURCE, "pemberian dan permintaan tidak ada di ekspor ringkas"))
+    acts = [(e.day, e.p) for e in events if e.kind == "action_done" and span[0] <= e.day <= span[1]]
+    tries = [(day, p) for day, p in acts if p["action"]["kind"] == "give"]
+    gifts = [(day, p["agent_id"], p["changes"]["given"]["to"], p["changes"]["given"]["item"], bool(p["changes"].get("tool"))) for day, p in tries if p["status"] == "done"]
+    asks = [(e.day, e.p) for e in events if e.kind == "goods_asked" and span[0] <= e.day <= span[1]]
+    kept = sum(
+        any(giver == p["recipient"] and to == p["sender"] and item == p["item"] and day < when <= day + ANSWER_DAYS for when, giver, to, item, _ in gifts)
+        for day, p in asks
+    )
+    mixes = [(day, p["agent_id"], p["changes"]["used"]) for day, p in acts if p["action"]["kind"] == "combine" and p["status"] == "done"]
+    goods = [g for g in gifts if not g[4]]
+    helped = sum(any(who == to and item in used and day < when <= day + USE_DAYS for when, who, used in mixes) for day, _, to, item, _ in goods)
+    ways = {(giver, to) for _, giver, to, _, _ in gifts}
+    return {
+        "memberi": ratio(len(gifts), len(tries)),
+        "gagal_per_sebab": tally(p["reason"] for _, p in tries if p["status"] != "done"),
+        "barang": tally(item for _, _, _, item, _ in gifts),
+        "meminta": len(asks),
+        "dipenuhi": ratio(kept, len(asks)),
+        "pasangan": {"semua": len({frozenset(way) for way in ways}), "dua_arah": sum(a < b and (b, a) in ways for a, b in ways)},
+        "pemberi": tally(giver for _, giver, _, _, _ in gifts),
+        "bahan_dipakai_menggabung": ratio(helped, len(goods)),
     }
 
 
@@ -662,6 +694,7 @@ def summary(rows, messages, plans, plan_gap, world, span, present_days, events=N
         "rencana": plan_totals(plans, inside, span, plan_gap),
         "ekologi": ecology(inside, world, span),
         "penjelajahan": exploration(rows, events, span),
+        "berbagi": sharing(events, span),
         "komunikasi": communication(inside, mail, messages, span[1]),
         "biaya": costs(inside),
         "individu": people(inside, mail),

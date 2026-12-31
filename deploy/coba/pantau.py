@@ -40,7 +40,7 @@ ROADS = (
 )
 STROKES = {"biasa": ("─", "│", "jalan"), "kering": ("╌", "╎", "awas"), "air": ("≈", "≈", "water")}
 COLORS = {"aksen": 80, "water": 75, "fiber": 114, "baik": 114, "awas": 221, "bahaya": 203, "wood": 173, "clay": 167, "stone": 250,
-          "jejak": 227, "gerak": 80, "ucap": 213, "jalan": 243}
+          "jejak": 227, "gerak": 80, "ucap": 213, "hadiah": 211, "jalan": 243}
 FACES = {"g1": 81, "g2": 114, "g3": 221, "g4": 213, "g5": 209, "g6": 123, "g7": 156, "g8": 183, "g9": 180, "g0": 252}
 MAP_WIDTH = 94
 STEP_SECONDS, HOLD_SECONDS = 1.2, 0.8
@@ -49,13 +49,15 @@ STEP_SECONDS, HOLD_SECONDS = 1.2, 0.8
 MARKS = {
     "move": ("▶", "gerak"), "take": ("▲", "baik"), "drop": ("▼", "awas"), "combine": ("◆", "jejak"), "say": ("●", "ucap"),
     "observe": ("·", "dim"), "no_op": (" ", ""), "rest": ("z", "dim"), "leave_mark": ("■", "ucap"), "set_plan": ("≡", "aksen"),
+    "give": ("♥", "hadiah"), "ask": ("?", "hadiah"),
 }
-MARK_NAMES = {"move": "pindah", "take": "ambil", "drop": "taruh", "combine": "gabung", "say": "bicara", "set_plan": "rencana", "observe": "amati"}
+MARK_NAMES = {"give": "beri", "ask": "minta", "move": "pindah", "take": "ambil", "drop": "taruh", "combine": "gabung", "say": "bicara", "set_plan": "rencana", "observe": "amati"}
 REASONS = {
     "bawaan_penuh": "bawaan penuh", "lokasi_penuh": "lokasi penuh", "stok_kosong": "stok kosong", "keduluan": "keduluan yang lain",
     "butuh_satu_water": "butuh satu air", "butuh_satu_fiber": "butuh satu serat", "tidak_punya_barang": "tidak punya barangnya",
     "penerima_tidak_hadir": "penerima tidak hadir", "bukan_tetangga": "bukan lokasi tetangga", "terhalang_air": "terhalang air",
-    "tidak_menghasilkan": "tidak menghasilkan apa-apa",
+    "tidak_menghasilkan": "tidak menghasilkan apa-apa", "penerima_sudah_pergi": "penerima sudah pergi",
+    "penerima_tidur": "penerima sedang tidur", "penerima_penuh": "bawaan penerima penuh",
 }
 STATUSES = {
     "deferred": "tertunda, jatah energi kurang", "interrupted": "gangguan provider", "blocked": "permintaan ditutup",
@@ -184,6 +186,10 @@ def action_text(action: dict, changes: dict | None = None) -> str:
     if kind == "combine":
         made = (changes.get("tool") or {}).get("kind")
         return f"menggabungkan {' + '.join(NAMES.get(i, clean(i)) for i in action['items'])}" + (f" menjadi {NAMES[made].upper()}" if made else "")
+    if kind == "give":
+        return f"memberi {thing} ke {clean(action['target_id'])}"
+    if kind == "ask":
+        return f"meminta {thing} dari {clean(action['target_id'])}"
     if kind == "move" and "to" in action:
         return f"pindah ke {clean(action['to'])}"
     if kind == "drop":
@@ -223,6 +229,8 @@ class World:
         self.moves: dict[int, dict[str, tuple[str, str]]] = defaultdict(dict)
         self.did: dict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
         self.first_visit: dict[tuple[str, str], int] = {}
+        self.gifts: list[dict] = []
+        self.asks: list[dict] = []
         self.ledger: dict = {}
         self.log: list[str] = []
         self.next_at, self.service, self.service_at, self.trouble = None, "", 0.0, ""
@@ -308,6 +316,8 @@ class World:
             self.first_visit.setdefault((p["agent_id"], p["place_id"]), day)
         elif kind == "action_done":
             self.did[p["agent_id"]][day] = (p["action"]["kind"], p["status"])
+            if given := p["changes"].get("given"):
+                self.gifts.append({"day": day, "from": p["agent_id"], "to": given["to"], "item": given["item"], "place": p["from_place"]})
             if p["changes"].get("place_id"):
                 self.moves[day][p["agent_id"]] = (p["from_place"], p["changes"]["place_id"])
                 self.first_visit.setdefault((p["agent_id"], p["changes"]["place_id"]), day)
@@ -338,6 +348,8 @@ class World:
             self._add(event, at, p["agent_id"], f"rencana {PLAN_ENDS.get(p['reason'], clean(p['reason']))}", "dim")
         elif kind == "note_changed":
             self.notes[p["agent_id"]].append({"day": day, "text": clean(p["version"]["text"]), "op": p["op"]})
+        elif kind == "goods_asked":
+            self.asks.append(p)
         elif kind == "message_sent":
             self.messages[p["message_id"]] = {**p, "text": clean(p["text"]), "at": at, "read": None}
         elif kind == "message_delivered" and p["message_id"] in self.messages:
@@ -403,6 +415,8 @@ def follow(now: dict, kind: str, p: dict, day: int) -> None:
         for pile, name in ((now["bags"][who], "carrying"), (now["stock"][place], "stock"), (now["waiting"][place], "waiting")):
             for item, qty in change[name].items():
                 pile[item] += qty
+        if (given := change.get("given")) and not change.get("tool"):
+            now["bags"][given["to"]][given["item"]] += 1
         if tool := change.get("tool"):
             now["tools"][tool["tool_id"]] = tool
         now["seen"][who] |= {name: [day, stock] for name, stock in (change.get("seen") or {}).items()}
@@ -685,6 +699,10 @@ class View:
                     at = board.put(at, row, text.rstrip() if at + len(text) > x + inner else text, style)
                 row += 1
             ground = "".join(LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == name)
+            given = [g for g in world.gifts if g["day"] == day and g["place"] == name]
+            if given and not memory:
+                text = " ".join(f"{g['from'][1:]}→{g['to'][1:]}" for g in given)
+                board.put(x + max(2, wide_box - 3 - len(text)), y + tall - 1, f" {cut(text, inner - 3)} ", "hadiah")
             if ground and not memory:
                 board.put(x + 2, y + tall - 1, f" {ground} ", "jejak")
             people = here[name] if known is None else [w for w in here[name] if w == eyes or now["at"].get(eyes) == name]
@@ -823,7 +841,15 @@ class View:
     def _page_percakapan(self, width: int, room: int) -> list[Line]:
         world = self.world
         pairs = Counter(tuple(sorted((m["sender"], m["recipient"]))) for m in world.messages.values())
-        lines: list[Line] = [[(f"{len(world.messages)} pesan, {len(pairs)} pasangan", "bold")]]
+        lines: list[Line] = []
+        if world.gifts or world.asks:
+            lines += [[(f"{len(world.gifts)} pemberian, {len(world.asks)} permintaan", "bold")]]
+            both = [(g["day"], g["from"], "→", g["to"], f"memberi {NAMES.get(g['item'], clean(g['item']))}", "hadiah") for g in world.gifts]
+            both += [(a["day"], a["sender"], "?", a["recipient"], f"meminta {NAMES.get(a['item'], clean(a['item']))}", "dim") for a in world.asks]
+            for on, a, way, b, text, style in sorted(both, key=lambda row: -row[0])[:12]:
+                lines.append([(f"H{on:<3} ", "dim"), (f" {a[1:]} ", token_style(a)), (f" {way} ", style), (f" {b[1:]} ", token_style(b)), (f"  {text}", style)])
+            lines.append([])
+        lines += [[(f"{len(world.messages)} pesan, {len(pairs)} pasangan", "bold")]]
         if pairs:
             lines += wrap(", ".join(f"{a} dan {b} ({n})" for (a, b), n in pairs.most_common(12)), width, [("", "")], "dim")
         lines.append([])
@@ -923,7 +949,8 @@ class View:
             lines.append([(f"  {label:<16}", ""), (f"{part}/{whole}" + (f" = {rate:.1f}%" if rate is not None else ", belum ada data"), style), (f"  {limit}", "dim")])
         lines += [[], [("Pilihan tindakan", "aksen")]]
         names = {"take": "mengambil", "drop": "menaruh", "move": "pindah", "say": "berkata", "leave_mark": "memberi tanda", "set_plan": "menyusun rencana",
-                 "cancel_plan": "membatalkan rencana", "observe": "mengamati", "rest": "tidur", "no_op": "diam", "combine": "menggabungkan", "continue_plan": "melanjutkan rencana"}
+                 "cancel_plan": "membatalkan rencana", "observe": "mengamati", "rest": "tidur", "no_op": "diam", "combine": "menggabungkan", "continue_plan": "melanjutkan rencana",
+                 "give": "memberi", "ask": "meminta"}
         most = max(world.kinds.values(), default=1)
         for kind, n in world.kinds.most_common():
             lines.append([(f"  {names.get(kind, clean(kind)):<20}", ""), ("■" * max(1, round(n / most * min(30, max(5, width - 32)))), "aksen"), (f" {n}", "")])
@@ -948,7 +975,7 @@ def interactive(screen, view: View) -> None:
     styles = {"": 0, "bold": curses.A_BOLD, "dim": curses.A_DIM, "tab": curses.A_REVERSE | curses.A_BOLD, "pilih": curses.A_REVERSE}
     pairs = {"aksen": curses.COLOR_CYAN, "water": curses.COLOR_BLUE, "fiber": curses.COLOR_GREEN, "baik": curses.COLOR_GREEN,
              "awas": curses.COLOR_YELLOW, "bahaya": curses.COLOR_RED, "wood": curses.COLOR_YELLOW, "clay": curses.COLOR_RED,
-             "stone": curses.COLOR_WHITE, "jejak": curses.COLOR_YELLOW, "gerak": curses.COLOR_CYAN, "ucap": curses.COLOR_MAGENTA, "jalan": curses.COLOR_WHITE}
+             "stone": curses.COLOR_WHITE, "jejak": curses.COLOR_YELLOW, "gerak": curses.COLOR_CYAN, "ucap": curses.COLOR_MAGENTA, "hadiah": curses.COLOR_MAGENTA, "jalan": curses.COLOR_WHITE}
     faces = {f"g{n}": (curses.COLOR_BLACK, c) for n, c in enumerate((curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA,
              curses.COLOR_WHITE, curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA, curses.COLOR_WHITE))}
     if curses.has_colors():

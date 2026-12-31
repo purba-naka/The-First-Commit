@@ -38,6 +38,7 @@ from .natural_types import (
     THINGS,
     TOOL_DAYS,
     Acted,
+    Ask,
     Being,
     CancelPlan,
     Chosen,
@@ -47,6 +48,7 @@ from .natural_types import (
     Drop,
     Fact,
     Flow,
+    Give,
     Goal,
     Known,
     LeaveMark,
@@ -65,6 +67,7 @@ from .natural_types import (
     Observe,
     Place,
     PlanEnd,
+    Request,
     Rest,
     Say,
     Seen,
@@ -79,14 +82,14 @@ if TYPE_CHECKING:
     from ..chronos import Engine
     from ..store import RunStore
 
-SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8}
+SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8, "requests": 5}
 FACTS_KEPT = 30
 WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
 ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
 MEASURED_RULES = frozenset({"natural-4", "natural-5"}) | KEEP_PLAN_RULES
 PLAN_SOURCES = ("standing_plan", "continued_plan")
-NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit")
+NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -311,7 +314,17 @@ def _new_senses(state: NaturalState, being: Being, day: int, land: Land | None) 
         senses["tools_here"] = held(state, being.place_id)
         senses["tried"] = dict(being.tried)
         senses["carry_limit"] = carry_limit(state, being)
+    if land and land.shares:
+        senses["requests"] = being.asked_of_me[: SHOWN["requests"]]
     return senses
+
+
+def _seen(state: NaturalState, other: Being, land: Land | None) -> Seen:
+    if not (land and land.shares):
+        return Seen(id=other.agent_id, resting=other.resting_until is not None)
+    bag = {thing: qty for thing, qty in other.carrying.items() if qty}
+    kinds = [t.kind for t in held(state, other.agent_id)]
+    return Seen(id=other.agent_id, resting=other.resting_until is not None, carrying=bag, tools=kinds)
 
 
 def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = None) -> NaturalObservation:
@@ -336,7 +349,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
         capacity=dict(place.capacity),
         neighbours=_neighbours(being.place_id, land),
         present=[
-            Seen(id=other.agent_id, resting=other.resting_until is not None)
+            _seen(state, other, land)
             for other in state.beings.values()
             if other.agent_id != agent_id and other.place_id == being.place_id
         ],
@@ -353,6 +366,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
         left_out=[
             *old_marks,
             *(m.message_id for m in later),
+            *(r.request_id for r in being.asked_of_me[SHOWN["requests"] :]),
             *old_goals,
             *old_notes,
             *old_facts,
@@ -408,7 +422,7 @@ def _triggers(state: NaturalState, being: Being, day: int) -> tuple[list[str], l
             mine.append("review_day")
         if plan.review_after is not None and not plan.asked and plan.position >= plan.review_after:
             mine.append("review_due")
-        if "message_received" in plan.review_on and any(m.day == day - 1 for m in being.inbox):
+        if "message_received" in plan.review_on and any(m.day == day - 1 for m in [*being.inbox, *being.asked_of_me]):
             mine.append("message_received")
         before, now = being.last_view, _view(state.observations[being.agent_id])
         if before:
@@ -453,7 +467,7 @@ def _turns(ctx: DayContext) -> None:
 
 def _check_world(state: NaturalState, being: Being, decision: Decision) -> None:
     action = decision.action
-    if isinstance(action, Say) and (action.target_id not in state.beings or action.target_id == being.agent_id):
+    if isinstance(action, (Say, Give, Ask)) and (action.target_id not in state.beings or action.target_id == being.agent_id):
         raise DecisionRefused("penerima_tidak_dikenal")
     if isinstance(action, (CancelPlan, ContinuePlan)) and (being.plan is None or being.plan.plan_id != action.plan_id):
         raise DecisionRefused("rencana_bukan_milik_atau_tidak_aktif")
@@ -608,6 +622,28 @@ def _combine(state: NaturalState, being: Being, action: Combine, land: Land) -> 
     }
 
 
+def _give(state: NaturalState, being: Being, action: Give, view: NaturalObservation) -> tuple[str, str | None, dict]:
+    """failed bila halangannya sudah terlihat pagi itu, conflict bila keadaan berubah sesudahnya."""
+    change, seen = _nothing(), next((s for s in view.present if s.id == action.target_id), None)
+    tool = next((t for t in held(state, being.agent_id) if t.kind == action.item), None)
+    if tool is None and not being.carrying.get(action.item):
+        return "failed", "tidak_punya_barang", change
+    if seen is None:
+        return "failed", "penerima_tidak_hadir", change
+    target = state.beings[action.target_id]
+    if target.place_id != being.place_id:
+        return "conflict", "penerima_sudah_pergi", change
+    if target.resting_until is not None:
+        return "failed" if seen.resting else "conflict", "penerima_tidur", change
+    if load(state, target) >= carry_limit(state, target):
+        was = sum(seen.carrying.values()) + len(seen.tools) >= (BASKET_LIMIT if "basket" in seen.tools else CARRY_LIMIT)
+        return "failed" if was else "conflict", "penerima_penuh", change
+    change["given"] = {"to": target.agent_id, "item": action.item}
+    if tool:
+        return "done", None, {**change, "tool": tool.model_copy(update={"holder": target.agent_id}).model_dump(mode="json")}
+    return "done", None, {**change, "carrying": {action.item: -1}}
+
+
 def _what(action: Any, status: str, from_place: str, change: dict[str, Any]) -> str | None:
     if isinstance(action, MoveTo):
         return f"{from_place}->{action.to}"
@@ -620,6 +656,10 @@ def _what(action: Any, status: str, from_place: str, change: dict[str, Any]) -> 
         return f"{'+'.join(action.items)}->{change['tried']['result'] or 'tidak ada'}" if "tried" in change else "+".join(action.items)
     if isinstance(action, Say):
         return f"ke {action.target_id}"
+    if isinstance(action, Give):
+        return f"{int(status == 'done')} {action.item} ke {action.target_id}"
+    if isinstance(action, Ask):
+        return f"{action.item} dari {action.target_id}"
     return None
 
 
@@ -635,6 +675,8 @@ def _attempt_action(
         return _walk(state, being, action, land)
     if isinstance(action, Combine):
         return _combine(state, being, action, land)
+    if isinstance(action, Give):
+        return _give(state, being, action, view)
     if isinstance(action, Move):
         dry = action.steps == 2 and not has(state, being, "jar")
         if dry and not being.carrying["water"]:
@@ -666,7 +708,7 @@ def _attempt_action(
         if not being.carrying["fiber"]:
             return "failed", "butuh_satu_fiber", change
         return "done", None, {**change, "carrying": {"fiber": -1}, "used": {"fiber": 1}}
-    if isinstance(action, Say) and action.target_id not in {s.id for s in view.present}:
+    if isinstance(action, (Say, Ask)) and action.target_id not in {s.id for s in view.present}:
         return "failed", "penerima_tidak_hadir", change
     return "done", None, change
 
@@ -718,6 +760,11 @@ def _act(ctx: DayContext) -> None:
                 message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text
             )
             ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
+        if status == "done" and isinstance(action, Ask):
+            request = Request(
+                request_id=f"minta-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, item=action.item
+            )
+            ctx.emit("goods_asked", request.model_dump(mode="json"), cause_id=done)
         if source in PLAN_SOURCES:
             finished = step + 1 == len(being.plan.steps)
             if status != "done" or finished:
@@ -906,6 +953,7 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
         being.withheld = [*being.withheld, *(n for n in _suspects(s, being, shown) if n not in being.withheld)]
     if answered or blocked:
         being.inbox = [m for m in being.inbox if m.message_id not in shown]
+        being.asked_of_me = [r for r in being.asked_of_me if r.request_id not in shown]
     if answered:
         being.last_plan = None
         being.answered_on = e.day
@@ -1012,6 +1060,16 @@ def _action_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
         being.place_id = change["place_id"]
     if tool := change.get("tool"):
         s.tools[tool["tool_id"]] = Tool.model_validate(tool)
+    if given := change.get("given"):
+        target = s.beings[given["to"]]
+        if target.place_id != place.place_id or target is being:
+            raise ValueError(f"{target.agent_id} tidak berada di tempat pemberian")
+        if not change.get("tool"):
+            target.carrying[given["item"]] += 1
+        got = Fact(
+            event_id=e.event_id, day=e.day, action="received", status="done", what=f"1 {given['item']} dari {being.agent_id}"
+        )
+        target.facts = [*target.facts, got][-FACTS_KEPT:]
     if tried := change.get("tried"):
         being.tried[tried["pair"]] = tried["result"]
     for name, stock in change.get("seen", {}).items():
@@ -1034,6 +1092,11 @@ def _mark_left(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 
 def _message_sent(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.mail.append(Message.model_validate(p))
+
+
+def _goods_asked(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    request = Request.model_validate(p)
+    s.beings[request.recipient].asked_of_me.append(request)
 
 
 def _agent_day(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -1079,6 +1142,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "action_done": _action_done,
     "mark_left": _mark_left,
     "message_sent": _message_sent,
+    "goods_asked": _goods_asked,
     "agent_day": _agent_day,
     "day_closed": _day_closed,
     "item_done": _item_done,

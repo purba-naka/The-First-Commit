@@ -17,10 +17,12 @@ from .worlds.natural_types import (
     MAX_TEXT,
     NATURAL_RULES,
     TEXT_LIMITS,
+    SHARE_RULES,
     USEFUL_RULES,
     WIDE_RULES,
     Combine,
     Fact,
+    Give,
     Goal,
     GoalVersion,
     Known,
@@ -31,6 +33,7 @@ from .worlds.natural_types import (
     Note,
     NoteVersion,
     PlanEnd,
+    Request,
     Seen,
     StandingPlan,
     Tool,
@@ -97,6 +100,13 @@ def fullest_new(version: str) -> NaturalObservation:
         change |= {"tools": [tool] * BASKET_LIMIT, "tools_here": [tool] * 10 * BASKET_LIMIT, "carry_limit": BASKET_LIMIT}
         change["tried"] = {f"{'x' * 16}+{i:016d}": "basket" for i in range(TRIED_SHOWN)}
         change["plan"] = base.plan.model_copy(update={"steps": [Combine(kind="combine", items=["fiber", "fiber"])] * 7})
+    if rules in SHARE_RULES:
+        bag = {thing: 2 for thing in GOODS}
+        change["present"] = [Seen(id=name, resting=False, carrying=bag, tools=["basket"] * BASKET_LIMIT) for name in BEINGS[:-1]]
+        change["requests"] = [
+            Request(request_id=f"minta-a10-d{i:04d}", sender="a10", recipient="a10", day=9999, item="x" * 16) for i in range(SHOWN["requests"])
+        ]
+        change["plan"] = base.plan.model_copy(update={"steps": [Give(kind="give", target_id="a10", item="x" * 16)] * 7})
     return base.model_copy(update=change)
 
 

@@ -9,6 +9,8 @@ from .natural_types import (
     CARRY_LIMIT,
     KEEP_PLAN_RULES,
     PLAN_ACTION_KINDS,
+    SHARE_ACTION_KINDS,
+    SHARE_RULES,
     USEFUL_ACTION_KINDS,
     USEFUL_RULES,
     WIDE_RULES,
@@ -25,6 +27,7 @@ PLAN_PROMPT = "alam-id-9"
 WIDE_PROMPT = "alam-id-10"
 USEFUL_PROMPT = "alam-id-11"
 WIDE_USEFUL_PROMPT = "alam-id-12"
+SHARE_PROMPT = "alam-id-13"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -38,12 +41,13 @@ RULES_OF_PROMPT = {
     WIDE_PROMPT: "natural-7",
     USEFUL_PROMPT: "natural-8",
     WIDE_USEFUL_PROMPT: "natural-9",
+    SHARE_PROMPT: "natural-10",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
-    "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT,
+    "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -160,6 +164,20 @@ _USEFUL_CARRY_LINE = (
     "- Kamu dapat membawa paling banyak carry_limit unit gabungan, termasuk alat.\n"
     "- Alat memakan satu tempat bawaan dan aus setelah 30 hari. Akibat alat yang kamu bawa tertulis di your_tools."
 )
+_SHARE_LINE = (
+    "- present memuat individu lain di lokasimu, serta barang dan alat yang mereka bawa saat pengamatan. Mereka juga dapat "
+    "melihat bawaanmu."
+)
+_SHARE_TEXTS = {
+    "give": (
+        "give: serahkan satu unit milikmu ke satu individu yang hadir di lokasimu, sebut target_id dan item. Bisa barang atau "
+        "alat. Langsung masuk ke bawaannya. Gagal bila ia sudah pergi, sedang tidur, atau bawaannya penuh."
+    ),
+    "ask": (
+        "ask: minta satu unit dari satu individu yang hadir di lokasimu, sebut target_id dan item. Ia melihatnya paling cepat "
+        "besok di requests_from_others, dan boleh mengabaikannya."
+    ),
+}
 _WIDE_TEXTS = {
     "observe": "observe: melihat isi semua lokasi tetangga hari ini. Hasilnya masuk ke places_you_know mulai besok.",
     "move": "move: pindah ke satu lokasi tetangga, sebut to dengan namanya. Jalur biasa bebas dilewati. Jalur kering memakai satu water milikmu.",
@@ -180,6 +198,10 @@ _USEFUL_STEPS = _TEXTS[PLAN_PROMPT]["set_plan"].replace(
 _TEXTS[WIDE_PROMPT] = _TEXTS[PLAN_PROMPT] | _WIDE_TEXTS
 _TEXTS[USEFUL_PROMPT] = _TEXTS[PLAN_PROMPT] | _USEFUL_TEXTS | {"set_plan": _USEFUL_STEPS}
 _TEXTS[WIDE_USEFUL_PROMPT] = _TEXTS[USEFUL_PROMPT] | _WIDE_TEXTS | {"move": _WIDE_TEXTS["move"] + _WATER_WAY}
+_SHARE_STEPS = _USEFUL_STEPS.replace("take, drop dan combine.", "take, drop, combine dan give.").replace(
+    "saat itu terjadi.", "saat itu terjadi. message_received juga menyala bila ada permintaan barang."
+)
+_TEXTS[SHARE_PROMPT] = _TEXTS[WIDE_USEFUL_PROMPT] | _SHARE_TEXTS | {"set_plan": _SHARE_STEPS}
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -214,6 +236,8 @@ _ENERGY = (
 def action_kinds(version: str) -> tuple[str, ...]:
     """Daftar ini ikut diundi menjadi urutan opsi, jadi daftar versi lama tidak boleh bertambah."""
     rules = RULES_OF_PROMPT[version]
+    if rules in SHARE_RULES:
+        return SHARE_ACTION_KINDS
     if rules in USEFUL_RULES:
         return USEFUL_ACTION_KINDS
     return PLAN_ACTION_KINDS if rules in KEEP_PLAN_RULES else ACTION_KINDS
@@ -317,6 +341,9 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         found["room_left"] = max(0, obs.carry_limit - sum(obs.carrying.values()) - len(obs.tools))
     else:
         place["capacity"] = room
+    if rules in SHARE_RULES:
+        place["present"] = [{"id": s.id, "resting": s.resting, "carrying": s.carrying, "tools": s.tools} for s in obs.present]
+        found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
     return found
 
 
@@ -326,7 +353,8 @@ def _new_world(base: str, version: str) -> str:
     stock = _USEFUL_STOCK_LINE if useful else _WIDE_STOCK_LINE
     ring = "- Ada lima lokasi yang tersambung melingkar."
     base = base.replace(_PLACES_LINE, f"{_WIDE_LINE if wide else ring}\n{stock}")
-    return base.replace(_CARRY_LINE, _USEFUL_CARRY_LINE) if useful else base
+    lines = f"{_USEFUL_CARRY_LINE}\n{_SHARE_LINE}" if rules in SHARE_RULES else _USEFUL_CARRY_LINE
+    return base.replace(_CARRY_LINE, lines) if useful else base
 
 
 def build_natural_messages(
@@ -359,5 +387,5 @@ def build_natural_messages(
 def carried_ids(body: bytes) -> list[str]:
     data = json.loads(json.loads(body)["messages"][-1]["content"])
     lists = ("marks_from_others_or_you", "messages_from_others", "your_goals", "your_notes", "what_happened_to_you")
-    found = [entry["id"] for name in lists for entry in data[name]]
+    found = [entry["id"] for name in lists for entry in data[name]] + [r["id"] for r in data.get("requests_from_others", [])]
     return [*found, data["your_plan"]["id"]] if data["your_plan"] else found

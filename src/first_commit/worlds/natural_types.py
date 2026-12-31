@@ -27,10 +27,12 @@ TEXT_LIMITS = {
     "natural-7": {"say": 240, "own": 320},
     "natural-8": {"say": 240, "own": 320},
     "natural-9": {"say": 240, "own": 320},
+    "natural-10": {"say": 240, "own": 320},
 }
 
-WIDE_RULES = frozenset({"natural-7", "natural-9"})
-USEFUL_RULES = frozenset({"natural-8", "natural-9"})
+SHARE_RULES = frozenset({"natural-10"})
+WIDE_RULES = frozenset({"natural-7", "natural-9"}) | SHARE_RULES
+USEFUL_RULES = frozenset({"natural-8", "natural-9"}) | SHARE_RULES
 KEEP_PLAN_RULES = frozenset({"natural-6"}) | WIDE_RULES | USEFUL_RULES
 TOOL_DAYS = 30
 BASKET_LIMIT = 7
@@ -110,6 +112,18 @@ class Combine(Strict):
     items: list[Name] = Field(min_length=2, max_length=2)
 
 
+class Give(Strict):
+    kind: Literal["give"]
+    target_id: str = Field(max_length=10)
+    item: Name
+
+
+class Ask(Strict):
+    kind: Literal["ask"]
+    target_id: str = Field(max_length=10)
+    item: Name
+
+
 class LeaveMark(Strict):
     kind: Literal["leave_mark"]
     text: ShortText
@@ -127,7 +141,7 @@ class Rest(Strict):
 
 
 Step = Annotated[Observe | Move | Take | Drop | NoOp, Field(discriminator="kind")]
-NewStep = Annotated[MoveTo | TakeAny | DropAny | Combine, Field(discriminator="kind")]
+NewStep = Annotated[MoveTo | TakeAny | DropAny | Combine | Give, Field(discriminator="kind")]
 AnyStep = Step | NewStep
 
 
@@ -158,10 +172,11 @@ Action = Annotated[
 PlanAction = Annotated[
     Observe | NoOp | Move | Take | Drop | LeaveMark | Say | Rest | SetPlan | CancelPlan | ContinuePlan, Field(discriminator="kind")
 ]
-AnyAction = PlanAction | Annotated[MoveTo | TakeAny | DropAny | Combine | AnyPlan, Field(discriminator="kind")]
+AnyAction = PlanAction | Annotated[MoveTo | TakeAny | DropAny | Combine | Give | Ask | AnyPlan, Field(discriminator="kind")]
 ACTION_KINDS = ("observe", "no_op", "move", "take", "drop", "leave_mark", "say", "rest", "set_plan", "cancel_plan")
 PLAN_ACTION_KINDS = (*ACTION_KINDS, "continue_plan")
 USEFUL_ACTION_KINDS = (*PLAN_ACTION_KINDS, "combine")
+SHARE_ACTION_KINDS = (*USEFUL_ACTION_KINDS, "give", "ask")
 
 
 class CreateGoal(Strict):
@@ -221,14 +236,15 @@ class PlanDecision(Decision):
     action: PlanAction
 
 
-def _shape(name: str, *moves: Any) -> type[PlanDecision]:
-    """Bentuk jawaban satu versi aturan: hanya tindakan yang memang ada di dunia itu."""
+def _shape(name: str, *moves: Any, outside: Any = None) -> type[PlanDecision]:
+    """Bentuk jawaban satu versi aturan: hanya tindakan yang memang ada di dunia itu. outside tidak boleh menjadi langkah."""
     steps = Annotated[Observe | NoOp, Field()]
     for move in moves:
         steps = steps | move
     options = Annotated[steps, Field(discriminator="kind")]
     plan = create_model(f"{name}Plan", __base__=SetPlan, steps=(list[options], Field(min_length=1, max_length=7)))
-    action = Annotated[steps | LeaveMark | Say | Rest | plan | CancelPlan | ContinuePlan, Field(discriminator="kind")]
+    others = steps | LeaveMark | Say | Rest | plan | CancelPlan | ContinuePlan
+    action = Annotated[others if outside is None else others | outside, Field(discriminator="kind")]
     return create_model(name, __base__=PlanDecision, action=(action, ...))
 
 
@@ -237,6 +253,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
     "natural-8": _shape("UsefulDecision", Move, TakeAny, DropAny, Combine),
     "natural-9": _shape("WideUsefulDecision", MoveTo, TakeAny, DropAny, Combine),
+    "natural-10": _shape("SharingDecision", MoveTo, TakeAny, DropAny, Combine, Give, outside=Ask),
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -285,6 +302,14 @@ class Message(Strict):
     recipient: str
     day: int
     text: str
+
+
+class Request(Strict):
+    request_id: str
+    sender: str
+    recipient: str
+    day: int
+    item: str
 
 
 class GoalVersion(Strict):
@@ -402,6 +427,7 @@ class Being(Strict):
     withheld: list[str] = []
     last_view: LocalView | None = None
     places_seen: dict[str, Known] = {}
+    asked_of_me: list[Request] = []
     tried: dict[str, str | None] = {}
 
     @field_validator("plan_ended", mode="before")
@@ -437,8 +463,16 @@ class Acted(Strict):
 
 
 class Seen(Strict):
+    """carrying dan tools hanya terisi sejak natural-10, dan tidak ditulis ke event lama."""
+
     id: str
     resting: bool
+    carrying: dict[Good, int] | None = None
+    tools: list[ToolKind] | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _without(("carrying", "tools"), handler(self))
 
 
 class NaturalObservation(Strict):
@@ -467,6 +501,7 @@ class NaturalObservation(Strict):
     tools_here: list[Tool] | None = None
     tried: dict[str, str | None] | None = None
     carry_limit: int | None = None
+    requests: list[Request] | None = None
 
 
 class Flow(Strict):
