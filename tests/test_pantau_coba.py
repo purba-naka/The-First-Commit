@@ -70,6 +70,21 @@ def test_the_replayed_days_equal_the_real_ones(wide_world):
         assert now["seen"] == {name: {k: [v.day, v.stock] for k, v in b.places_seen.items()} for name, b in real.beings.items()}
 
 
+@pytest.mark.parametrize(("state", "held", "shown", "alarm"), [("inactive", True, "dijeda sebentar", False), ("inactive", False, "inactive", True), ("active", False, "berjalan", False)])
+def test_a_pause_for_the_pilot_is_not_shown_as_a_failure(tmp_path, monkeypatch, state, held, shown, alarm):
+    flag = tmp_path / "jeda"
+    if held:
+        flag.touch()
+    monkeypatch.setattr(pantau, "HELD", flag)
+    monkeypatch.setattr(pantau.subprocess, "run", lambda *_, **__: type("Done", (), {"stdout": state + "
+"}))
+    world = pantau.World(tmp_path, tmp_path / "x.sqlite")
+    world.service, world.closed = pantau.service_state(), 5
+    view = pantau.View(world, 250)
+    assert shown in "".join(text for text, _ in view._title(120))
+    assert any("tidak berjalan" in line for line in world.alerts(250)) == alarm
+
+
 def test_the_drawing_has_every_road_in_a_straight_line():
     assert {(frozenset(road[:2]), road[2]) for road in pantau.ROADS} == {(frozenset(road[:2]), road[2]) for road in WIDE_PATHS}
     for a, b, _ in pantau.ROADS:

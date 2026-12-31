@@ -68,6 +68,7 @@ GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menu
          "complete": "menyelesaikan tujuan", "abandon": "meninggalkan tujuan"}
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
           ("5", "Reboot server", 30), ("6", "Tutup dan buka pengiriman", 40), ("7", "Jeda", 50), ("8", "Backup malam", 56))
+HELD = Path("/run/first-commit-coba-jeda")
 ZONE = timezone(timedelta(hours=7))
 Line = list[tuple[str, str]]
 
@@ -426,7 +427,8 @@ def follow(now: dict, kind: str, p: dict, day: int) -> None:
 def service_state() -> str:
     try:
         done = subprocess.run(["systemctl", "is-active", "first-commit-coba"], capture_output=True, text=True, timeout=3)
-        return done.stdout.strip()
+        state = done.stdout.strip()
+        return "jeda" if state != "active" and HELD.exists() else state
     except (OSError, subprocess.SubprocessError):
         return ""
 
@@ -525,7 +527,7 @@ class View:
     def _title(self, width: int) -> Line:
         world = self.world
         name = f" THE FIRST COMMIT · {clean(world.folder.name)}"
-        mark = {"active": ("● berjalan", "baik"), "": ("○ status tidak diketahui", "dim")}.get(world.service, (f"● {world.service}", "bahaya"))
+        mark = {"active": ("● berjalan", "baik"), "jeda": ("● dijeda sebentar untuk pilot, lanjut sendiri", "awas"), "": ("○ status tidak diketahui", "dim")}.get(world.service, (f"● {world.service}", "bahaya"))
         if world.closed >= self.target:
             mark = ("● selesai", "aksen")
         right = f"{clock(time.time())} WIB "
