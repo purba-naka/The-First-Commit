@@ -15,8 +15,10 @@ echo "layanan: $(systemctl is-active first-commit-uji)"
 for d in */; do
   n=${d%/}
   [ -f "$n/runs/$n/keeper.json" ] || continue
-  "${SEBAGAI[@]}" python3 -I -c 'import json,sys;s=json.load(open(sys.argv[1]));print(f"{sys.argv[2]:<12} hari {s.get(\"day\",0)}  {s.get(\"note\",\"\")}")' \
-    "$n/runs/$n/keeper.json" "$n"
+  "${SEBAGAI[@]}" python3 -I -c 'import json, sys
+s = json.load(open(sys.argv[1], encoding="utf-8"))
+print(sys.argv[2].ljust(11), "hari", s.get("day", 0), "·", s.get("note", ""))' "$n/runs/$n/keeper.json" "$n"
 done
-[ ! -f keadaan.json ] || cat keadaan.json
-echo
+[ ! -f keadaan.json ] || "${SEBAGAI[@]}" python3 -I -c 'import json
+s = json.load(open("keadaan.json", encoding="utf-8"))
+print("terakhir", s["at"], "·", s["note"])'
