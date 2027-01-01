@@ -68,6 +68,9 @@ def _new_feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, An
         options.append({"kind": "ask", "target_id": friend.id, "item": some(["fiber", "water", *(friend.carrying or {}), *(friend.tools or [])])})
         options += [{"kind": "give", "target_id": r.sender, "item": r.item} for r in obs.requests] * 2
         steps.insert(1, {"kind": "give", "target_id": friend.id, "item": "fiber"})
+    if obs.site is not None:
+        options += [{"kind": "build", "item": item} for item in mine] * 3
+        steps.insert(0, {"kind": "build", "item": some(obs.site.needs)})
     if obs.plan:
         options += [{"kind": "continue_plan", "plan_id": obs.plan.plan_id}] * 2
     return options

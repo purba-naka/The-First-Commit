@@ -43,7 +43,7 @@ def replay(source: RunStore, from_day: int = 0) -> ReplayResult:
     except UnsupportedWorld as error:
         raise ReplayMismatch(str(error)) from None
     natural = manifest.world_kind == NATURAL
-    first = manifest.fork.fork_day if not natural and manifest.fork else 0
+    first = manifest.fork.fork_day if not natural and manifest.fork else manifest.origin.day if natural and manifest.origin else 0
     start = source.checkpoint(max(from_day, first))
     recorded = source.events(after=start.log_seq)
     check_sequence(recorded, start.log_seq)

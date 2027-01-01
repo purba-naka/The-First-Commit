@@ -8,11 +8,12 @@ from .pricing import PriceVersion, max_cost_ae
 from .providers.cosmosin import TEMPLATE_OVERHEAD_TOKENS
 from .providers.natural import NaturalTransport
 from .worlds.natural import SHOWN
-from .worlds.natural_land import GOODS, WIDE_CAPACITY
+from .worlds.natural_land import GOODS, SITES, WIDE_CAPACITY
 from .worlds.natural_prompt import NATURAL_MAX_OUTPUT, RULES_OF_PROMPT, TRIED_SHOWN
 from .worlds.natural_types import (
     BASKET_LIMIT,
     BEINGS,
+    BUILD_RULES,
     CARRY_LIMIT,
     MAX_TEXT,
     NATURAL_RULES,
@@ -35,6 +36,7 @@ from .worlds.natural_types import (
     PlanEnd,
     Request,
     Seen,
+    Site,
     StandingPlan,
     Tool,
 )
@@ -107,6 +109,11 @@ def fullest_new(version: str) -> NaturalObservation:
             Request(request_id=f"minta-a10-d{i:04d}", sender="a10", recipient="a10", day=9999, item="x" * 16) for i in range(SHOWN["requests"])
         ]
         change["plan"] = base.plan.model_copy(update={"steps": [Give(kind="give", target_id="a10", item="x" * 16)] * 7})
+    if rules in BUILD_RULES:
+        kind, needs = SITES["gimo"]
+        partly = {item: need - 1 for item, need in needs.items()}
+        change["site"] = Site(place_id="gimo", kind=kind, needs=needs, placed=partly, placed_by=dict.fromkeys(BEINGS, 99))
+        change["known_places"] = [k.model_copy(update={"site": "workshop, sudah jadi"}) for k in change["known_places"]]
     return base.model_copy(update=change)
 
 

@@ -15,7 +15,7 @@ from .store import RunStore
 from .worlds import NATURAL, require_laboratory
 from .worlds.natural import build_natural_manifest
 from .worlds.natural_prompt import NATURAL_PROMPT, SAVINGS_PROMPT, SAVINGS_PROMPTS
-from .worlds.natural_types import NaturalConfig, NaturalFixture
+from .worlds.natural_types import NaturalConfig, NaturalFixture, NaturalOrigin
 
 DB_NAME = "world.sqlite"
 
@@ -46,6 +46,20 @@ def create_run(
     return path, Engine.create(RunStore(path / DB_NAME, clock), manifest, clock, gateway, portraits)
 
 
+def origin_of(parent: Path) -> NaturalOrigin:
+    """Membaca dunia induk tanpa mengubahnya. Hari yang belum ditutup tidak bisa dilanjutkan."""
+    with RunStore.read_only(parent) as store:
+        manifest, state = store.manifest(), store.checkpoint()
+        if manifest.world_kind != NATURAL or not manifest.config.refill:
+            raise ValueError(f"{parent} bukan dunia natural dengan tabungan")
+        if store.events(after=state.log_seq):
+            raise ValueError(f"hari {state.day + 1} di {manifest.run_id} belum ditutup")
+        state = state.model_copy(update={"observations": {}, "turns": {}, "order": [], "chosen": {}, "acted": {}, "closed": {}})
+        return NaturalOrigin(
+            run_id=manifest.run_id, world_id=manifest.world_id, rules_version=manifest.rules_version, day=state.day, state=state
+        )
+
+
 def create_natural_run(
     runs_dir: Path,
     config: NaturalConfig,
@@ -55,6 +69,7 @@ def create_natural_run(
     run_id: str | None = None,
     observer: Callable[[RunStore], None] | None = None,
     prompt_version: str = NATURAL_PROMPT,
+    origin: NaturalOrigin | None = None,
 ) -> tuple[Path, Engine]:
     now, live = clock.utcnow(), config.mode == "live"
     if live != (access is not None):
@@ -68,7 +83,7 @@ def create_natural_run(
     if config.refill == "tabungan" and prompt_version not in SAVINGS_PROMPTS:
         prompt_version = SAVINGS_PROMPT
     provider = describe_provider(model_id, prompt_version)
-    manifest = build_natural_manifest(config, now.isoformat(), run_id, fixture, provider)
+    manifest = build_natural_manifest(config, now.isoformat(), run_id, fixture, provider, origin)
     gateway = open_live_gateway(access, manifest, clock) if live else None
     path.mkdir(parents=True, exist_ok=True)
     (path / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8", newline="\n")

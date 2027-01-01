@@ -9,6 +9,8 @@ SEBAGAI=(setpriv --reuid=firstcommit-coba --regid=firstcommit-coba --init-groups
   HOME="$DATA" LANG=C.UTF-8 TERM="${TERM:-xterm-256color}")
 if [ "${1:-}" = pantau ]; then
   shift
+  INDUK=$(sed -n 's/^FIRST_COMMIT_CONTINUE_FROM=//p' /etc/first-commit-coba/env)
+  [ -z "$INDUK" ] || set -- --sebelum "$INDUK" "$@"
   exec "${SEBAGAI[@]}" python3 -I /opt/first-commit-coba/deploy/coba/pantau.py \
     "$DATA/runs/${NAMA:-coba}" "$DATA/private/billing.sqlite" --target 250 "$@"
 fi

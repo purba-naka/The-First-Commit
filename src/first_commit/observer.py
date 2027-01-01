@@ -8,7 +8,7 @@ from typing import Any
 
 from .models import Event
 from .store import RunStore
-from .worlds.natural_types import SHARE_ACTION_KINDS, NaturalManifest
+from .worlds.natural_types import BUILD_ACTION_KINDS, NaturalManifest
 
 HISTORY = "natural_history.json"
 WINDOW_DAYS = 30
@@ -182,7 +182,7 @@ def _tried(store: RunStore, rows: list[dict[str, Any]]) -> dict[str, dict[str, i
             kind = (json.loads(body) if isinstance(body, str) else body)["action"]["kind"]
         except (ValueError, KeyError, TypeError):
             kind = None
-        counts = found.setdefault(kind if kind in SHARE_ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
+        counts = found.setdefault(kind if kind in BUILD_ACTION_KINDS else "tidak terbaca", {"valid": 0, "tried": 0})
         counts["tried"] += 1
         counts["valid"] += bool(row["decision"]["valid"])
     return dict(sorted(found.items()))

@@ -23,7 +23,7 @@ from ..psyche import (
 )
 from ..reducer import EventGap, ReducerError
 from ..rng import SplitMix64
-from .natural_land import DRY, WATER, Land, land_of
+from .natural_land import BRIDGED, DRY, PLAIN, WATER, Land, land_of
 from .natural_prompt import DECAY_RULES, RULES_OF_PROMPT, SAVINGS_PROMPTS
 from .natural_types import (
     ACTION,
@@ -34,12 +34,16 @@ from .natural_types import (
     KEEP_PLAN_RULES,
     MARK_DAYS,
     PLACES,
+    SITE_DAYS,
+    SITE_LOSS_EVERY,
     STEP,
     THINGS,
     TOOL_DAYS,
+    WORKSHOP_DAYS,
     Acted,
     Ask,
     Being,
+    Build,
     CancelPlan,
     Chosen,
     Combine,
@@ -62,6 +66,7 @@ from .natural_types import (
     NaturalItem,
     NaturalManifest,
     NaturalObservation,
+    NaturalOrigin,
     NaturalState,
     Note,
     Observe,
@@ -72,6 +77,7 @@ from .natural_types import (
     Say,
     Seen,
     SetPlan,
+    Site,
     StandingPlan,
     Take,
     Tool,
@@ -89,7 +95,7 @@ ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
 MEASURED_RULES = frozenset({"natural-4", "natural-5"}) | KEEP_PLAN_RULES
 PLAN_SOURCES = ("standing_plan", "continued_plan")
-NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests")
+NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -115,7 +121,29 @@ def place_beings(config: NaturalConfig, starts: tuple[str, ...] = PLACES) -> dic
     return {agent_id: starts[index // 2] for index, agent_id in enumerate(order)}
 
 
+def continued_state(manifest: NaturalManifest) -> NaturalState:
+    """Keadaan induk pada akhir harinya, dengan identitas, ledger dan bangunan milik dunia lanjutan."""
+    origin, config, land = manifest.origin, manifest.config, land_of(manifest.rules_version)
+    state = origin.state.model_copy(deep=True)
+    if land is None or set(state.places) != set(land.capacity) or things_of(state) != land.things:
+        raise ValueError(f"dunia {origin.rules_version} tidak bisa dilanjutkan dengan {manifest.rules_version}")
+    for being in state.beings.values():
+        being.energy_ae = 0
+    fresh = {
+        "world_id": manifest.world_id, "horizon": config.days, "log_seq": 0, "queue": day_schedule(origin.day + 1),
+        "observations": {}, "turns": {}, "order": [], "chosen": {}, "acted": {}, "closed": {}, "corrected": {},
+        "cycle_id": None, "energy_period": 0, "savings_cap_ae": config.energy_ae if config.refill == "tabungan" else None,
+    }
+    sites = {
+        place_id: state.sites.get(place_id) or Site(place_id=place_id, kind=kind, needs=dict(needs), placed=dict.fromkeys(needs, 0))
+        for place_id, (kind, needs) in land.sites.items()
+    }
+    return state.model_copy(update=fresh | {"sites": sites})
+
+
 def initial_state(manifest: NaturalManifest) -> NaturalState:
+    if manifest.origin:
+        return continued_state(manifest)
     config, land = manifest.config, land_of(manifest.rules_version)
     homes = place_beings(config, land.starts if land else PLACES)
     capacity = land.capacity if land else {
@@ -138,6 +166,10 @@ def initial_state(manifest: NaturalManifest) -> NaturalState:
             )
             for agent_id in BEINGS
         },
+        sites={
+            place_id: Site(place_id=place_id, kind=kind, needs=dict(needs), placed=dict.fromkeys(needs, 0))
+            for place_id, (kind, needs) in (land.sites if land else {}).items()
+        },
     )
 
 
@@ -147,6 +179,7 @@ def build_natural_manifest(
     run_id: str,
     fixture: NaturalFixture | None,
     provider: dict[str, Any],
+    origin: NaturalOrigin | None = None,
 ) -> NaturalManifest:
     if (config.mode == "fixture") != (fixture is not None):
         raise ValueError("mode fixture butuh fixture, mode live tidak boleh memakainya")
@@ -168,6 +201,10 @@ def build_natural_manifest(
         content["run_id"] = run_id
     if measured := rules in MEASURED_RULES:
         content["measures_text"] = True
+    if origin:
+        content["origin"] = {
+            "world_id": origin.world_id, "day": origin.day, "state": hashlib.sha256(origin.state.model_dump_json().encode()).hexdigest(),
+        }
     seal = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
     rng = SplitMix64.from_seed(config.seed, "audit")
     return NaturalManifest(
@@ -180,6 +217,7 @@ def build_natural_manifest(
         audit={"agent_id": BEINGS[rng.next() % len(BEINGS)], "day": 1 + rng.next() % (min(config.days, 30) if config.refill else config.days)},
         content_sha256=seal,
         measures_text=measured or None,
+        origin=origin,
         **provider,
     )
 
@@ -230,13 +268,20 @@ def _open(ctx: DayContext) -> None:
         ctx.emit("tool_worn", {"tool_id": tool.tool_id, "kind": tool.kind, "holder": tool.holder})
     for mark in [m for _, m in sorted(state.marks.items()) if m.day + MARK_DAYS < day]:
         ctx.emit("mark_expired", {"mark_id": mark.mark_id, "place_id": mark.place_id})
+    for place_id, site in sorted(state.sites.items()):
+        if site.stands_until is not None and site.stands_until < day:
+            ctx.emit("site_gone", {"place_id": place_id, "kind": site.kind})
+        elif site.stands_until is None and day % SITE_LOSS_EVERY == 0 and any(site.placed.values()):
+            units = [item for item, qty in site.placed.items() for _ in range(qty)]
+            pick = SplitMix64.from_seed(ctx.manifest.config.seed, f"bangunan:{place_id}:{day}").next() % len(units)
+            ctx.emit("site_worn", {"place_id": place_id, "item": units[pick]})
     things = things_of(state)
     kept = {(place_id, thing): place.stock[thing] for place_id, place in state.places.items() for thing in things}
     for index, (place_id, place) in enumerate(state.places.items()):
         for thing in things:
             if place.waiting[thing]:
                 ctx.emit("drop_released", {"place_id": place_id, "item": thing, "qty": place.waiting[thing]})
-            if place.stock[thing] < place.capacity[thing] and (land is None or (day + index) % land.grows[thing] == 0):
+            if place.stock[thing] < place.capacity[thing] and (land is None or (day + index) % _pace(state, place_id, land.grows[thing]) == 0):
                 ctx.emit("regrown", {"place_id": place_id, "item": thing, "qty": 1})
     old = [pair for pair, qty in kept.items() if qty]
     if land and old:
@@ -289,6 +334,20 @@ def has(state: NaturalState, being: Being, kind: str) -> bool:
     return any(t.kind == kind for t in held(state, being.agent_id))
 
 
+def standing(state: NaturalState, place_id: str, kind: str) -> bool:
+    site = state.sites.get(place_id)
+    return site is not None and site.kind == kind and site.stands_until is not None
+
+
+def _pace(state: NaturalState, place_id: str, days: int) -> int:
+    return max(1, days // 2) if standing(state, place_id, "garden") else days
+
+
+def _road(state: NaturalState, land: Land, start: str, end: str) -> str | None:
+    kind = land.paths[start].get(end)
+    return PLAIN if {start, end} == BRIDGED and standing(state, "gimo", "bridge") else kind
+
+
 def carry_limit(state: NaturalState, being: Being) -> int:
     return BASKET_LIMIT if has(state, being, "basket") else CARRY_LIMIT
 
@@ -297,9 +356,9 @@ def load(state: NaturalState, being: Being) -> int:
     return sum(being.carrying.values()) + len(held(state, being.agent_id))
 
 
-def _neighbours(place_id: str, land: Land | None) -> dict[str, str]:
+def _neighbours(state: NaturalState, place_id: str, land: Land | None) -> dict[str, str]:
     if land and land.paths:
-        return dict(land.paths[place_id])
+        return {name: _road(state, land, place_id, name) for name in land.paths[place_id]}
     index = PLACES.index(place_id)
     return {"-1": PLACES[index - 1], "1": PLACES[(index + 1) % len(PLACES)]}
 
@@ -316,6 +375,8 @@ def _new_senses(state: NaturalState, being: Being, day: int, land: Land | None) 
         senses["carry_limit"] = carry_limit(state, being)
     if land and land.shares:
         senses["requests"] = being.asked_of_me[: SHOWN["requests"]]
+    if land and land.sites:
+        senses["site"] = state.sites.get(being.place_id)
     return senses
 
 
@@ -347,7 +408,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
         place_id=being.place_id,
         stock=dict(place.stock),
         capacity=dict(place.capacity),
-        neighbours=_neighbours(being.place_id, land),
+        neighbours=_neighbours(state, being.place_id, land),
         present=[
             _seen(state, other, land)
             for other in state.beings.values()
@@ -577,7 +638,7 @@ def _nothing() -> dict[str, Any]:
 
 
 def _walk(state: NaturalState, being: Being, action: MoveTo, land: Land) -> tuple[str, str | None, dict]:
-    change, path = _nothing(), land.paths[being.place_id].get(action.to)
+    change, path = _nothing(), _road(state, land, being.place_id, action.to)
     if path is None:
         return "failed", "bukan_tetangga", change
     if path == WATER and not has(state, being, "raft"):
@@ -615,7 +676,7 @@ def _combine(state: NaturalState, being: Being, action: Combine, land: Land) -> 
     spent = {item: pair.count(item) for item in pair}
     tool = Tool(
         tool_id=f"alat-{being.agent_id}-d{state.day:03d}", kind=made, made_by=being.agent_id, made_day=state.day,
-        last_day=state.day + TOOL_DAYS, holder=being.agent_id,
+        last_day=state.day + (WORKSHOP_DAYS if standing(state, being.place_id, "workshop") else TOOL_DAYS), holder=being.agent_id,
     )
     return "done", None, {
         **change, "carrying": {item: -qty for item, qty in spent.items()}, "used": spent, "tool": tool.model_dump(mode="json")
@@ -644,6 +705,19 @@ def _give(state: NaturalState, being: Being, action: Give, view: NaturalObservat
     return "done", None, {**change, "carrying": {action.item: -1}}
 
 
+def _build(state: NaturalState, being: Being, action: Build) -> tuple[str, str | None, dict]:
+    change, site = _nothing(), state.sites.get(being.place_id)
+    if site is None:
+        return "failed", "tidak_ada_bangunan", change
+    if site.stands_until is not None:
+        return "failed", "bangunan_sudah_jadi", change
+    if site.placed.get(action.item, 0) >= site.needs.get(action.item, 0):
+        return "failed", "bahan_tidak_dibutuhkan", change
+    if not being.carrying.get(action.item):
+        return "failed", "tidak_punya_barang", change
+    return "done", None, {**change, "carrying": {action.item: -1}, "used": {action.item: 1}, "built": {"item": action.item}}
+
+
 def _what(action: Any, status: str, from_place: str, change: dict[str, Any]) -> str | None:
     if isinstance(action, MoveTo):
         return f"{from_place}->{action.to}"
@@ -660,6 +734,8 @@ def _what(action: Any, status: str, from_place: str, change: dict[str, Any]) -> 
         return f"{int(status == 'done')} {action.item} ke {action.target_id}"
     if isinstance(action, Ask):
         return f"{action.item} dari {action.target_id}"
+    if isinstance(action, Build):
+        return f"{int(status == 'done')} {action.item} ke bangunan"
     return None
 
 
@@ -677,6 +753,8 @@ def _attempt_action(
         return _combine(state, being, action, land)
     if isinstance(action, Give):
         return _give(state, being, action, view)
+    if isinstance(action, Build):
+        return _build(state, being, action)
     if isinstance(action, Move):
         dry = action.steps == 2 and not has(state, being, "jar")
         if dry and not being.carrying["water"]:
@@ -760,6 +838,11 @@ def _act(ctx: DayContext) -> None:
                 message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text
             )
             ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
+        if status == "done" and isinstance(action, Build):
+            site = state.sites[being.place_id]
+            if site.placed == site.needs:
+                payload = {"place_id": site.place_id, "kind": site.kind, "placed_by": dict(site.placed_by), "stands_until": day + SITE_DAYS}
+                ctx.emit("site_done", payload, cause_id=done)
         if status == "done" and isinstance(action, Ask):
             request = Request(
                 request_id=f"minta-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, item=action.item
@@ -848,6 +931,9 @@ def check_invariants(state: NaturalState) -> None:
     for tool in state.tools.values():
         if tool.holder not in state.beings and tool.holder not in state.places or tool.last_day < state.day:
             raise InvariantError(f"hari {state.day}: alat {tool.tool_id} tidak sah")
+    for site in state.sites.values():
+        if any(not 0 <= site.placed[item] <= need for item, need in site.needs.items()) or (site.stands_until or state.day) < state.day:
+            raise InvariantError(f"hari {state.day}: bangunan di {site.place_id} tidak sah")
     for place in state.places.values():
         for thing in things:
             over = not useful and place.stock[thing] + place.waiting[thing] > place.capacity[thing]
@@ -915,7 +1001,10 @@ def _observation_frozen(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.observations[obs.agent_id] = obs
     if obs.known_places is not None:
         near = {thing: qty for thing, qty in obs.stock.items() if qty}
-        s.beings[obs.agent_id].places_seen[obs.place_id] = Known(place_id=obs.place_id, day=e.day, stock=near, paths=obs.neighbours)
+        site = obs.site and f"{obs.site.kind}, {'belum jadi' if obs.site.stands_until is None else 'sudah jadi'}"
+        s.beings[obs.agent_id].places_seen[obs.place_id] = Known(
+            place_id=obs.place_id, day=e.day, stock=near, paths=obs.neighbours, site=site
+        )
 
 
 def _turns_opened(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -1070,11 +1159,17 @@ def _action_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
             event_id=e.event_id, day=e.day, action="received", status="done", what=f"1 {given['item']} dari {being.agent_id}"
         )
         target.facts = [*target.facts, got][-FACTS_KEPT:]
+    if built := change.get("built"):
+        site = s.sites[place.place_id]
+        site.placed[built["item"]] += 1
+        site.placed_by[being.agent_id] = site.placed_by.get(being.agent_id, 0) + 1
     if tried := change.get("tried"):
         being.tried[tried["pair"]] = tried["result"]
     for name, stock in change.get("seen", {}).items():
         before = being.places_seen.get(name)
-        being.places_seen[name] = Known(place_id=name, day=e.day, stock=stock, paths=before and before.paths)
+        being.places_seen[name] = Known(
+            place_id=name, day=e.day, stock=stock, paths=before and before.paths, site=before and before.site
+        )
     s.acted[being.agent_id] = Acted(
         source=p["action_source"], decision_id=p["decision_id"], event_id=e.event_id, status=p["status"]
     )
@@ -1092,6 +1187,27 @@ def _mark_left(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 
 def _message_sent(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.mail.append(Message.model_validate(p))
+
+
+def _site_worn(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    site = s.sites[p["place_id"]]
+    if site.stands_until is not None or site.placed[p["item"]] < 1:
+        raise ValueError(f"bangunan di {site.place_id} tidak bisa melapuk")
+    site.placed[p["item"]] -= 1
+
+
+def _site_done(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    site = s.sites[p["place_id"]]
+    if site.placed != site.needs or site.stands_until is not None:
+        raise ValueError(f"bangunan di {site.place_id} belum lengkap")
+    site.stands_until = p["stands_until"]
+
+
+def _site_gone(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    site = s.sites[p["place_id"]]
+    if site.stands_until is None or site.stands_until >= e.day:
+        raise ValueError(f"bangunan di {site.place_id} belum waktunya runtuh")
+    site.placed, site.placed_by, site.stands_until = dict.fromkeys(site.needs, 0), {}, None
 
 
 def _goods_asked(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -1143,6 +1259,9 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "mark_left": _mark_left,
     "message_sent": _message_sent,
     "goods_asked": _goods_asked,
+    "site_worn": _site_worn,
+    "site_done": _site_done,
+    "site_gone": _site_gone,
     "agent_day": _agent_day,
     "day_closed": _day_closed,
     "item_done": _item_done,

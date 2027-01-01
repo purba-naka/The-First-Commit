@@ -638,6 +638,8 @@ def _keep(args: argparse.Namespace) -> None:
         None if live else load_natural_fixture("natural_observe_demo"),
         log=lambda line: print(line, flush=True),
         prompt_version=VARIANTS[settings.variant],
+        last_day=settings.last_day,
+        continue_from=settings.continue_from,
     )
     for name in ("SIGTERM", "SIGINT"):
         signal.signal(getattr(signal, name), keeper.stop)

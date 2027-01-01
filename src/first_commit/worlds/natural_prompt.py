@@ -6,15 +6,22 @@ from typing import Any
 from ..rng import SplitMix64
 from .natural_types import (
     ACTION_KINDS,
+    BUILD_ACTION_KINDS,
+    BUILD_RULES,
     CARRY_LIMIT,
     KEEP_PLAN_RULES,
     PLAN_ACTION_KINDS,
     SHARE_ACTION_KINDS,
     SHARE_RULES,
+    SITE_DAYS,
+    SITE_LOSS_EVERY,
+    TOOL_DAYS,
     USEFUL_ACTION_KINDS,
     USEFUL_RULES,
     WIDE_RULES,
+    WORKSHOP_DAYS,
     NaturalObservation,
+    Site,
     StandingPlan,
 )
 
@@ -28,6 +35,7 @@ WIDE_PROMPT = "alam-id-10"
 USEFUL_PROMPT = "alam-id-11"
 WIDE_USEFUL_PROMPT = "alam-id-12"
 SHARE_PROMPT = "alam-id-13"
+BUILD_PROMPT = "alam-id-14"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -42,12 +50,13 @@ RULES_OF_PROMPT = {
     USEFUL_PROMPT: "natural-8",
     WIDE_USEFUL_PROMPT: "natural-9",
     SHARE_PROMPT: "natural-10",
+    BUILD_PROMPT: "natural-11",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
-    "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT,
+    "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -178,6 +187,20 @@ _SHARE_TEXTS = {
         "besok di requests_from_others, dan boleh mengabaikannya."
     ),
 }
+_BUILD_LINE = (
+    f"- Beberapa lokasi punya tempat bangunan, terlihat di site: jenisnya, manfaatnya bila jadi, bahan yang masih kurang, dan "
+    f"jumlah yang dipasang tiap individu. Selama belum jadi, satu unit yang terpasang hilang setiap {SITE_LOSS_EVERY} hari. Bangunan "
+    f"yang jadi berdiri {SITE_DAYS} hari, dan manfaatnya berlaku untuk siapa pun."
+)
+_BUILD_TEXT = (
+    "build: pasang satu unit barang yang kamu bawa ke bangunan di lokasimu, sebut item. Hanya bahan yang masih kurang yang "
+    "dapat dipasang."
+)
+_BENEFITS = {
+    "workshop": f"alat yang dibuat di lokasi ini bertahan {WORKSHOP_DAYS} hari, bukan {TOOL_DAYS}",
+    "garden": "barang di lokasi ini pulih dua kali lebih cepat",
+    "bridge": "jalur antara gimo dan osta menjadi jalur biasa",
+}
 _WIDE_TEXTS = {
     "observe": "observe: melihat isi semua lokasi tetangga hari ini. Hasilnya masuk ke places_you_know mulai besok.",
     "move": "move: pindah ke satu lokasi tetangga, sebut to dengan namanya. Jalur biasa bebas dilewati. Jalur kering memakai satu water milikmu.",
@@ -202,6 +225,8 @@ _SHARE_STEPS = _USEFUL_STEPS.replace("take, drop dan combine.", "take, drop, com
     "saat itu terjadi.", "saat itu terjadi. message_received juga menyala bila ada permintaan barang."
 )
 _TEXTS[SHARE_PROMPT] = _TEXTS[WIDE_USEFUL_PROMPT] | _SHARE_TEXTS | {"set_plan": _SHARE_STEPS}
+_BUILD_STEPS = _SHARE_STEPS.replace("combine dan give.", "combine, give dan build.")
+_TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan": _BUILD_STEPS}
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -236,6 +261,8 @@ _ENERGY = (
 def action_kinds(version: str) -> tuple[str, ...]:
     """Daftar ini ikut diundi menjadi urutan opsi, jadi daftar versi lama tidak boleh bertambah."""
     rules = RULES_OF_PROMPT[version]
+    if rules in BUILD_RULES:
+        return BUILD_ACTION_KINDS
     if rules in SHARE_RULES:
         return SHARE_ACTION_KINDS
     if rules in USEFUL_RULES:
@@ -313,6 +340,15 @@ def _visible(obs: NaturalObservation, version: str) -> dict[str, Any]:
     }
 
 
+def _site_facts(site: Site) -> dict[str, Any]:
+    facts: dict[str, Any] = {"kind": site.kind, "benefit": _BENEFITS[site.kind]}
+    if site.stands_until is not None:
+        return {**facts, "done": True, "stands_until": site.stands_until, "placed_by": site.placed_by}
+    missing = {item: need - site.placed[item] for item, need in site.needs.items() if need > site.placed[item]}
+    placed = {item: qty for item, qty in site.placed.items() if qty}
+    return {**facts, "done": False, "still_needed": missing, "placed": placed, "placed_by": site.placed_by}
+
+
 def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str, Any]) -> dict[str, Any]:
     """Menambah yang hanya ada di dunia baru. Barang yang belum pernah terlihat tidak boleh disebut, juga dengan angka nol."""
     rules, place = RULES_OF_PROMPT[version], dict(seen["place"])
@@ -326,7 +362,7 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         names = SplitMix64.from_seed(seed, f"jalur:{obs.agent_id}:{obs.day}").shuffled(sorted(obs.neighbours))
         place["neighbours"] = {name: obs.neighbours[name] for name in names}
         found["places_you_know"] = [
-            {"id": k.place_id, "seen_on": k.day, "stock": k.stock, **({"neighbours": k.paths} if k.paths else {})}
+            {"id": k.place_id, "seen_on": k.day, "stock": k.stock, **({"neighbours": k.paths} if k.paths else {}), **({"site": k.site} if k.site else {})}
             for k in obs.known_places
         ]
     if useful:
@@ -343,6 +379,8 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         place["capacity"] = room
     if rules in SHARE_RULES:
         place["present"] = [{"id": s.id, "resting": s.resting, "carrying": s.carrying, "tools": s.tools} for s in obs.present]
+        if rules in BUILD_RULES:
+            place["site"] = obs.site and _site_facts(obs.site)
         found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
     return found
 
@@ -354,6 +392,8 @@ def _new_world(base: str, version: str) -> str:
     ring = "- Ada lima lokasi yang tersambung melingkar."
     base = base.replace(_PLACES_LINE, f"{_WIDE_LINE if wide else ring}\n{stock}")
     lines = f"{_USEFUL_CARRY_LINE}\n{_SHARE_LINE}" if rules in SHARE_RULES else _USEFUL_CARRY_LINE
+    if rules in BUILD_RULES:
+        lines = lines.replace("aus setelah 30 hari.", "aus setelah 30 hari, kecuali tertulis lain.") + f"\n{_BUILD_LINE}"
     return base.replace(_CARRY_LINE, lines) if useful else base
 
 

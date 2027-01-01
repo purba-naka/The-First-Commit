@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from first_commit.worlds.natural_land import WIDE_PATHS
-from first_commit.worlds.natural_prompt import BOTH_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BOTH_PROMPT, BUILD_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
 from natural_helpers import make_natural
 
 spec = importlib.util.spec_from_file_location("pantau_coba", Path(__file__).resolve().parents[1] / "deploy/coba/pantau.py")
@@ -38,7 +38,7 @@ def test_every_page_shows_every_world(tmp_path, monkeypatch, prompt):
     assert not tools or any(view._tools(holder) for holder in {t.holder for t in tools.values()})
 
 
-@pytest.fixture(params=[WIDE_USEFUL_PROMPT, SHARE_PROMPT])
+@pytest.fixture(params=[WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT])
 def wide_world(tmp_path, monkeypatch, request):
     monkeypatch.setattr(pantau, "service_state", lambda: "active")
     engine = make_natural(path=tmp_path / "world.sqlite", generator="demo", days=45, seed=6, prompt=request.param, refill="tabungan", energy_ae=6_000_000)
@@ -67,6 +67,7 @@ def test_the_replayed_days_equal_the_real_ones(wide_world):
         assert now["at"] == {name: b.place_id for name, b in real.beings.items()}
         assert now["bags"] == {name: b.carrying for name, b in real.beings.items()}
         assert now["tools"] == {name: t.model_dump(mode="json") for name, t in real.tools.items()}
+        assert now["sites"] == {name: s.model_dump(mode="json") for name, s in real.sites.items()}
         assert now["seen"] == {name: {k: [v.day, v.stock] for k, v in b.places_seen.items()} for name, b in real.beings.items()}
 
 

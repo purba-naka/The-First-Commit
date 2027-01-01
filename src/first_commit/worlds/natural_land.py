@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from .natural_types import CAPACITY, PLACES, SHARE_RULES, THINGS, USEFUL_RULES, WIDE_RULES
+from .natural_types import BUILD_RULES, CAPACITY, PLACES, SHARE_RULES, THINGS, USEFUL_RULES, WIDE_RULES
 
 PLAIN, DRY, WATER = "biasa", "kering", "air"
 GOODS = ("water", "fiber", "wood", "clay", "stone")
@@ -38,6 +38,13 @@ RECIPES = {
     ("stone", "wood"): "tool",
 }
 
+SITES = {
+    "miru": ("workshop", {"fiber": 5, "wood": 3, "stone": 1}),
+    "selo": ("garden", {"fiber": 5, "wood": 3, "clay": 1}),
+    "gimo": ("bridge", {"wood": 5, "fiber": 3, "stone": 1}),
+}
+BRIDGED = frozenset({"gimo", "osta"})
+
 
 class Land(NamedTuple):
     things: tuple[str, ...]
@@ -47,6 +54,7 @@ class Land(NamedTuple):
     grows: dict[str, int]
     recipes: dict[tuple[str, str], str]
     shares: bool = False
+    sites: dict[str, tuple[str, dict[str, int]]] = {}
 
 
 def _paths(open_water: bool) -> dict[str, dict[str, str]]:
@@ -73,6 +81,7 @@ def _build(rules: str) -> Land:
         grows={thing: SLOW[thing] if useful else 1 for thing in things},
         recipes=recipes,
         shares=rules in SHARE_RULES,
+        sites=SITES if rules in BUILD_RULES else {},
     )
 
 

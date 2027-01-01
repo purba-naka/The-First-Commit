@@ -222,7 +222,9 @@ class RunStore:
 
     def thin_checkpoints(self, keep_days: int, every: int) -> int:
         return self._db.execute(
-            "DELETE FROM checkpoints WHERE day % ? != 0 AND day < (SELECT MAX(day) FROM checkpoints) - ?", (every, keep_days)
+            "DELETE FROM checkpoints WHERE day % ? != 0 AND day < (SELECT MAX(day) FROM checkpoints) - ? "
+            "AND day > (SELECT MIN(day) FROM checkpoints)",
+            (every, keep_days),
         ).rowcount
 
     def opening(self) -> WorldState | NaturalState:

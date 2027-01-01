@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from typing import Any, NamedTuple
 
 from first_commit.worlds.natural_land import DRY, WATER, land_of
-from first_commit.worlds.natural_types import CARRY_LIMIT
+from first_commit.worlds.natural_types import CARRY_LIMIT, TOOL_DAYS
 
 ANSWERED = ("ok", "invalid", "refused", "filtered")
 ITEMS = ("water", "fiber")
@@ -461,6 +461,56 @@ def sharing(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
     }
 
 
+def building(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Bangunan bersama. Pemakaian kebun tidak bisa ditunjuk ke satu individu, jadi hanya bengkel dan jembatan yang dihitung."""
+    names = ("memasang", "gagal_per_sebab", "per_bangunan", "pemasang", "terpanjang_sendirian", "lapuk", "jadi", "selesai", "pemakaian", "menyusul_5_hari")
+    if events is None:
+        return dict.fromkeys(names, absent(SOURCE, "bangunan tidak ada di ekspor ringkas"))
+    inside = [e for e in events if span[0] <= e.day <= span[1]]
+    tries = [(e.day, e.p) for e in inside if e.kind == "action_done" and e.p["action"]["kind"] == "build"]
+    placed = [(day, p["agent_id"], p["from_place"]) for day, p in tries if p["status"] == "done"]
+    done = [{"hari": e.day, "jenis": e.p["kind"], "lokasi": e.p["place_id"], "pemasang": e.p["placed_by"]} for e in inside if e.kind == "site_done"]
+    use: Counter = Counter()
+    helped: dict[str, set[str]] = defaultdict(set)
+    bridge, rafts = False, {}
+    for e in events:
+        p = e.p
+        if e.kind == "site_done":
+            helped[p["place_id"]] = set(p["placed_by"])
+            bridge |= p["kind"] == "bridge"
+        elif e.kind == "site_gone":
+            bridge &= p["kind"] != "bridge"
+        elif e.kind == "tool_worn":
+            rafts.pop(p["tool_id"], None)
+        elif e.kind == "action_done":
+            tool, who = p["changes"].get("tool"), p["agent_id"]
+            used = None
+            if p["status"] == "done" and span[0] <= e.day <= span[1]:
+                if p["action"]["kind"] == "combine" and tool and tool["last_day"] - tool["made_day"] > TOOL_DAYS:
+                    used = "workshop", p["from_place"]
+                elif bridge and p["action"]["kind"] == "move" and {p["from_place"], p["action"].get("to")} == {"gimo", "osta"} and who not in rafts.values():
+                    used = "bridge", "gimo"
+            if used:
+                use[f"{used[0]} {'pemasang' if who in helped[used[1]] else 'bukan pemasang'}"] += 1
+            if tool and tool["kind"] == "raft":
+                rafts[tool["tool_id"]] = tool["holder"]
+    first = {place: min(day for day, _, at in placed if at == place) for place in {at for _, _, at in placed}}
+    followed = sum(any(at == place and who != starter and begin < day <= begin + ANSWER_DAYS for day, who, at in placed)
+                   for place, begin in first.items() for starter in [next(w for d, w, at in placed if d == begin and at == place)])
+    return {
+        "memasang": ratio(len(placed), len(tries)),
+        "gagal_per_sebab": tally(p["reason"] for _, p in tries if p["status"] != "done"),
+        "per_bangunan": tally(at for _, _, at in placed),
+        "pemasang": tally(who for _, who, _ in placed),
+        "terpanjang_sendirian": max((max(Counter(w for _, w, at in placed if at == place).values()) for place in first), default=0),
+        "lapuk": sum(e.kind == "site_worn" for e in inside),
+        "jadi": tally(d["jenis"] for d in done),
+        "selesai": done,
+        "pemakaian": dict(sorted(use.items())),
+        "menyusul_5_hari": ratio(followed, len(first)),
+    }
+
+
 def meetings(rows: list[dict]) -> dict[tuple[str, str], set[int]] | None:
     """Pasangan yang berada di lokasi sama pada pengamatan pagi, menurut paling sedikit satu yang bangun."""
     if any(r["present"] is None and r["day_status"] != "resting" for r in rows):
@@ -695,6 +745,7 @@ def summary(rows, messages, plans, plan_gap, world, span, present_days, events=N
         "ekologi": ecology(inside, world, span),
         "penjelajahan": exploration(rows, events, span),
         "berbagi": sharing(events, span),
+        "bangunan": building(events, span),
         "komunikasi": communication(inside, mail, messages, span[1]),
         "biaya": costs(inside),
         "individu": people(inside, mail),

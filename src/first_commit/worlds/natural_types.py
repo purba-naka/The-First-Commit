@@ -28,18 +28,22 @@ TEXT_LIMITS = {
     "natural-8": {"say": 240, "own": 320},
     "natural-9": {"say": 240, "own": 320},
     "natural-10": {"say": 240, "own": 320},
+    "natural-11": {"say": 240, "own": 320},
 }
 
-SHARE_RULES = frozenset({"natural-10"})
+BUILD_RULES = frozenset({"natural-11"})
+SHARE_RULES = frozenset({"natural-10"}) | BUILD_RULES
 WIDE_RULES = frozenset({"natural-7", "natural-9"}) | SHARE_RULES
 USEFUL_RULES = frozenset({"natural-8", "natural-9"}) | SHARE_RULES
 KEEP_PLAN_RULES = frozenset({"natural-6"}) | WIDE_RULES | USEFUL_RULES
-TOOL_DAYS = 30
+TOOL_DAYS, WORKSHOP_DAYS = 30, 90
+SITE_DAYS, SITE_LOSS_EVERY = 60, 4
 BASKET_LIMIT = 7
 
 Thing = Literal["water", "fiber"]
 Good = Literal["water", "fiber", "wood", "clay", "stone"]
 ToolKind = Literal["basket", "raft", "jar", "tool"]
+SiteKind = Literal["workshop", "garden", "bridge"]
 ReviewEvent = Literal["message_received", "local_change"]
 GoalStatus = Literal["active", "paused", "completed", "abandoned"]
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
@@ -124,6 +128,11 @@ class Ask(Strict):
     item: Name
 
 
+class Build(Strict):
+    kind: Literal["build"]
+    item: Name
+
+
 class LeaveMark(Strict):
     kind: Literal["leave_mark"]
     text: ShortText
@@ -141,7 +150,7 @@ class Rest(Strict):
 
 
 Step = Annotated[Observe | Move | Take | Drop | NoOp, Field(discriminator="kind")]
-NewStep = Annotated[MoveTo | TakeAny | DropAny | Combine | Give, Field(discriminator="kind")]
+NewStep = Annotated[MoveTo | TakeAny | DropAny | Combine | Give | Build, Field(discriminator="kind")]
 AnyStep = Step | NewStep
 
 
@@ -172,11 +181,12 @@ Action = Annotated[
 PlanAction = Annotated[
     Observe | NoOp | Move | Take | Drop | LeaveMark | Say | Rest | SetPlan | CancelPlan | ContinuePlan, Field(discriminator="kind")
 ]
-AnyAction = PlanAction | Annotated[MoveTo | TakeAny | DropAny | Combine | Give | Ask | AnyPlan, Field(discriminator="kind")]
+AnyAction = PlanAction | Annotated[MoveTo | TakeAny | DropAny | Combine | Give | Ask | Build | AnyPlan, Field(discriminator="kind")]
 ACTION_KINDS = ("observe", "no_op", "move", "take", "drop", "leave_mark", "say", "rest", "set_plan", "cancel_plan")
 PLAN_ACTION_KINDS = (*ACTION_KINDS, "continue_plan")
 USEFUL_ACTION_KINDS = (*PLAN_ACTION_KINDS, "combine")
 SHARE_ACTION_KINDS = (*USEFUL_ACTION_KINDS, "give", "ask")
+BUILD_ACTION_KINDS = (*SHARE_ACTION_KINDS, "build")
 
 
 class CreateGoal(Strict):
@@ -254,6 +264,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-8": _shape("UsefulDecision", Move, TakeAny, DropAny, Combine),
     "natural-9": _shape("WideUsefulDecision", MoveTo, TakeAny, DropAny, Combine),
     "natural-10": _shape("SharingDecision", MoveTo, TakeAny, DropAny, Combine, Give, outside=Ask),
+    "natural-11": _shape("BuildingDecision", MoveTo, TakeAny, DropAny, Combine, Give, Build, outside=Ask),
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -279,13 +290,35 @@ class Tool(Strict):
     ready_on: int = 0
 
 
+class Site(Strict):
+    """Tempat bangunan di satu lokasi. placed_by menghitung unit yang dipasang tiap individu pada pembangunan sekarang."""
+
+    place_id: str
+    kind: SiteKind
+    needs: dict[Good, int]
+    placed: dict[Good, int]
+    placed_by: dict[str, int] = {}
+    stands_until: int | None = None
+
+
+def _filled(names: tuple[str, ...], data: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in data.items() if value is not None or key not in names}
+
+
 class Known(Strict):
-    """Yang diingat dari satu lokasi, seperti saat terakhir dilihat. paths kosong bila belum pernah didatangi."""
+    """Yang diingat dari satu lokasi, seperti saat terakhir dilihat. paths kosong bila belum pernah didatangi.
+
+    site hanya terisi sejak natural-11, dan tidak ditulis ke event lama."""
 
     place_id: str
     day: int
     stock: dict[Good, int]
     paths: dict[str, str] | None = None
+    site: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _filled(("site",), handler(self))
 
 
 class Mark(Strict):
@@ -349,10 +382,6 @@ class Note(Strict):
         return self.versions[-1]
 
 
-def _without(names: tuple[str, ...], data: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in data.items() if value is not None or key not in names}
-
-
 class Fact(Strict):
     """what hanya terisi sejak natural-7, dan tidak ditulis ke event lama."""
 
@@ -365,7 +394,7 @@ class Fact(Strict):
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _without(("what",), handler(self))
+        return _filled(("what",), handler(self))
 
 
 
@@ -388,7 +417,7 @@ class StandingPlan(Strict):
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _without(("review_after", "asked", "postponed"), handler(self))
+        return _filled(("review_after", "asked", "postponed"), handler(self))
 
 
 class PlanEnd(Strict):
@@ -472,7 +501,7 @@ class Seen(Strict):
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _without(("carrying", "tools"), handler(self))
+        return _filled(("carrying", "tools"), handler(self))
 
 
 class NaturalObservation(Strict):
@@ -502,6 +531,7 @@ class NaturalObservation(Strict):
     tried: dict[str, str | None] | None = None
     carry_limit: int | None = None
     requests: list[Request] | None = None
+    site: Site | None = None
 
 
 class Flow(Strict):
@@ -530,6 +560,7 @@ class NaturalState(Strict):
     acted: dict[str, Acted] = {}
     flow: dict[Good, Flow] = {}
     tools: dict[str, Tool] = {}
+    sites: dict[str, Site] = {}
     closed: dict[str, Outcome] = {}
     corrected: dict[str, int] = {}
     cycle_id: str | None = None
@@ -573,11 +604,21 @@ class NaturalConfig(Strict):
     universal_reward: None = None
     observer_feedback: Literal[False] = False
     allow_paid_calls: bool = False
-    energy_ae: int = Field(default=100_000, ge=0, le=6_000_000)
+    energy_ae: int = Field(default=100_000, ge=0, le=60_000_000)
     model_id: str | None = None
     placement: Literal["baku", "kontrol"] = "baku"
     option_order: Literal["baku", "terbalik", "undi"] | None = None
     refill: Literal["siklus", "tabungan"] | None = None
+
+
+class NaturalOrigin(Strict):
+    """Dunia yang dilanjutkan dengan aturan baru. state adalah keadaan induk pada akhir day, tanpa catatan kerja hari itu."""
+
+    run_id: str
+    world_id: str
+    rules_version: str
+    day: int = Field(ge=1)
+    state: NaturalState
 
 
 class NaturalManifest(Strict):
@@ -597,6 +638,9 @@ class NaturalManifest(Strict):
     audit: dict[str, Any]
     content_sha256: str
     measures_text: bool | None = None
+    origin: NaturalOrigin | None = None
 
 
 NaturalState.model_rebuild()
+NaturalOrigin.model_rebuild()
+NaturalManifest.model_rebuild()

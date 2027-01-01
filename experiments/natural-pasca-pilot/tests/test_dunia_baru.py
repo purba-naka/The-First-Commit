@@ -15,7 +15,7 @@ import analisis
 from natural_helpers import happened, make_natural
 
 from first_commit.observer import natural_report, write_natural
-from first_commit.worlds.natural_prompt import NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BUILD_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
 
 
 def world(tmp_path, prompt, days=40):
@@ -23,6 +23,7 @@ def world(tmp_path, prompt, days=40):
     engine = make_natural(path=source, generator="demo", days=days, seed=8, prompt=prompt, refill="tabungan", energy_ae=6_000_000)
     engine.run_until()
     events = {kind: happened(engine, kind) for kind in ("action_done", "observation_frozen")}
+    events["site_worn"] = len(happened(engine, "site_worn"))
     export = tmp_path / "ekspor"
     export.mkdir()
     write_natural(export, natural_report(engine.store))
@@ -59,7 +60,12 @@ def test_the_numbers_match_the_events(tmp_path, prompt):
     share = metrics["agregat"]["berbagi"]
     assert (share["memberi"]["pembilang"], share["memberi"]["penyebut"]) == (sum(a["status"] == "done" for a in gifts), len(gifts))
     assert share["meminta"] == sum(a["action"]["kind"] == "ask" and a["status"] == "done" for a in acts)
-    assert bool(gifts) == (prompt == SHARE_PROMPT)
+    assert bool(gifts) == (prompt in (SHARE_PROMPT, BUILD_PROMPT))
+    site, built = metrics["agregat"]["bangunan"], [a for a in acts if a["action"]["kind"] == "build"]
+    assert (site["memasang"]["pembilang"], site["memasang"]["penyebut"]) == (sum(a["status"] == "done" for a in built), len(built))
+    assert sum(site["pemasang"].values()) == sum(site["per_bangunan"].values()) == site["memasang"]["pembilang"]
+    assert bool(built) == (prompt == BUILD_PROMPT)
+    assert site["lapuk"] == events["site_worn"]
 
 
 def test_the_short_export_agrees_where_it_can(tmp_path):

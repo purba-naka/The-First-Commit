@@ -25,6 +25,7 @@ SHORT = {"dunia": "Dunia", "individu": "Orang", "percakapan": "Pesan", "linimasa
 THINGS = {"water": "air", "fiber": "serat", "wood": "kayu", "clay": "tanah liat", "stone": "batu"}
 TOOLS = {"basket": "keranjang", "raft": "rakit", "jar": "kendi", "tool": "perkakas"}
 NAMES = THINGS | TOOLS
+BUILDINGS = {"workshop": "bengkel", "garden": "kebun", "bridge": "jembatan"}
 LETTERS = {"basket": "K", "raft": "R", "jar": "N", "tool": "P"}
 INITIALS = {"water": "a", "fiber": "s", "wood": "k", "clay": "l", "stone": "b"}
 
@@ -40,7 +41,7 @@ ROADS = (
 )
 STROKES = {"biasa": ("─", "│", "jalan"), "kering": ("╌", "╎", "awas"), "air": ("≈", "≈", "water")}
 COLORS = {"aksen": 80, "water": 75, "fiber": 114, "baik": 114, "awas": 221, "bahaya": 203, "wood": 173, "clay": 167, "stone": 250,
-          "jejak": 227, "gerak": 80, "ucap": 213, "hadiah": 211, "jalan": 243}
+          "jejak": 227, "gerak": 80, "ucap": 213, "hadiah": 211, "bangun": 215, "jalan": 243}
 FACES = {"g1": 81, "g2": 114, "g3": 221, "g4": 213, "g5": 209, "g6": 123, "g7": 156, "g8": 183, "g9": 180, "g0": 252}
 MAP_WIDTH = 94
 STEP_SECONDS, HOLD_SECONDS = 1.2, 0.8
@@ -49,15 +50,16 @@ STEP_SECONDS, HOLD_SECONDS = 1.2, 0.8
 MARKS = {
     "move": ("▶", "gerak"), "take": ("▲", "baik"), "drop": ("▼", "awas"), "combine": ("◆", "jejak"), "say": ("●", "ucap"),
     "observe": ("·", "dim"), "no_op": (" ", ""), "rest": ("z", "dim"), "leave_mark": ("■", "ucap"), "set_plan": ("≡", "aksen"),
-    "give": ("♥", "hadiah"), "ask": ("?", "hadiah"),
+    "give": ("♥", "hadiah"), "ask": ("?", "hadiah"), "build": ("▣", "bangun"),
 }
-MARK_NAMES = {"give": "beri", "ask": "minta", "move": "pindah", "take": "ambil", "drop": "taruh", "combine": "gabung", "say": "bicara", "set_plan": "rencana", "observe": "amati"}
+MARK_NAMES = {"build": "bangun", "give": "beri", "ask": "minta", "move": "pindah", "take": "ambil", "drop": "taruh", "combine": "gabung", "say": "bicara", "set_plan": "rencana", "observe": "amati"}
 REASONS = {
     "bawaan_penuh": "bawaan penuh", "lokasi_penuh": "lokasi penuh", "stok_kosong": "stok kosong", "keduluan": "keduluan yang lain",
     "butuh_satu_water": "butuh satu air", "butuh_satu_fiber": "butuh satu serat", "tidak_punya_barang": "tidak punya barangnya",
     "penerima_tidak_hadir": "penerima tidak hadir", "bukan_tetangga": "bukan lokasi tetangga", "terhalang_air": "terhalang air",
     "tidak_menghasilkan": "tidak menghasilkan apa-apa", "penerima_sudah_pergi": "penerima sudah pergi",
     "penerima_tidur": "penerima sedang tidur", "penerima_penuh": "bawaan penerima penuh",
+    "tidak_ada_bangunan": "tidak ada bangunan di sini", "bangunan_sudah_jadi": "bangunan sudah jadi", "bahan_tidak_dibutuhkan": "bahan itu tidak dibutuhkan",
 }
 STATUSES = {
     "deferred": "tertunda, jatah energi kurang", "interrupted": "gangguan provider", "blocked": "permintaan ditutup",
@@ -69,7 +71,7 @@ GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menu
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
           ("5", "Reboot server", 30), ("6", "Tutup dan buka pengiriman", 40), ("7", "Jeda", 50), ("8", "Backup malam", 56))
 HOLDS = {
-    "selesai: batas": "dunia selesai, batas token tercapai", "menunggu jatah": "menunggu jatah biaya harian, lanjut sendiri",
+    "selesai: batas": "dunia selesai, batas token tercapai", "selesai: hari": "dunia selesai, hari terakhir tercapai", "menunggu jatah": "menunggu jatah biaya harian, lanjut sendiri",
     "menunggu kuota": "menunggu kuota panggilan", "router menolak": "penyedia model menolak, dicoba lagi sendiri",
 }
 HELD = Path("/run/first-commit-coba-jeda")
@@ -191,6 +193,8 @@ def action_text(action: dict, changes: dict | None = None) -> str:
     if kind == "combine":
         made = (changes.get("tool") or {}).get("kind")
         return f"menggabungkan {' + '.join(NAMES.get(i, clean(i)) for i in action['items'])}" + (f" menjadi {NAMES[made].upper()}" if made else "")
+    if kind == "build":
+        return f"memasang {thing} ke bangunan"
     if kind == "give":
         return f"memberi {thing} ke {clean(action['target_id'])}"
     if kind == "ask":
@@ -217,7 +221,7 @@ def action_text(action: dict, changes: dict | None = None) -> str:
 class World:
     """Salinan di memori. Event dibaca bertahap, dengan koneksi baca-saja yang langsung ditutup."""
 
-    def __init__(self, folder: Path, ledger: Path, notes_fd: int | None = None):
+    def __init__(self, folder: Path, ledger: Path, notes_fd: int | None = None, before: Path | None = None):
         self.folder, self.ledger_path, self.notes_fd = folder, ledger, notes_fd
         self.seq, self.state, self.manifest = 0, {}, {}
         self.day, self.closed, self.first_at, self.read_at = 0, 0, None, 0.0
@@ -240,6 +244,7 @@ class World:
         self.log: list[str] = []
         self.next_at, self.service, self.service_at, self.trouble = None, "", 0.0, ""
         self.over, self.held = False, ""
+        self.before, self.joined = before, None
 
     def _rows(self, path: Path, *queries: tuple) -> list[list[tuple]]:
         db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=2)
@@ -260,14 +265,16 @@ class World:
     def _refresh(self) -> None:
         if not (self.folder / "world.sqlite").is_file():
             raise FileNotFoundError(f"{self.folder.name} belum ada")
+        if self.before and self.joined is None:
+            self._read_before()
         meta, events, checkpoint, begin = self._rows(
             self.folder / "world.sqlite",
             ("SELECT value FROM meta WHERE key = 'manifest'", ()),
             ("SELECT seq, body, recorded_at FROM events WHERE seq > ? ORDER BY seq", (self.seq,)),
             ("SELECT day, body FROM checkpoints ORDER BY day DESC LIMIT 1", ()),
-            ("SELECT body FROM checkpoints WHERE day = 0 AND ? = 0", (self.seq,)),
+            ("SELECT body FROM checkpoints WHERE ? = 0 ORDER BY day LIMIT 1", (self.seq,)),
         )
-        if begin and self.now is None:
+        if begin and (self.now is None or self.joined) and not self.seq:
             self.now = morning(json.loads(begin[0][0]))
         self.manifest = json.loads(meta[0][0])
         if checkpoint and (not self.state or checkpoint[0][0] != self.closed):
@@ -285,6 +292,16 @@ class World:
         self._read_log()
         if time.time() - self.service_at > 15:
             self.service, self.service_at = service_state(), time.time()
+
+    def _read_before(self) -> None:
+        """Hari-hari sebelum dunia ini dilanjutkan dengan aturan baru, dari database induknya."""
+        begin, events = self._rows(
+            self.before, ("SELECT body FROM checkpoints ORDER BY day LIMIT 1", ()), ("SELECT body, recorded_at FROM events ORDER BY seq", ())
+        )
+        self.now = morning(json.loads(begin[0][0]))
+        for body, at in events:
+            self._read(json.loads(body), seconds(at))
+        self.joined = self.day
 
     def _read_ledger(self) -> None:
         if not self.ledger_path.is_file():
@@ -348,6 +365,10 @@ class World:
             self._add(event, at, p["agent_id"], STATUSES[p["day_status"]], "dim" if p["day_status"] in ("resting", "idle") else "awas")
         elif kind == "tool_worn" and p["holder"] in self.state.get("beings", {}):
             self._add(event, at, p["holder"], f"{NAMES[p['kind']]} miliknya aus", "dim")
+        elif kind == "site_done":
+            self._add(event, at, next(reversed(p["placed_by"])), f"{BUILDINGS[p['kind']].upper()} di {p['place_id']} JADI, dipasang {pile_text(p['placed_by'])}", "bangun")
+        elif kind == "site_gone" and self.state.get("beings"):
+            self.nature[day].append(f"{BUILDINGS[p['kind']]} di {p['place_id']} runtuh")
         elif kind == "agent_woke":
             self._add(event, at, p["agent_id"], "bangun", "dim")
         elif kind == "goal_changed":
@@ -401,7 +422,9 @@ def morning(state: dict) -> dict:
         "waiting": {name: dict(p["waiting"]) for name, p in state["places"].items()},
         "at": {name: b["place_id"] for name, b in state["beings"].items()},
         "bags": {name: dict(b["carrying"]) for name, b in state["beings"].items()},
-        "tools": {}, "seen": {name: {} for name in state["beings"]}, "asleep": {},
+        "tools": json.loads(json.dumps(state.get("tools", {}))),
+        "seen": {name: {k: [v["day"], v["stock"]] for k, v in b.get("places_seen", {}).items()} for name, b in state["beings"].items()},
+        "asleep": {name: b["resting_until"] for name, b in state["beings"].items() if b.get("resting_until")}, "sites": json.loads(json.dumps(state.get("sites", {}))),
     }
 
 
@@ -413,6 +436,13 @@ def follow(now: dict, kind: str, p: dict, day: int) -> None:
         now["stock"][p["place_id"]][p["item"]] += p["qty"] if kind == "regrown" else -p["qty"]
     elif kind == "tool_worn":
         now["tools"].pop(p["tool_id"], None)
+    elif kind == "site_worn":
+        now["sites"][p["place_id"]]["placed"][p["item"]] -= 1
+    elif kind == "site_done":
+        now["sites"][p["place_id"]]["stands_until"] = p["stands_until"]
+    elif kind == "site_gone":
+        site = now["sites"][p["place_id"]]
+        site |= {"placed": dict.fromkeys(site["needs"], 0), "placed_by": {}, "stands_until": None}
     elif kind == "rest_started":
         now["asleep"][p["agent_id"]] = p["wake_day"]
     elif kind == "agent_woke":
@@ -426,6 +456,10 @@ def follow(now: dict, kind: str, p: dict, day: int) -> None:
         for pile, name in ((now["bags"][who], "carrying"), (now["stock"][place], "stock"), (now["waiting"][place], "waiting")):
             for item, qty in change[name].items():
                 pile[item] += qty
+        if built := change.get("built"):
+            site = now["sites"][place]
+            site["placed"][built["item"]] += 1
+            site["placed_by"][who] = site["placed_by"].get(who, 0) + 1
         if (given := change.get("given")) and not change.get("tool"):
             now["bags"][given["to"]][given["item"]] += 1
         if tool := change.get("tool"):
@@ -713,10 +747,15 @@ class View:
                     at = board.put(at, row, text.rstrip() if at + len(text) > x + inner else text, style)
                 row += 1
             ground = "".join(LETTERS[t["kind"]] for t in now["tools"].values() if t["holder"] == name)
+            if (site := now.get("sites", {}).get(name)) and not memory:
+                have, need = sum(site["placed"].values()), sum(site["needs"].values())
+                label = f"{BUILDINGS[site['kind']]} " + (f"s.d. H{site['stands_until']}" if site["stands_until"] else f"{have}/{need}")
+                board.put(x + 2, y + tall - 1, f" {label} "[: inner - 1], "bangun" if site["stands_until"] or have else "dim")
             given = [g for g in world.gifts if g["day"] == day and g["place"] == name]
             if given and not memory:
                 text = " ".join(f"{g['from'][1:]}→{g['to'][1:]}" for g in given)
-                board.put(x + max(2, wide_box - 3 - len(text)), y + tall - 1, f" {cut(text, inner - 3)} ", "hadiah")
+                row_at = y if name in now.get("sites", {}) else y + tall - 1
+                board.put(x + max(2, wide_box - 3 - len(text)), row_at, f" {cut(text, inner - 3)} ", "hadiah")
             if ground and not memory:
                 board.put(x + 2, y + tall - 1, f" {ground} ", "jejak")
             people = here[name] if known is None else [w for w in here[name] if w == eyes or now["at"].get(eyes) == name]
@@ -740,6 +779,8 @@ class View:
         self._legend(board, corner("miru")[0], corner("tavi")[1], corner("selo")[0] - gap - corner("miru")[0], tall + space - 1)
         shown = "" if day == world.closed else f" dari {world.closed}"
         head: Line = [(f"Hari {day}{shown}", "bold")]
+        if world.joined:
+            head.append((f"  ·  aturan baru sejak hari {world.joined + 1}", "bangun" if day > world.joined else "dim"))
         if self.playing:
             head.append(("  ▶ memutar ulang", "aksen"))
         if eyes:
@@ -863,6 +904,11 @@ class View:
             for on, a, way, b, text, style in sorted(both, key=lambda row: -row[0])[:12]:
                 lines.append([(f"H{on:<3} ", "dim"), (f" {a[1:]} ", token_style(a)), (f" {way} ", style), (f" {b[1:]} ", token_style(b)), (f"  {text}", style)])
             lines.append([])
+        for name, site in world.state.get("sites", {}).items():
+            still = {k: n - site["placed"][k] for k, n in site["needs"].items() if n > site["placed"][k]}
+            fate = f"berdiri sampai hari {site['stands_until']}" if site["stands_until"] else f"masih kurang {pile_text(still)}"
+            lines += wrap(f"{fate}. Pemasang: {pile_text(site['placed_by'])}", width, [(f"{BUILDINGS[site['kind']]} di {name}: ", "bangun")])
+        lines += [[]] if world.state.get("sites") else []
         lines += [[(f"{len(world.messages)} pesan, {len(pairs)} pasangan", "bold")]]
         if pairs:
             lines += wrap(", ".join(f"{a} dan {b} ({n})" for (a, b), n in pairs.most_common(12)), width, [("", "")], "dim")
@@ -964,7 +1010,7 @@ class View:
         lines += [[], [("Pilihan tindakan", "aksen")]]
         names = {"take": "mengambil", "drop": "menaruh", "move": "pindah", "say": "berkata", "leave_mark": "memberi tanda", "set_plan": "menyusun rencana",
                  "cancel_plan": "membatalkan rencana", "observe": "mengamati", "rest": "tidur", "no_op": "diam", "combine": "menggabungkan", "continue_plan": "melanjutkan rencana",
-                 "give": "memberi", "ask": "meminta"}
+                 "give": "memberi", "ask": "meminta", "build": "membangun"}
         most = max(world.kinds.values(), default=1)
         for kind, n in world.kinds.most_common():
             lines.append([(f"  {names.get(kind, clean(kind)):<20}", ""), ("■" * max(1, round(n / most * min(30, max(5, width - 32)))), "aksen"), (f" {n}", "")])
@@ -989,7 +1035,7 @@ def interactive(screen, view: View) -> None:
     styles = {"": 0, "bold": curses.A_BOLD, "dim": curses.A_DIM, "tab": curses.A_REVERSE | curses.A_BOLD, "pilih": curses.A_REVERSE}
     pairs = {"aksen": curses.COLOR_CYAN, "water": curses.COLOR_BLUE, "fiber": curses.COLOR_GREEN, "baik": curses.COLOR_GREEN,
              "awas": curses.COLOR_YELLOW, "bahaya": curses.COLOR_RED, "wood": curses.COLOR_YELLOW, "clay": curses.COLOR_RED,
-             "stone": curses.COLOR_WHITE, "jejak": curses.COLOR_YELLOW, "gerak": curses.COLOR_CYAN, "ucap": curses.COLOR_MAGENTA, "hadiah": curses.COLOR_MAGENTA, "jalan": curses.COLOR_WHITE}
+             "stone": curses.COLOR_WHITE, "jejak": curses.COLOR_YELLOW, "gerak": curses.COLOR_CYAN, "ucap": curses.COLOR_MAGENTA, "hadiah": curses.COLOR_MAGENTA, "bangun": curses.COLOR_YELLOW, "jalan": curses.COLOR_WHITE}
     faces = {f"g{n}": (curses.COLOR_BLACK, c) for n, c in enumerate((curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA,
              curses.COLOR_WHITE, curses.COLOR_CYAN, curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_MAGENTA, curses.COLOR_WHITE))}
     if curses.has_colors():
@@ -1036,11 +1082,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("ledger", type=Path)
     parser.add_argument("--target", type=int, default=72, help="hari terakhir yang dinilai")
     parser.add_argument("--catatan-fd", type=int, help="berkas catatan pengawas yang sudah dibuka")
+    parser.add_argument("--sebelum", type=Path, help="world.sqlite dunia induk, bila dunia ini lanjutannya")
     parser.add_argument("--cetak", choices=PAGES, help="cetak satu halaman sebagai teks lalu selesai")
     parser.add_argument("--ukuran", default="120x40", help="lebar x tinggi untuk --cetak")
     parser.add_argument("--hari", type=int, help="hari yang ditampilkan oleh --cetak")
     args = parser.parse_args(argv)
-    view = View(World(args.world, args.ledger, args.catatan_fd), args.target)
+    view = View(World(args.world, args.ledger, args.catatan_fd, args.sebelum), args.target)
     if args.cetak:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")

@@ -120,6 +120,7 @@ def test_the_previous_prompt_is_byte_for_byte_the_same():
 
 
 PACKET_THREE = {
+    "alam-id-13": ("0975397100f0c3bb39b3d723", "1f187c727634b7da7f8d822b"),
     "alam-id-10": ("34e1d4aeed630997f887646d", "90794bafeaf8d1e48aaf66c8"),
     "alam-id-11": ("328fc8b73b60332ed02074e4", "a748c7304c213bf915543f61"),
     "alam-id-12": ("8ba9cbe8099e94122b3d7fb8", "c41f459fdd6e3fec91790be8"),
@@ -151,8 +152,9 @@ def test_every_variant_can_be_chosen_in_the_settings():
 
 
 def test_each_switch_has_its_own_variant():
-    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi")} == {
+    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama")} == {
         "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9", "berbagi": "natural-10",
+        "bersama": "natural-11",
     }
     assert (land_of("natural-7").recipes, land_of("natural-8").paths) == ({}, None)
     assert land_of("natural-9").recipes and land_of("natural-9").paths and land_of("natural-6") is None
@@ -452,6 +454,8 @@ def test_nobody_is_told_what_they_have_not_seen(prompt, seed):
                 seen |= {p["place_id"], *p["neighbours"]}
             had |= {k for k, n in p["stock"].items() if n} | {k for k, n in p["capacity"].items() if n}
             had |= {t["kind"] for t in p.get("tools_here", [])}
+            if site := p.get("site"):
+                had |= set(site["needs"])
             had |= {k for s in p["present"] for k in [*s.get("carrying", {}), *s.get("tools", [])]} | {r["item"] for r in p.get("requests", [])}
             text = build_natural_messages(NaturalObservation.model_validate_json(json.dumps(p)), "undi", prompt, seed)[1]["content"]
             words = set(re.findall(r'"([a-z]+)"|([a-z]+)->([a-z]+)', text))
@@ -477,6 +481,7 @@ def audit(engine):
     waiting = {place: dict.fromkeys(land.things, 0) for place in stock}
     bags = {f"a{n:02d}": dict.fromkeys(land.things, 0) | {"water": 1, "fiber": 1} for n in range(1, 11)}
     tools, at, lost = {}, {}, {}
+    sites = {place: dict.fromkeys(needs, 0) for place, (_, needs) in land.sites.items()}
     for e in engine.store.events():
         p = e.payload
         if e.kind == "drop_released":
@@ -488,6 +493,13 @@ def audit(engine):
         elif e.kind == "decayed":
             lost[e.day] = lost.get(e.day, 0) + p["qty"]
             stock[p["place_id"]][p["item"]] -= p["qty"]
+        elif e.kind == "site_worn":
+            sites[p["place_id"]][p["item"]] -= 1
+            assert e.day % 4 == 0 and sites[p["place_id"]][p["item"]] >= 0
+        elif e.kind == "site_done":
+            assert sites[p["place_id"]] == land.sites[p["place_id"]][1] and p["stands_until"] == e.day + 60
+        elif e.kind == "site_gone":
+            sites[p["place_id"]] = dict.fromkeys(sites[p["place_id"]], 0)
         elif e.kind == "tool_worn":
             assert e.day == tools.pop(p["tool_id"])["last_day"] + 1
         elif e.kind == "observation_frozen":
@@ -507,6 +519,10 @@ def audit(engine):
                     assert pile[item] >= 0
             if p["action"]["kind"] == "take" and p["status"] == "done" and not change.get("tool"):
                 assert change["carrying"] == {k: -v for k, v in change["stock"].items()}
+            if built := change.get("built"):
+                assert change["carrying"] == {built["item"]: -1} and change["used"] == {built["item"]: 1}
+                sites[place][built["item"]] += 1
+                assert sites[place][built["item"]] <= land.sites[place][1][built["item"]]
             given = change.get("given")
             assert bool(given) == (p["action"]["kind"] == "give" and p["status"] == "done")
             if given:
@@ -524,6 +540,7 @@ def audit(engine):
     final = engine.state
     assert {n: b.carrying for n, b in final.beings.items()} == bags and {n: p.stock for n, p in final.places.items()} == stock
     assert {n: t.model_dump(mode="json") for n, t in final.tools.items()} == tools
+    assert {n: s.placed for n, s in final.sites.items()} == sites
     return tools
 
 

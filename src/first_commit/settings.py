@@ -41,12 +41,15 @@ class Settings(BaseModel):
     run_cap_calls: int = Field(default=5, ge=1)
     seed: int = 42
     minutes_per_day: Decimal = Decimal(60)
-    variant: Literal["kontrol", "pelapukan", "panduan", "gabungan", "rencana", "luas", "guna", "luas-guna", "berbagi"] = "gabungan"
+    variant: Literal["kontrol", "pelapukan", "panduan", "gabungan", "rencana", "luas", "guna", "luas-guna", "berbagi", "bersama"] = "gabungan"
     stop_at: datetime | None = None
     api_key: SecretStr | None = None
     pupuk_key: SecretStr | None = None
     pupuk_url: str | None = None
     token_cap: int | None = Field(default=None, ge=1)
+    last_day: int | None = Field(default=None, ge=1)
+    budget_off: bool = False
+    continue_from: Path | None = None
 
     @field_validator("minutes_per_day", mode="before")
     @classmethod

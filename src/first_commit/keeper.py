@@ -22,7 +22,7 @@ from .live import LiveAccess, LiveNotReady, billing_gaps, natural_mismatch, reco
 from .models import Event
 from .observer import WINDOW_DAYS, daily_observer
 from .providers import DeliveryTimeout, NotSent
-from .runs import DB_NAME, create_natural_run, open_store, reopen
+from .runs import DB_NAME, create_natural_run, open_store, origin_of, reopen
 from .settings import PREFIX, Settings, day_minutes
 from .store import RunStore
 from .token_cap import quality_hold, spent_tokens, token_hold, trouble_pause
@@ -43,6 +43,7 @@ BUSY_SECONDS = 5
 CYCLE_MINUTES = 30 * 24 * 60
 LIFE_SHARE = Decimal("0.6")
 ENERGY_MAX_AE = next(m.le for m in NaturalConfig.model_fields["energy_ae"].metadata if getattr(m, "le", None))
+WORLD_MAX_AE = 6_000_000
 ESTIMATE_AE = 199
 
 
@@ -62,8 +63,13 @@ def keep_profile(settings: Settings, minutes: Any = None) -> KeepProfile:
     days = int(Decimal(CYCLE_MINUTES) / checked)
     found = KeepProfile(checked, days)
     population, world, cycle = len(BEINGS), settings.run_cap_usd, settings.cycle_cap_usd
-    if world * 1_000_000 > ENERGY_MAX_AE:
-        found.errors.append(f"batas dunia ${world} melebihi batas satu dunia ${Decimal(ENERGY_MAX_AE) / 1_000_000}")
+    most = ENERGY_MAX_AE if settings.budget_off else WORLD_MAX_AE
+    if settings.budget_off:
+        found.warnings.append("rem biaya dilepas: tidak ada batas token, hanya hari terakhir dan batas di sisi penyedia")
+        if settings.last_day is None:
+            found.errors.append("rem biaya dilepas tanpa hari terakhir, isi FIRST_COMMIT_LAST_DAY")
+    if world * 1_000_000 > most:
+        found.errors.append(f"batas dunia ${world} melebihi batas satu dunia ${Decimal(most) / 1_000_000}")
     if cycle is not None and world > cycle:
         found.errors.append(f"batas dunia ${world} melebihi batas siklus ${cycle}")
     elif cycle is not None and world > cycle * LIFE_SHARE:
@@ -271,12 +277,15 @@ class Keeper:
         energy_ae: int = 6_000_000,
         log: Callable[[str], None] = print,
         prompt_version: str = BOTH_PROMPT,
+        last_day: int | None = None,
+        continue_from: Path | None = None,
     ):
         self.runs_dir, self.path, self.name = runs_dir, runs_dir / name, name
         self.seed, self.interval = seed, timedelta(minutes=float(day_minutes(minutes_per_day)))
         self._minutes, self.prompt_version = minutes_per_day, prompt_version
         self.clock, self.open_access, self.fixture = clock, open_access, fixture
         self.energy_ae, self.log = energy_ae, log
+        self.last_day, self.continue_from = last_day, continue_from
         self.stopping = False
         self._said = ""
 
@@ -309,6 +318,9 @@ class Keeper:
         if (self.path / DB_NAME).is_file():
             store = open_store(self.path, self.clock)
             try:
+                state = store.checkpoint()
+                if self.last_day and state.day >= self.last_day and not store.events(after=state.log_seq):
+                    return Turn(RETRY_SECONDS, f"selesai: hari terakhir, {state.day}")
                 if (due := next_due(store, self.interval)) and due > now:
                     return Turn((due - now).total_seconds(), self._waiting(store, due, now))
                 if store.paused:
@@ -323,16 +335,17 @@ class Keeper:
         return self._hindrance(needed, last_cost) or self._run_day(self._open())
 
     def _trial_hold(self, store: RunStore, needed: int, now: datetime) -> Turn | None:
-        """Hanya untuk dunia dengan batas token. Dunia lain tidak pernah melewati pemeriksaan ini."""
+        """Hanya untuk dunia dengan batas token atau yang rem biayanya dilepas. Mutu jawaban dan gangguan penyedia tetap dijaga. Dunia lain tidak pernah melewati pemeriksaan ini."""
         access = self.open_access() if self.open_access else None
-        if access is None or access.settings.token_cap is None or not access.ledger_path.is_file():
+        settings = access.settings if access else None
+        if settings is None or not (settings.token_cap or settings.budget_off) or not access.ledger_path.is_file():
             return None
         ledger, price = Ledger.read_only(access.ledger_path, self.clock), access.settings.price
         try:
             used = spent_tokens(ledger, store.manifest().run_id, price)
         finally:
             ledger.close()
-        if note := token_hold(used, access.settings.token_cap, needed, price):
+        if not settings.budget_off and (note := token_hold(used, settings.token_cap, needed, price)):
             return Turn(RETRY_SECONDS, note)
         events = store.events()
         if note := quality_hold(events):
@@ -429,10 +442,13 @@ class Keeper:
         config = NaturalConfig(
             seed=self.seed, days=FOREVER_DAYS, mode="live" if access else "fixture", energy_ae=energy, refill="tabungan"
         )
+        origin = origin_of(self.continue_from) if self.continue_from else None
         _, engine = create_natural_run(
-            self.runs_dir, config, self.clock, self.fixture, access, self.name, observer, self.prompt_version
+            self.runs_dir, config, self.clock, self.fixture, access, self.name, observer, self.prompt_version, origin
         )
         manifest = engine.manifest
+        if origin:
+            self.log(f"melanjutkan {origin.run_id} ({origin.rules_version}) sesudah hari {origin.day}")
         self.log(f"dunia baru {manifest.world_id}, seed {self.seed}, {manifest.rules_version} {manifest.prompt_version}")
         return engine
 
