@@ -31,6 +31,7 @@ from .worlds.natural_types import (
     SHARE_RULES,
     TIDY_CHANGES,
     TIDY_RULES,
+    WARN_RULES,
     USEFUL_RULES,
     WIDE_RULES,
     Combine,
@@ -55,6 +56,7 @@ from .worlds.natural_types import (
     Seen,
     Site,
     StandingPlan,
+    StepCheck,
     Tool,
 )
 
@@ -155,6 +157,9 @@ def fullest_new(version: str) -> NaturalObservation:
     if rules in FILE_RULES:
         change["notes"] = [] if rules in ONLY_FILE_RULES else base.notes[:NOTES_BESIDE_FILES]
         change["desk"] = _fullest_desk(base.notes[:FOUND_NOTES], rules in TIDY_RULES)
+    if rules in WARN_RULES:
+        change["plan_check"] = StepCheck(step=7, action="combine", reason="bahan_tidak_dibutuhkan")
+        change["why_now"] = {**base.why_now, "calendar": [*base.why_now["calendar"], "step_will_fail"]}
     return base.model_copy(update=change)
 
 

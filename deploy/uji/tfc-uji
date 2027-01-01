@@ -1,24 +1,28 @@
 #!/bin/bash
-# Dunia uji coretan. Keadaan: tfc-uji. Tampilan langsung: tfc-uji pantau coretan-1
+# Dunia uji. Keadaan semua: tfc-uji. Tampilan langsung: tfc-uji pantau coretan-1
 [ "$(id -u)" -eq 0 ] || exec sudo -- "$0" "$@"
-RUMAH=/var/lib/first-commit-coba/uji-coretan
-cd "$RUMAH" || exit 1
+DATA=/var/lib/first-commit-coba
+cd "$DATA" || exit 1
 SEBAGAI=(setpriv --reuid=firstcommit-coba --regid=firstcommit-coba --init-groups env -i PATH=/usr/bin:/bin
-  HOME="$RUMAH" LANG=C.UTF-8 TERM="${TERM:-xterm-256color}")
+  HOME="$DATA" LANG=C.UTF-8 TERM="${TERM:-xterm-256color}")
 if [ "${1:-}" = pantau ]; then
-  N=${2:-coretan-1}
-  [[ "$N" =~ ^[a-z0-9-]+$ ]] && [ -d "$RUMAH/$N" ] || { echo "pilih salah satu: $(ls -d */ | tr -d / | tr '\n' ' ')"; exit 1; }
+  N=${2:-}
+  [[ "$N" =~ ^[a-z0-9-]+$ ]] && RUMAH=$(ls -d "$DATA"/uji-*/"$N"/runs 2> /dev/null | head -1) && [ -n "$RUMAH" ] || {
+    echo "pilih salah satu: $(ls -d uji-*/*/runs 2> /dev/null | cut -d/ -f2 | tr '\n' ' ')"
+    exit 1
+  }
+  RUMAH=${RUMAH%/"$N"/runs}
   exec "${SEBAGAI[@]}" python3 -I /opt/first-commit-uji/deploy/coba/pantau.py \
     "$RUMAH/$N/runs/$N" "$RUMAH/$N/private/billing.sqlite" --target 280 --sebelum "$RUMAH/induk.sqlite"
 fi
-echo "layanan: $(systemctl is-active first-commit-uji)"
-for d in */; do
-  n=${d%/}
-  [ -f "$n/runs/$n/keeper.json" ] || continue
-  "${SEBAGAI[@]}" python3 -I -c 'import json, sys
+for rumah in uji-*/; do
+  uji=${rumah%/}
+  echo "== ${uji#uji-}, layanan $(systemctl is-active "first-commit-uji@${uji#uji-}")"
+  for d in "$uji"/*/; do
+    n=$(basename "$d")
+    [ -f "$d/runs/$n/keeper.json" ] || continue
+    "${SEBAGAI[@]}" python3 -I -c 'import json, sys
 s = json.load(open(sys.argv[1], encoding="utf-8"))
-print(sys.argv[2].ljust(11), "hari", s.get("day", 0), "·", s.get("note", ""))' "$n/runs/$n/keeper.json" "$n"
+print(sys.argv[2].ljust(12), "hari", s.get("day", 0), "·", s.get("note", ""))' "$d/runs/$n/keeper.json" "$n"
+  done
 done
-[ ! -f keadaan.json ] || "${SEBAGAI[@]}" python3 -I -c 'import json
-s = json.load(open("keadaan.json", encoding="utf-8"))
-print("terakhir", s["at"], "·", s["note"])'

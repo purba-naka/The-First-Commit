@@ -69,6 +69,7 @@ Panjang hari harus antara 1 detik dan 30 hari nyata. `sudo tfc preflight --keep`
 | `ingatan` | `natural-13`, `alam-id-16` | Seperti `berkas`, tanpa jurnal harian. Berkas menjadi satu-satunya ingatan yang ditulis agent |
 | `merapikan` | `natural-14`, `alam-id-17` | Seperti `ingatan`. Sekitar 10 hari sekali semua berkas terbuka, dan agent bisa menggabungkan atau menghapus isinya |
 | `coretan` | `natural-15`, `alam-id-18` | Seperti `merapikan`. Jawaban diawali pemeriksaan singkat, `check` |
+| `pemeriksa` | `natural-16`, `alam-id-19` | Seperti `coretan`. Langkah rencana yang pasti gagal tidak langsung dijalankan, agent ditanya dulu. Sisa ruang tas teman terlihat |
 
 Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pelapukan` dan `panduan` sebagai dunia yang berbeda.
 

@@ -1,6 +1,6 @@
 # Rencana Paket 06 sampai 09: agent yang mengelola dirinya
 
-Disusun 1 Januari 2027. **Kode Paket 06B sudah ada, varian `berkas`, `ingatan` dan `merapikan`.** Ketiganya sudah diuji pendek. Paket lain masih rencana.
+Disusun 1 Januari 2027. **Kode Paket 06B sudah ada (`berkas`, `ingatan`, `merapikan`) dan sudah diuji pendek. Coretan (`coretan`) terbukti di dunia, dan kode 06C (`pemeriksa`) siap diuji.** Paket lain masih rencana.
 
 ## Pertanyaan
 

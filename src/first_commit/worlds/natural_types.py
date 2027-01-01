@@ -33,9 +33,11 @@ TEXT_LIMITS = {
     "natural-13": {"say": 240, "own": 320},
     "natural-14": {"say": 240, "own": 320},
     "natural-15": {"say": 240, "own": 320},
+    "natural-16": {"say": 240, "own": 320},
 }
 
-CHECK_RULES = frozenset({"natural-15"})
+WARN_RULES = frozenset({"natural-16"})
+CHECK_RULES = frozenset({"natural-15"}) | WARN_RULES
 TIDY_RULES = frozenset({"natural-14"}) | CHECK_RULES
 ONLY_FILE_RULES = frozenset({"natural-13"}) | TIDY_RULES
 FILE_RULES = frozenset({"natural-12"}) | ONLY_FILE_RULES
@@ -363,6 +365,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-13": OnlyFileDecision,
     "natural-14": OnlyFileDecision,
     "natural-15": CheckedDecision,
+    "natural-16": CheckedDecision,
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -686,6 +689,14 @@ class Seen(Strict):
         return _filled(("carrying", "tools"), handler(self))
 
 
+class StepCheck(Strict):
+    """Langkah rencana hari ini yang pasti gagal menurut pengamatan individu itu sendiri."""
+
+    step: int
+    action: str
+    reason: str
+
+
 class NaturalObservation(Strict):
     observation_id: str
     day: int
@@ -715,6 +726,7 @@ class NaturalObservation(Strict):
     requests: list[Request] | None = None
     site: Site | None = None
     desk: DeskView | None = None
+    plan_check: StepCheck | None = None
 
 
 class Flow(Strict):

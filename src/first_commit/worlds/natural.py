@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
 from ..cortex import Mind
 from ..files import apply_file, cards, clear_answered, file_events, habits, line_id, opened, own_lines, tidied, tidy_due, used, visible
+from ..foresee import foresee
 from ..gateway import Gateway
 from ..models import CLOSING_OUTCOMES, Attempt, Event
 from ..providers import Provider
@@ -82,6 +83,7 @@ from .natural_types import (
     SetPlan,
     Site,
     StandingPlan,
+    StepCheck,
     Take,
     Tool,
     Turn,
@@ -99,7 +101,7 @@ ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
 MEASURED_RULES = frozenset({"natural-4", "natural-5"}) | KEEP_PLAN_RULES
 PLAN_SOURCES = ("standing_plan", "continued_plan")
-NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site", "desk")
+NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site", "desk", "plan_check")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -425,7 +427,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
     notes, old_notes = written[recent:], [n.note_id for n in written[:recent]]
     facts, old_facts = _last(being.facts, SHOWN["facts"], lambda f: f.event_id)
     messages, later = being.inbox[: SHOWN["messages"]], being.inbox[SHOWN["messages"] :]
-    return NaturalObservation(
+    seen = NaturalObservation(
         observation_id=f"{agent_id}-d{day:03d}-obs",
         day=day,
         agent_id=agent_id,
@@ -462,6 +464,11 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
         **_new_senses(state, being, day, land),
         desk=_desk(being, written[:recent], day, land.tidies) if land and land.files else None,
     )
+    if land and land.warns and being.plan:
+        step = being.plan.steps[being.plan.position]
+        if problem := foresee(seen, step.model_dump(mode="json")):
+            seen.plan_check = StepCheck(step=being.plan.position + 1, action=problem.action, reason=problem.reason)
+    return seen
 
 
 def _observe(ctx: DayContext) -> None:
@@ -515,6 +522,8 @@ def _triggers(state: NaturalState, being: Being, day: int) -> tuple[list[str], l
             before = before.model_copy(update={"marks": [name for name in before.marks if name not in being.withheld]})
         if "local_change" in plan.review_on and before and before.place_id == now.place_id and before != now:
             mine.append("local_change")
+        if state.observations[being.agent_id].plan_check:
+            rules.append("step_will_fail")
     elif being.plan_ended and being.plan_ended[0] == day - 1:
         rules.append(being.plan_ended[1])
     elif not (mine or rules):

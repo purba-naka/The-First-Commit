@@ -7,6 +7,7 @@ from typing import Any
 from ..rng import SplitMix64
 from .natural_types import (
     ACTION_KINDS,
+    BASKET_LIMIT,
     BUILD_ACTION_KINDS,
     BUILD_RULES,
     CARRY_LIMIT,
@@ -35,6 +36,7 @@ from .natural_types import (
     TOOL_DAYS,
     USEFUL_ACTION_KINDS,
     USEFUL_RULES,
+    WARN_RULES,
     WIDE_RULES,
     WORKSHOP_DAYS,
     DeskView,
@@ -58,6 +60,7 @@ FILE_PROMPT = "alam-id-15"
 ONLY_FILE_PROMPT = "alam-id-16"
 TIDY_PROMPT = "alam-id-17"
 CHECK_PROMPT = "alam-id-18"
+WARN_PROMPT = "alam-id-19"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -77,14 +80,15 @@ RULES_OF_PROMPT = {
     ONLY_FILE_PROMPT: "natural-13",
     TIDY_PROMPT: "natural-14",
     CHECK_PROMPT: "natural-15",
+    WARN_PROMPT: "natural-16",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
     "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT, "merapikan": TIDY_PROMPT,
-    "coretan": CHECK_PROMPT,
+    "coretan": CHECK_PROMPT, "pemeriksa": WARN_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -278,6 +282,14 @@ _CHECKED = (
         "- check: teks paling banyak 300 karakter, ditulis paling dulu, berisi pemeriksaanmu sendiri atas pilihan itu.\n- action: objek",
     ),
 )
+_WARNED = (
+    ("serta barang dan alat yang mereka bawa saat pengamatan.", "serta barang, alat dan sisa ruang bawaan mereka saat pengamatan."),
+    (
+        "cancel_plan, atau kamu membuat rencana baru.",
+        "cancel_plan, atau kamu membuat rencana baru. Bila langkah hari ini tidak mungkin berhasil menurut yang kamu lihat, langkah itu belum "
+        "dijalankan, kamu ditanya, dan plan_check memuat sebabnya.",
+    ),
+)
 _BENEFITS = {
     "workshop": f"alat yang dibuat di lokasi ini bertahan {WORKSHOP_DAYS} hari, bukan {TOOL_DAYS}",
     "garden": "barang di lokasi ini pulih dua kali lebih cepat",
@@ -313,6 +325,7 @@ _TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[ONLY_FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[TIDY_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[CHECK_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[WARN_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -509,6 +522,11 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         if rules in BUILD_RULES:
             place["site"] = obs.site and _site_facts(obs.site)
         found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
+    if rules in WARN_RULES:
+        for friend, near in zip(place["present"], obs.present):
+            limit = BASKET_LIMIT if "basket" in near.tools else CARRY_LIMIT
+            friend["room_left"] = max(0, limit - sum(near.carrying.values()) - len(near.tools))
+        found["plan_check"] = obs.plan_check and obs.plan_check.model_dump(mode="json")
     if rules in FILE_RULES:
         found |= (_tidy_facts if rules in TIDY_RULES else _desk_facts)(obs.desk)
     if rules in ONLY_FILE_RULES:
@@ -533,7 +551,7 @@ def _new_world(base: str, version: str) -> str:
     base = base.replace(_CARRY_LINE, lines) if useful else base
     if rules in ONLY_FILE_RULES:
         base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
-        for old, new in _ONLY_FILES + (_CHECKED if rules in CHECK_RULES else ()):
+        for old, new in _ONLY_FILES + (_CHECKED if rules in CHECK_RULES else ()) + (_WARNED if rules in WARN_RULES else ()):
             base = base.replace(old, new)
     return base
 
