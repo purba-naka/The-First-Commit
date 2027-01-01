@@ -54,3 +54,47 @@ Dilaporkan tanpa aturan: bangunan selesai, pasangan yang saling memberi, pesan y
 - Pesan balik belum tentu jawaban, dan pemberian sesudah permintaan bisa kebetulan.
 - Tiga pasangan, dan ketiga induknya berasal dari satu dunia yang sama sampai hari 250.
 - Plafon US$0,35 untuk enam dunia. Bila plafon tercapai sebelum hari 310, pasangan dibandingkan sampai hari terakhir yang dicapai keduanya.
+
+## Hasil, 2 Januari 2027
+
+Uji selesai di VPS pukul 02.32 WIB. Pengaman plafon menghentikannya di 333.075 Æ (US$0,333): pasangan 1 dan 2 sampai hari 310, pasangan 3 sampai hari 309 di kedua sisinya. Replay keenam dunia identik, dan biaya dunia sama dengan ledgernya, tanpa anomali.
+
+| | `lanjut`, 3 dunia | `bicara`, 3 dunia | Menurut aturan di atas |
+|---|---:|---:|---|
+| **1. Pesan terkirim** | 9 (5, 2, 2) | 305 (115, 101, 89) | dipakai |
+| **2. Pesan yang disusul pesan balik dalam 3 hari** | 3/9 | 227/305 = 74% (85, 74, 68) | percakapan |
+| **3. Kerja bersama** | 95 (30, 30, 35) | 111 (32, 37, 42), naik 17% | **tidak disebut bertambah**, batasnya 50% |
+| pemberian berhasil | 20 (4, 6, 10) | 39 (7, 13, 19) | |
+| permintaan dipenuhi | 1 dari 19 | 10 dari 25 | |
+| bahan dipasang | 74 (26, 24, 24) | 62 (23, 21, 18) | |
+| **4. Agent yang mengubah berkasnya** | 30 dari 30 | 30 dari 30 | satu berkas dipertahankan |
+
+| Kerugian yang diawasi | `lanjut` | `bicara` | |
+|---|---:|---:|---|
+| Jawaban sah | 98,6% | 98,8% | aman |
+| Tindakan gagal | 55/876 = 6,3% | 45/879 = 5,1% | aman |
+| Keputusan | 789 | 776 | aman |
+| Rencana dibuat | 37 | 47 | aman |
+| Gabungan baru dicoba | 6 | 9 | aman |
+
+Ukuran lain, tanpa aturan keputusan yang ditetapkan sebelumnya, jadi hanya petunjuk:
+
+| | `lanjut` | `bicara` |
+|---|---:|---:|
+| Bangunan selesai | 2, keduanya kebun | 2, keduanya kebun |
+| Pasangan yang saling memberi | 1 | 5 |
+| Barang diambil lalu ditaruh lagi dalam 3 hari | 112/293 = 38% | 144/285 = 51% |
+| Baris baru yang ditolak karena berkas penuh | 102/314 = 32% | 198/534 = 37% |
+| Biaya | 145.815 Æ | 187.260 Æ, naik 28% |
+| Token masuk / keluar per keputusan | 3.322 / 179 | 3.929 / 210 |
+
+### Yang terbaca dari isinya
+
+- **Ucapan cocok dengan tindakan.** Dari 94 kalimat berbentuk "aku ambil/taruh/pasang 1 barang", 93 memang dilakukan hari itu. Hanya 2 pesan berisi sama persis dengan pesan sebelumnya, dan 9 dari 314 pesan ditolak.
+- **Isinya soal barang.** 161 pesan menyebut ruang bawaan atau bawaan penuh, 105 menyebut bangunan.
+- **Kabar tidak sampai ke yang perlu.** Bengkel tidak selesai di satu pun dari enam dunia. Di `bicara-1` ia hanya kurang satu batu pada hari 298. Di keti selalu ada batu, dan `a04` menaruhnya di sana tiga kali untuk mengosongkan ruang. `a06` akhirnya mengambil satu dari gimo dan memasangnya pada hari 304, tetapi bahan lain sudah mulai lapuk. `a03` di neru masih meminta batu sampai hari 309, karena tidak ada yang memberi tahu bahwa batunya sudah terpasang.
+- **`AKU.md` menjadi buku harian yang berhenti.** Di akhir uji, 273 dari 567 barisnya berasal dari sebelum hari 281, dan kebanyakan berisi tindakan hari itu, misalnya "drop 1 fiber untuk ruang". Berkasnya penuh, sehingga baris baru ditolak.
+
+### Kesimpulan
+
+`bicara` dipakai sebagai dasar berikutnya. Agent berbicara jauh lebih banyak dan saling menanggapi, tanpa kerugian yang diawasi. Belum ada bukti bahwa kerja bersama bertambah: pemberian dan permintaan yang dipenuhi naik, pemasangan bahan turun, dan bangunan yang selesai sama.
