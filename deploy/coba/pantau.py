@@ -293,7 +293,7 @@ class World:
         said = json.loads(status.read_text(encoding="utf-8")) if status.is_file() else {}
         due, note = said.get("next_at"), clean(said.get("note") or "")
         self.over = note.startswith("selesai")
-        self.held = "" if note.startswith("menunggu hari berikutnya") else HOLDS.get(" ".join(note.split()[:2]).rstrip(","), note)
+        self.held = "" if note.startswith(("menunggu hari berikutnya", "hari ")) else HOLDS.get(" ".join(note.split()[:2]).rstrip(","), note)
         self.next_at = seconds(due) if due else None
         self._read_ledger()
         self._read_log()

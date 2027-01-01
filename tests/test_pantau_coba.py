@@ -92,6 +92,7 @@ def test_a_pause_for_the_pilot_is_not_shown_as_a_failure(tmp_path, monkeypatch, 
         ("menunggu jatah harian, tersedia 2379 dari 3252", "menunggu jatah biaya harian", False, False),
         ("router menolak, dicoba lagi sekitar 19:39 UTC", "penyedia model menolak", False, False),
         ("menunggu hari berikutnya sampai 2026-12-31 19:28 UTC", "segera dibuka", True, False),
+        ("hari 44 · kesempatan 8 · permintaan 8 · sah 8 · energi cukup · biaya 1428 Æ", "segera dibuka", True, False),
     ],
 )
 def test_the_real_reason_is_shown_instead_of_being_late(wide_world, note, shown, late, over):
@@ -111,6 +112,15 @@ def test_personal_files_are_shown_with_their_owner(wide_world):
         assert ("Berkas pribadi" in page) == (desk is not None)
         for title, file in (desk.files if desk else {}).items():
             assert title in page and all(line.text.strip() in page for line in file.lines)
+
+
+def test_a_daily_report_is_not_an_alarm(wide_world):
+    view, _ = wide_world
+    status, report = view.world.folder / "keeper.json", "hari 44 · kesempatan 8 · permintaan 8 · sah 8 · energi cukup · biaya 1428 Æ"
+    for note, alarm in ((report, False), ("tertahan: saldo habis", True)):
+        status.write_text(pantau.json.dumps({"next_at": None, "note": note}), encoding="utf-8")
+        view.world.refresh()
+        assert any(note in line for line in view.world.alerts(250)) == alarm
 
 
 def test_the_drawing_has_every_road_in_a_straight_line():

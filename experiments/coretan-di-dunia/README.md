@@ -37,3 +37,30 @@ Lainnya:
 - Tiga dunia per sisi hanya bisa menunjukkan perbedaan besar.
 - Semua dunia punya masa lalu yang sama, jadi hasilnya tentang kelompok agent ini.
 - Plafon US$0,40 untuk lima dunia baru. Penjalannya berhenti sebelum satu hari berikutnya bisa melewatinya.
+
+## Hasil, 1 Januari 2027
+
+Lima dunia selesai di VPS pukul 22.34 WIB tanpa dimulai ulang. Biayanya 188.443 Æ (US$0,188). Replay keenam dunia identik, dan biaya lima dunia baru sama dengan ledgernya.
+
+| | `merapikan-uji-1` | `banding-1` | `banding-2` | `coretan-1` | `coretan-2` | `coretan-3` |
+|---|---:|---:|---:|---:|---:|---:|
+| **Utama: tindakan gagal** | 20,1% | 16,4% | 16,6% | **10,1%** | **6,0%** | **11,8%** |
+| Keputusan yang sudah pasti gagal | 15,7% | 14,8% | 11,7% | 7,3% | 1,9% | 4,8% |
+| Jawaban sah | 100% | 96,2% | 98,6% | 99,2% | 99,2% | 98,8% |
+| Kegagalan berulang dalam 30 hari | 21 | 12 | 22 | 5 | 4 | 9 |
+| Rencana selesai / gagal | 4 / 10 | 3 / 10 | 4 / 9 | 8 / 12 | 8 / 5 | 11 / 7 |
+| Gabungan baru yang dicoba | 2 | 2 | 1 | 4 | 3 | 4 |
+| Permintaan barang, dipenuhi | 0 | 0 | 0 | 9, 1 | 10, 3 | 9, 1 |
+| Pemberian berhasil | 2 | 2 | 7 | 2 | 3 | 12 |
+| Pesan | 1 | 4 | 2 | 16 | 8 | 2 |
+| Æ per keputusan | 182 | 123 | 118 | 180 | 152 | 152 |
+
+**Keputusan menurut aturan di atas: coretan dipakai.** Ketiga dunia coretan lebih rendah daripada ketiga pembanding, dan semua jawaban sahnya di atas 95%. Gabungan baru tidak turun.
+
+Catatan:
+
+- Rata-rata bagian gagal turun dari 17,7% menjadi 9,3%.
+- Permintaan barang, yang tidak pernah terjadi di ketiga pembanding, muncul di ketiga dunia coretan. Ini tidak diduga sebelumnya, jadi baru petunjuk, belum kesimpulan.
+- `merapikan-uji-1` lebih mahal karena berjalan sendirian di waktu lain, sehingga lebih sedikit masukannya dari cache. Dibandingkan `banding-1` dan `banding-2` yang berjalan bersamaan, coretan menambah biaya sekitar 34% per keputusan.
+- `AKU.md` lebih sedikit dipakai di dunia coretan. Sebagian besar tulisannya masuk ke berkas topik.
+- a06 tetap mencari bangunan yang belum jadi, sekarang dengan bertanya kepada agent lain.

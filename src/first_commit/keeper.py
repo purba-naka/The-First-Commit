@@ -478,7 +478,7 @@ class Keeper:
         return Turn(
             0,
             f"hari {day} · kesempatan {len(made)} · permintaan {sent} · sah {sum(p['valid'] for p in made)} · "
-            f"tertunda energi {personal}{system} · biaya {day_cost(events)} Æ{refilled}{resumed}{problem}",
+            f"{f'tertunda energi {personal}' if personal else 'energi cukup'}{system} · biaya {day_cost(events)} Æ{refilled}{resumed}{problem}",
         )
 
     def _note(self, turn: Turn) -> None:
