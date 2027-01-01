@@ -426,10 +426,6 @@ def _best(found: list[tuple[Sample, int, str | None]]) -> tuple[list[Sample], in
     return [sample for sample, rank, doubt in found if doubt is None and rank == best], best
 
 
-def eligible_samples(design: TrialDesign, clock: Clock) -> tuple[list[Sample], int]:
-    return _best(survey(design, clock))
-
-
 def free_headroom(design: TrialDesign, samples: list[Sample], clock: Clock) -> float | None:
     side = design.comparator
     runs = Path(design.source) / "runs"

@@ -330,3 +330,14 @@ def test_step_day_and_run_until_agree():
     assert stepped.store.events() == whole.store.events()
     stepped.close()
     whole.close()
+
+
+def test_a_refused_note_keeps_the_count_of_goal_changes_but_changes_nothing():
+    goal = {"op": "create", "text": "melihat seberang"}
+    answer = reply(1, "a01", {"kind": "no_op"}, goals=[goal], note={"op": "correct", "note_id": "tidak-ada", "text": "x"})
+    engine = make_natural(answer, days=1)
+    engine.run_until()
+    made = happened(engine, "decision_made", 1, "a01")[0]
+    assert (made["valid"], made["outcome"], made["goal_changes"], made["note_change"]) == (False, "invalid", 1, False)
+    assert not happened(engine, "goal_changed") and not engine.state.beings["a01"].goals
+    engine.close()

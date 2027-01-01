@@ -20,23 +20,7 @@ MAX_TEXT = 160
 TEXT_LIMITS = {
     "natural-1": {"say": MAX_TEXT, "own": MAX_TEXT},
     "natural-2": {"say": MAX_TEXT, "own": 320},
-    "natural-3": {"say": 240, "own": 320},
-    "natural-4": {"say": 240, "own": 320},
-    "natural-5": {"say": 240, "own": 320},
-    "natural-6": {"say": 240, "own": 320},
-    "natural-7": {"say": 240, "own": 320},
-    "natural-8": {"say": 240, "own": 320},
-    "natural-9": {"say": 240, "own": 320},
-    "natural-10": {"say": 240, "own": 320},
-    "natural-11": {"say": 240, "own": 320},
-    "natural-12": {"say": 240, "own": 320},
-    "natural-13": {"say": 240, "own": 320},
-    "natural-14": {"say": 240, "own": 320},
-    "natural-15": {"say": 240, "own": 320},
-    "natural-16": {"say": 240, "own": 320},
-    "natural-17": {"say": 240, "own": 320},
-    "natural-18": {"say": 240, "own": 320},
-    "natural-19": {"say": 240, "own": 320},
+    **dict.fromkeys((f"natural-{number}" for number in range(3, 20)), {"say": 240, "own": 320}),
 }
 
 GUIDE_RULES = frozenset({"natural-19"})

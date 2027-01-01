@@ -52,6 +52,7 @@ from .natural_types import (
     WORKSHOP_DAYS,
     DeskView,
     NaturalObservation,
+    Seen,
     Site,
     StandingPlan,
 )
@@ -394,14 +395,7 @@ _SHARE_STEPS = _USEFUL_STEPS.replace("take, drop dan combine.", "take, drop, com
 _TEXTS[SHARE_PROMPT] = _TEXTS[WIDE_USEFUL_PROMPT] | _SHARE_TEXTS | {"set_plan": _SHARE_STEPS}
 _BUILD_STEPS = _SHARE_STEPS.replace("combine dan give.", "combine, give dan build.")
 _TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan": _BUILD_STEPS}
-_TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[ONLY_FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[TIDY_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[CHECK_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[WARN_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[TALK_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[BOX_PROMPT] = _TEXTS[BUILD_PROMPT]
-_TEXTS[GUIDE_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS |= dict.fromkeys(NEW_PROMPTS[NEW_PROMPTS.index(FILE_PROMPT) :], _TEXTS[BUILD_PROMPT])
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -593,46 +587,82 @@ def _desk_facts(desk: DeskView) -> dict[str, Any]:
     }
 
 
+_FILE_FACTS = ((BOX_RULES, _box_facts), (TALK_RULES, _one_facts), (TIDY_RULES, _tidy_facts), (FILE_RULES, _desk_facts))
+_FILE_TEXTS = (
+    (GUIDE_RULES, (f"{_BOX_LINES}\n{_GUIDE_LINE}", _GUIDED_KEY)),
+    (BOX_RULES, (_BOX_LINES, _BOX_KEY)),
+    (TALK_RULES, (_ONE_LINES, _ONE_KEY)),
+    (TIDY_RULES, (_TIDY_LINES, _TIDY_KEY)),
+    (FILE_RULES, (_FILE_LINES, _FILE_KEY)),
+)
+_EDITS = ((ONLY_FILE_RULES, _ONLY_FILES), (CHECK_RULES, _CHECKED), (WARN_RULES, _WARNED), (TALK_RULES, _TALK))
+
+
+def _newest(rules: str, table: tuple[tuple[frozenset[str], Any], ...]) -> Any:
+    """Tabel diurutkan dari aturan terbaru. Versi baru cukup menambah satu baris di atas."""
+    return next(value for family, value in table if rules in family)
+
+
+def _wide_facts(obs: NaturalObservation, seed: int, place: dict[str, Any]) -> dict[str, Any]:
+    names = SplitMix64.from_seed(seed, f"jalur:{obs.agent_id}:{obs.day}").shuffled(sorted(obs.neighbours))
+    place["neighbours"] = {name: obs.neighbours[name] for name in names}
+    known = [
+        {"id": k.place_id, "seen_on": k.day, "stock": k.stock, **({"neighbours": k.paths} if k.paths else {}), **({"site": k.site} if k.site else {})}
+        for k in obs.known_places
+    ]
+    return {"places_you_know": known}
+
+
+def _useful_facts(obs: NaturalObservation, wide: bool, room: dict[str, int], place: dict[str, Any]) -> dict[str, Any]:
+    del place["capacity"]
+    place |= {"grows_up_to": room, "tools": [t.kind for t in obs.tools_here]}
+    effects = _EFFECTS | {"jar": _JAR[wide]}
+    return {
+        "your_tools": [{"kind": t.kind, "effect": effects[t.kind], "last_day": t.last_day} for t in obs.tools],
+        "combinations_you_tried": [{"items": pair.split("+"), "result": made} for pair, made in list(obs.tried.items())[-TRIED_SHOWN:]],
+        "carry_limit": obs.carry_limit,
+        "room_left": max(0, obs.carry_limit - sum(obs.carrying.values()) - len(obs.tools)),
+    }
+
+
+def _room_of(friend: Seen) -> int:
+    limit = BASKET_LIMIT if "basket" in friend.tools else CARRY_LIMIT
+    return max(0, limit - sum(friend.carrying.values()) - len(friend.tools))
+
+
+def _shared_facts(obs: NaturalObservation, rules: str, place: dict[str, Any]) -> dict[str, Any]:
+    warns = rules in WARN_RULES
+    place["present"] = [
+        {"id": s.id, "resting": s.resting, "carrying": s.carrying, "tools": s.tools, **({"room_left": _room_of(s)} if warns else {})}
+        for s in obs.present
+    ]
+    if rules in BUILD_RULES:
+        place["site"] = obs.site and _site_facts(obs.site)
+    found: dict[str, Any] = {"requests_from_others": [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]}
+    return found | ({"plan_check": obs.plan_check and obs.plan_check.model_dump(mode="json")} if warns else {})
+
+
 def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str, Any]) -> dict[str, Any]:
-    """Menambah yang hanya ada di dunia baru. Barang yang belum pernah terlihat tidak boleh disebut, juga dengan angka nol."""
+    """Menambah yang hanya ada di dunia baru. Barang yang belum pernah terlihat tidak boleh disebut, juga dengan angka nol.
+
+    Urutan kuncinya ikut menentukan isi permintaan, jadi bagian baru selalu ditambahkan di belakang."""
     rules, place = RULES_OF_PROMPT[version], dict(seen["place"])
-    wide, useful = rules in WIDE_RULES, rules in USEFUL_RULES
+    wide = rules in WIDE_RULES
     room = {thing: qty for thing, qty in obs.capacity.items() if qty}
     place["stock"] = {thing: qty for thing, qty in obs.stock.items() if qty or thing in room}
     found = {**seen, "place": place, "carrying": {thing: qty for thing, qty in obs.carrying.items() if qty}}
     details = {f.event_id: f.what for f in obs.facts}
     found["what_happened_to_you"] = [{**f, "what": details[f["id"]]} for f in seen["what_happened_to_you"]]
     if wide:
-        names = SplitMix64.from_seed(seed, f"jalur:{obs.agent_id}:{obs.day}").shuffled(sorted(obs.neighbours))
-        place["neighbours"] = {name: obs.neighbours[name] for name in names}
-        found["places_you_know"] = [
-            {"id": k.place_id, "seen_on": k.day, "stock": k.stock, **({"neighbours": k.paths} if k.paths else {}), **({"site": k.site} if k.site else {})}
-            for k in obs.known_places
-        ]
-    if useful:
-        del place["capacity"]
-        place |= {"grows_up_to": room, "tools": [t.kind for t in obs.tools_here]}
-        effects = _EFFECTS | {"jar": _JAR[wide]}
-        found["your_tools"] = [{"kind": t.kind, "effect": effects[t.kind], "last_day": t.last_day} for t in obs.tools]
-        found["combinations_you_tried"] = [
-            {"items": pair.split("+"), "result": made} for pair, made in list(obs.tried.items())[-TRIED_SHOWN:]
-        ]
-        found["carry_limit"] = obs.carry_limit
-        found["room_left"] = max(0, obs.carry_limit - sum(obs.carrying.values()) - len(obs.tools))
+        found |= _wide_facts(obs, seed, place)
+    if rules in USEFUL_RULES:
+        found |= _useful_facts(obs, wide, room, place)
     else:
         place["capacity"] = room
     if rules in SHARE_RULES:
-        place["present"] = [{"id": s.id, "resting": s.resting, "carrying": s.carrying, "tools": s.tools} for s in obs.present]
-        if rules in BUILD_RULES:
-            place["site"] = obs.site and _site_facts(obs.site)
-        found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
-    if rules in WARN_RULES:
-        for friend, near in zip(place["present"], obs.present):
-            limit = BASKET_LIMIT if "basket" in near.tools else CARRY_LIMIT
-            friend["room_left"] = max(0, limit - sum(near.carrying.values()) - len(near.tools))
-        found["plan_check"] = obs.plan_check and obs.plan_check.model_dump(mode="json")
+        found |= _shared_facts(obs, rules, place)
     if rules in FILE_RULES:
-        found |= (_box_facts if rules in BOX_RULES else _one_facts if rules in TALK_RULES else _tidy_facts if rules in TIDY_RULES else _desk_facts)(obs.desk)
+        found |= _newest(rules, _FILE_FACTS)(obs.desk)
     if rules in TALK_RULES:
         found["your_last_message"] = obs.last_said and obs.last_said.model_dump(mode="json")
     if rules in ONLY_FILE_RULES:
@@ -650,21 +680,15 @@ def _new_world(base: str, version: str) -> str:
     if rules in BUILD_RULES:
         lines = lines.replace("aus setelah 30 hari.", "aus setelah 30 hari, kecuali tertulis lain.") + f"\n{_BUILD_LINE}"
     if rules in FILE_RULES:
-        tidies = rules in TIDY_RULES
-        talks = rules in TALK_RULES
-        if rules in BOX_RULES:
-            own, key = (f"{_BOX_LINES}\n{_GUIDE_LINE}", _GUIDED_KEY) if rules in GUIDE_RULES else (_BOX_LINES, _BOX_KEY)
-        else:
-            own = _ONE_LINES if talks else _TIDY_LINES if tidies else _FILE_LINES
-            key = _ONE_KEY if talks else _TIDY_KEY if tidies else _FILE_KEY
-        lines += f"\n{own}"
+        about, key = _newest(rules, _FILE_TEXTS)
+        lines += f"\n{about}"
         base = base.replace('berisi tiga kunci: "action", "goal_changes", "memory_note".', 'berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".')
         base = base.replace("\n- sources boleh ditambahkan", f"\n{key}\n- sources boleh ditambahkan")
     base = base.replace(_CARRY_LINE, lines) if useful else base
     if rules in ONLY_FILE_RULES:
         base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
-        for old, new in _ONLY_FILES + (_CHECKED if rules in CHECK_RULES else ()) + (_WARNED if rules in WARN_RULES else ()) + (_TALK if rules in TALK_RULES else ()):
-            base = base.replace(old, new)
+    for old, new in (edit for family, edits in _EDITS if rules in family for edit in edits):
+        base = base.replace(old, new)
     return base
 
 

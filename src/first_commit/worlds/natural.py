@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
 from ..boxes import apply_box, box_events, box_habits, box_view, boxed
@@ -25,7 +25,7 @@ from ..files import (
 )
 from ..foresee import foresee
 from ..gateway import Gateway
-from ..models import CLOSING_OUTCOMES, Attempt, Event
+from ..models import CLOSING_OUTCOMES, Attempt, Event, ProviderResult
 from ..providers import Provider
 from ..psyche import (
     DecisionRefused,
@@ -597,86 +597,85 @@ def _check_world(state: NaturalState, being: Being, decision: Decision) -> None:
         raise DecisionRefused("rencana_bukan_milik_atau_tidak_aktif")
 
 
-def _decide_one(ctx: DayContext, agent_id: str) -> None:
-    state, day = ctx.state, ctx.day
-    being, turn = state.beings[agent_id], state.turns[agent_id]
-    why = {"your_choice": turn.agent_triggers, "calendar": turn.protocol_triggers}
-    obs = state.observations[agent_id].model_copy(update={"why_now": why})
-    decision_id = turn.decision_id
-    result = ctx.mind.ask(decision_id, obs)
-    if result is None:
-        raise LookupError(f"tidak ada sumber keputusan untuk {decision_id}")
-    outcome, reason, decision, goals, note = result.outcome, result.reason, None, [], None
-    shown = result.context.items_loaded if result.context else []
-    if outcome == "ok":
-        try:
-            decision = parse_decision(result.decision, ctx.manifest.rules_version)
-            _check_world(state, being, decision)
-            max_days = ctx.manifest.config.max_plan_days
-            if isinstance(decision.action, SetPlan) and len(decision.action.steps) > max_days:
-                raise DecisionRefused("rencana_terlalu_panjang")
-            goals = goal_events(being, decision, decision_id, day, shown)
-            note = note_event(being, decision, decision_id, day, shown)
-        except DecisionRefused as refused:
-            outcome, reason, decision = "invalid", str(refused), None
-    rules = ctx.manifest.rules_version
-    measured = {}
+class Verdict(NamedTuple):
+    """Jawaban yang sudah diperiksa. decision kosong berarti tidak ada yang dijalankan."""
+
+    outcome: str
+    reason: str | None
+    decision: Decision | None = None
+    goals: Sequence[dict[str, Any]] = ()
+    note: dict[str, Any] | None = None
+
+
+def _judge(ctx: DayContext, being: Being, result: ProviderResult, decision_id: str) -> Verdict:
+    """Bila hanya catatannya yang ditolak, goals tetap dibawa, karena jumlahnya ikut tercatat di decision_made."""
+    if result.outcome != "ok":
+        return Verdict(result.outcome, result.reason)
+    shown, goals = result.context.items_loaded if result.context else [], ()
+    try:
+        decision = parse_decision(result.decision, ctx.manifest.rules_version)
+        _check_world(ctx.state, being, decision)
+        if isinstance(decision.action, SetPlan) and len(decision.action.steps) > ctx.manifest.config.max_plan_days:
+            raise DecisionRefused("rencana_terlalu_panjang")
+        goals = goal_events(being, decision, decision_id, ctx.day, shown)
+        note = note_event(being, decision, decision_id, ctx.day, shown)
+    except DecisionRefused as refused:
+        return Verdict("invalid", str(refused), goals=goals)
+    return Verdict(result.outcome, result.reason, decision, goals, note)
+
+
+def _decision_record(ctx: DayContext, turn: Turn, obs: NaturalObservation, result: ProviderResult, verdict: Verdict) -> dict[str, Any]:
+    decision, attempt, context, measured = verdict.decision, result.attempt, result.context, {}
     if ctx.mind.measures_text:
-        too_long = text_violations(result.decision, rules) if outcome == "invalid" else []
-        measured = {"too_long": too_long}
-    attempt, context = result.attempt, result.context
-    made = ctx.emit(
-        "decision_made",
-        {
-            "decision_id": decision_id,
-            "opportunity_id": turn.opportunity_id,
-            "observation_id": obs.observation_id,
-            "agent_id": agent_id,
-            "source": result.source,
-            "outcome": outcome,
-            "reason": reason,
-            "valid": decision is not None,
-            "action": decision and decision.action.model_dump(mode="json"),
-            "goal_changes": len(goals),
-            "note_change": note is not None,
-            "closed": outcome in CLOSING_OUTCOMES,
-            "prompt_version": context.prompt_version if context else None,
-            "model_version": result.model_version,
-            **measured,
-            "context": context and context.recorded(),
-            "cost_ae": attempt.cost_ae or 0 if attempt else 0,
-        },
-        cause_id=None,
-    )
-    if attempt:
-        _record_attempt(ctx, agent_id, decision_id, attempt, made)
-    if decision is None:
+        invalid = verdict.outcome == "invalid"
+        measured = {"too_long": text_violations(result.decision, ctx.manifest.rules_version) if invalid else []}
+    return {
+        "decision_id": turn.decision_id,
+        "opportunity_id": turn.opportunity_id,
+        "observation_id": obs.observation_id,
+        "agent_id": turn.agent_id,
+        "source": result.source,
+        "outcome": verdict.outcome,
+        "reason": verdict.reason,
+        "valid": decision is not None,
+        "action": decision and decision.action.model_dump(mode="json"),
+        "goal_changes": len(verdict.goals),
+        "note_change": verdict.note is not None,
+        "closed": verdict.outcome in CLOSING_OUTCOMES,
+        "prompt_version": context.prompt_version if context else None,
+        "model_version": result.model_version,
+        **measured,
+        "context": context and context.recorded(),
+        "cost_ae": attempt.cost_ae or 0 if attempt else 0,
+    }
+
+
+def _interrupt_plan(ctx: DayContext, being: Being, action: Any, decision_id: str, made: str) -> None:
+    """Rencana lama ditunda bila aturannya mempertahankan rencana, selain itu ditutup."""
+    if being.plan is None:
         return
-    if being.plan and ctx.keeps_plans and not isinstance(decision.action, (SetPlan, CancelPlan)):
-        if not isinstance(decision.action, ContinuePlan):
-            asleep = isinstance(decision.action, Rest)
-            payload = {
-                "agent_id": agent_id, "plan_id": being.plan.plan_id, "decision_id": decision_id,
-                "cause": "rest" if asleep else "action", "days": decision.action.days if asleep else 1,
-            }
-            ctx.emit("plan_postponed", payload, cause_id=made)
-    elif being.plan:
-        ended = "cancelled" if isinstance(decision.action, CancelPlan) else "replaced"
-        payload = {"agent_id": agent_id, "plan_id": being.plan.plan_id, "reason": ended, "decision_id": decision_id}
-        ctx.emit("plan_closed", payload, cause_id=made)
-    for change in goals:
-        ctx.emit("goal_changed", change, cause_id=made)
-    if note:
-        ctx.emit("note_changed", note, cause_id=made)
-    if ctx.land and ctx.land.files:
-        whole = obs.desk.whole is not None
-        way = box_habits(whole, ctx.land.guides) if ctx.land.boxes else habits(ctx.land.journal, ctx.land.tidies, whole, ctx.land.talks)
-        for kind, payload in (box_events if ctx.land.boxes else file_events)(being, decision.file_changes, day, way, decision_id):
-            ctx.emit(kind, payload, cause_id=made)
-    if ctx.land and ctx.land.talks:
-        for kind, payload in speech_events(obs, decision.message):
-            ctx.emit(kind, payload, cause_id=made)
-    action = decision.action
+    owner = {"agent_id": being.agent_id, "plan_id": being.plan.plan_id}
+    if not ctx.keeps_plans or isinstance(action, (SetPlan, CancelPlan)):
+        ended = "cancelled" if isinstance(action, CancelPlan) else "replaced"
+        ctx.emit("plan_closed", {**owner, "reason": ended, "decision_id": decision_id}, cause_id=made)
+    elif not isinstance(action, ContinuePlan):
+        asleep = isinstance(action, Rest)
+        payload = {**owner, "decision_id": decision_id, "cause": "rest" if asleep else "action", "days": action.days if asleep else 1}
+        ctx.emit("plan_postponed", payload, cause_id=made)
+
+
+def _write_desk(ctx: DayContext, being: Being, obs: NaturalObservation, changes: Any, decision_id: str, made: str) -> None:
+    land, whole = ctx.land, obs.desk.whole is not None
+    if land.boxes:
+        events = box_events(being, changes, ctx.day, box_habits(whole, land.guides), decision_id)
+    else:
+        events = file_events(being, changes, ctx.day, habits(land.journal, land.tidies, whole, land.talks), decision_id)
+    for kind, payload in events:
+        ctx.emit(kind, payload, cause_id=made)
+
+
+def _begin_plan_or_rest(ctx: DayContext, agent_id: str, action: Any, decision_id: str, made: str) -> None:
+    day = ctx.day
     if isinstance(action, SetPlan):
         plan = StandingPlan(
             plan_id=f"{agent_id}-p{day:03d}",
@@ -690,8 +689,35 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
         )
         ctx.emit("plan_set", {"agent_id": agent_id, "plan": plan.model_dump(mode="json")}, cause_id=made)
     elif isinstance(action, Rest):
-        payload = {"agent_id": agent_id, "wake_day": day + action.days, "decision_id": decision_id}
-        ctx.emit("rest_started", payload, cause_id=made)
+        ctx.emit("rest_started", {"agent_id": agent_id, "wake_day": day + action.days, "decision_id": decision_id}, cause_id=made)
+
+
+def _decide_one(ctx: DayContext, agent_id: str) -> None:
+    being, turn = ctx.state.beings[agent_id], ctx.state.turns[agent_id]
+    why = {"your_choice": turn.agent_triggers, "calendar": turn.protocol_triggers}
+    obs = ctx.state.observations[agent_id].model_copy(update={"why_now": why})
+    decision_id = turn.decision_id
+    result = ctx.mind.ask(decision_id, obs)
+    if result is None:
+        raise LookupError(f"tidak ada sumber keputusan untuk {decision_id}")
+    verdict = _judge(ctx, being, result, decision_id)
+    made = ctx.emit("decision_made", _decision_record(ctx, turn, obs, result, verdict))
+    if result.attempt:
+        _record_attempt(ctx, agent_id, decision_id, result.attempt, made)
+    decision = verdict.decision
+    if decision is None:
+        return
+    _interrupt_plan(ctx, being, decision.action, decision_id, made)
+    for change in verdict.goals:
+        ctx.emit("goal_changed", change, cause_id=made)
+    if verdict.note:
+        ctx.emit("note_changed", verdict.note, cause_id=made)
+    if ctx.land and ctx.land.files:
+        _write_desk(ctx, being, obs, decision.file_changes, decision_id, made)
+    if ctx.land and ctx.land.talks:
+        for kind, payload in speech_events(obs, decision.message):
+            ctx.emit(kind, payload, cause_id=made)
+    _begin_plan_or_rest(ctx, agent_id, decision.action, decision_id, made)
 
 
 def _record_attempt(ctx: DayContext, agent_id: str, decision_id: str, attempt: Attempt, made: str) -> None:
@@ -810,49 +836,61 @@ def _what(action: Any, status: str, from_place: str, change: dict[str, Any]) -> 
     return None
 
 
+def _go_around(state: NaturalState, being: Being, action: Move) -> tuple[str, str | None, dict]:
+    change, dry = _nothing(), action.steps == 2 and not has(state, being, "jar")
+    if dry and not being.carrying["water"]:
+        return "failed", "butuh_satu_water", change
+    if dry:
+        change |= {"carrying": {"water": -1}, "used": {"water": 1}}
+    index = PLACES.index(being.place_id) + action.direction * action.steps
+    return "done", None, {**change, "place_id": PLACES[index % len(PLACES)]}
+
+
+def _take(state: NaturalState, being: Being, action: Take, view: NaturalObservation) -> tuple[str, str | None, dict]:
+    stock, change, room = state.places[being.place_id].stock, _nothing(), carry_limit(state, being) - load(state, being)
+    if room <= 0:
+        return "failed", "bawaan_penuh", change
+    if action.item not in stock:
+        return _handle_tool(state, being, action, view)
+    if not stock[action.item]:
+        return ("conflict", "keduluan", change) if view.stock[action.item] else ("failed", "stok_kosong", change)
+    qty = 2 if room >= 2 and stock[action.item] >= 2 and has(state, being, "tool") else 1
+    return "done", None, {**change, "carrying": {action.item: qty}, "stock": {action.item: -qty}}
+
+
+def _drop(state: NaturalState, being: Being, action: Drop, view: NaturalObservation, land: Land | None) -> tuple[str, str | None, dict]:
+    place, change, item = state.places[being.place_id], _nothing(), action.item
+    if item not in being.carrying:
+        return _handle_tool(state, being, action, view)
+    if not being.carrying[item]:
+        return "failed", "tidak_punya_barang", change
+    unlimited = bool(land and land.recipes)
+    if not unlimited and place.stock[item] + place.waiting[item] >= place.capacity[item]:
+        return "failed" if view.stock[item] >= view.capacity[item] else "conflict", "lokasi_penuh", change
+    return "done", None, {**change, "carrying": {item: -1}, "waiting": {item: 1}}
+
+
 def _attempt_action(
     state: NaturalState, being: Being, action: Any, view: NaturalObservation, land: Land | None = None
 ) -> tuple[str, str | None, dict]:
-    place, change = state.places[being.place_id], _nothing()
-    useful = bool(land and land.recipes)
-    if isinstance(action, Observe) and land and land.paths:
-        near = {name: {t: n for t, n in state.places[name].stock.items() if n} for name in sorted(land.paths[being.place_id])}
-        return "done", None, {**change, "seen": near}
     if isinstance(action, MoveTo):
         return _walk(state, being, action, land)
+    if isinstance(action, Move):
+        return _go_around(state, being, action)
+    if isinstance(action, Take):
+        return _take(state, being, action, view)
+    if isinstance(action, Drop):
+        return _drop(state, being, action, view, land)
     if isinstance(action, Combine):
         return _combine(state, being, action, land)
     if isinstance(action, Give):
         return _give(state, being, action, view)
     if isinstance(action, Build):
         return _build(state, being, action)
-    if isinstance(action, Move):
-        dry = action.steps == 2 and not has(state, being, "jar")
-        if dry and not being.carrying["water"]:
-            return "failed", "butuh_satu_water", change
-        if dry:
-            change |= {"carrying": {"water": -1}, "used": {"water": 1}}
-        index = PLACES.index(being.place_id) + action.direction * action.steps
-        return "done", None, {**change, "place_id": PLACES[index % len(PLACES)]}
-    if isinstance(action, Take):
-        room = carry_limit(state, being) - load(state, being)
-        if room <= 0:
-            return "failed", "bawaan_penuh", change
-        if action.item not in place.stock:
-            return _handle_tool(state, being, action, view)
-        if not place.stock[action.item]:
-            return ("conflict", "keduluan", change) if view.stock[action.item] else ("failed", "stok_kosong", change)
-        qty = 2 if room >= 2 and place.stock[action.item] >= 2 and has(state, being, "tool") else 1
-        return "done", None, {**change, "carrying": {action.item: qty}, "stock": {action.item: -qty}}
-    if isinstance(action, Drop):
-        if action.item not in being.carrying:
-            return _handle_tool(state, being, action, view)
-        if not being.carrying[action.item]:
-            return "failed", "tidak_punya_barang", change
-        if not useful and place.stock[action.item] + place.waiting[action.item] >= place.capacity[action.item]:
-            full = view.stock[action.item] >= view.capacity[action.item]
-            return "failed" if full else "conflict", "lokasi_penuh", change
-        return "done", None, {**change, "carrying": {action.item: -1}, "waiting": {action.item: 1}}
+    change = _nothing()
+    if isinstance(action, Observe) and land and land.paths:
+        near = {name: {t: n for t, n in state.places[name].stock.items() if n} for name in sorted(land.paths[being.place_id])}
+        return "done", None, {**change, "seen": near}
     if isinstance(action, LeaveMark):
         if not being.carrying["fiber"]:
             return "failed", "butuh_satu_fiber", change
@@ -862,69 +900,81 @@ def _attempt_action(
     return "done", None, change
 
 
+class Due(NamedTuple):
+    """Tindakan yang dijalankan hari ini. step hanya terisi bila asalnya rencana."""
+
+    action: Any
+    source: str
+    decision_id: str
+    step: int | None
+    cause_id: str | None
+
+
+def _due(ctx: DayContext, being: Being) -> Due | None:
+    chosen, plan = ctx.state.chosen.get(being.agent_id), being.plan
+    if chosen and chosen.valid:
+        if isinstance(chosen.action, ContinuePlan):
+            return Due(plan.steps[plan.position], "continued_plan", chosen.decision_id, plan.position, chosen.event_id)
+        return Due(chosen.action, "decision", chosen.decision_id, None, chosen.event_id)
+    if plan and being.resting_until is None and plan.start_day <= ctx.day and (ctx.keeps_plans or ctx.day <= plan.end_day):
+        return Due(plan.steps[plan.position], "standing_plan", plan.decision_id, plan.position, plan.event_id)
+    return None
+
+
+def _follow_up(ctx: DayContext, being: Being, action: Any, done: str) -> None:
+    """Akibat tindakan yang berhasil, selain perubahan barang dan lokasi."""
+    agent_id, day = being.agent_id, ctx.day
+    if isinstance(action, LeaveMark):
+        mark = Mark(mark_id=f"tanda-{agent_id}-d{day:03d}", author=agent_id, place_id=being.place_id, day=day, text=action.text)
+        ctx.emit("mark_left", mark.model_dump(mode="json"), cause_id=done)
+    elif isinstance(action, Say):
+        message = Message(message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text)
+        ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
+    elif isinstance(action, Ask):
+        request = Request(request_id=f"minta-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, item=action.item)
+        ctx.emit("goods_asked", request.model_dump(mode="json"), cause_id=done)
+    elif isinstance(action, Build):
+        site = ctx.state.sites[being.place_id]
+        if site.placed == site.needs:
+            payload = {"place_id": site.place_id, "kind": site.kind, "placed_by": dict(site.placed_by), "stands_until": day + SITE_DAYS}
+            ctx.emit("site_done", payload, cause_id=done)
+
+
+def _act_one(ctx: DayContext, being: Being, due: Due) -> None:
+    agent_id, action = being.agent_id, due.action
+    plan_id = being.plan.plan_id if due.source in PLAN_SOURCES else None
+    status, reason, changes = _attempt_action(ctx.state, being, action, ctx.state.observations[agent_id], ctx.land)
+    what = {"what": _what(action, status, being.place_id, changes)} if ctx.land else {}
+    done = ctx.emit(
+        "action_done",
+        {
+            "agent_id": agent_id,
+            "action_source": due.source,
+            "decision_id": due.decision_id,
+            "plan_id": plan_id,
+            "step": due.step,
+            "action": action.model_dump(mode="json"),
+            "status": status,
+            "reason": reason,
+            "from_place": being.place_id,
+            "changes": changes,
+            **what,
+        },
+        cause_id=due.cause_id,
+    )
+    if status == "done":
+        _follow_up(ctx, being, action, done)
+    if plan_id and (status != "done" or due.step + 1 == len(being.plan.steps)):
+        ended = "plan_finished" if status == "done" else "plan_failed"
+        ctx.emit("plan_closed", {"agent_id": agent_id, "plan_id": plan_id, "reason": ended, "decision_id": due.decision_id}, cause_id=done)
+
+
 def _act(ctx: DayContext) -> None:
-    state, day = ctx.state, ctx.day
-    due: dict[str, tuple[Any, str, str, int | None, str | None]] = {}
-    for agent_id, being in state.beings.items():
-        chosen = state.chosen.get(agent_id)
-        plan = being.plan
-        if chosen and chosen.valid and isinstance(chosen.action, ContinuePlan):
-            due[agent_id] = plan.steps[plan.position], "continued_plan", chosen.decision_id, plan.position, chosen.event_id
-        elif chosen and chosen.valid:
-            due[agent_id] = chosen.action, "decision", chosen.decision_id, None, chosen.event_id
-        elif plan and being.resting_until is None and plan.start_day <= day and (ctx.keeps_plans or day <= plan.end_day):
-            due[agent_id] = plan.steps[plan.position], "standing_plan", plan.decision_id, plan.position, plan.event_id
+    due = {agent_id: found for agent_id, being in ctx.state.beings.items() if (found := _due(ctx, being))}
     order = ctx.draw("konflik", list(due))
     ctx.emit("action_order", {"order": order})
     for agent_id in order:
-        action, source, decision_id, step, origin = due[agent_id]
-        being, view = state.beings[agent_id], state.observations[agent_id]
-        plan_id = being.plan.plan_id if source in PLAN_SOURCES else None
-        status, reason, changes = _attempt_action(state, being, action, view, ctx.land)
-        what = {"what": _what(action, status, being.place_id, changes)} if ctx.land else {}
-        done = ctx.emit(
-            "action_done",
-            {
-                "agent_id": agent_id,
-                "action_source": source,
-                "decision_id": decision_id,
-                "plan_id": plan_id,
-                "step": step,
-                "action": action.model_dump(mode="json"),
-                "status": status,
-                "reason": reason,
-                "from_place": being.place_id,
-                "changes": changes,
-                **what,
-            },
-            cause_id=origin,
-        )
-        if status == "done" and isinstance(action, LeaveMark):
-            mark = Mark(
-                mark_id=f"tanda-{agent_id}-d{day:03d}", author=agent_id, place_id=being.place_id, day=day, text=action.text
-            )
-            ctx.emit("mark_left", mark.model_dump(mode="json"), cause_id=done)
-        if status == "done" and isinstance(action, Say):
-            message = Message(
-                message_id=f"pesan-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, text=action.text
-            )
-            ctx.emit("message_sent", message.model_dump(mode="json"), cause_id=done)
-        if status == "done" and isinstance(action, Build):
-            site = state.sites[being.place_id]
-            if site.placed == site.needs:
-                payload = {"place_id": site.place_id, "kind": site.kind, "placed_by": dict(site.placed_by), "stands_until": day + SITE_DAYS}
-                ctx.emit("site_done", payload, cause_id=done)
-        if status == "done" and isinstance(action, Ask):
-            request = Request(
-                request_id=f"minta-{agent_id}-d{day:03d}", sender=agent_id, recipient=action.target_id, day=day, item=action.item
-            )
-            ctx.emit("goods_asked", request.model_dump(mode="json"), cause_id=done)
-        if source in PLAN_SOURCES:
-            finished = step + 1 == len(being.plan.steps)
-            if status != "done" or finished:
-                ended = "plan_finished" if status == "done" else "plan_failed"
-                payload = {"agent_id": agent_id, "plan_id": plan_id, "reason": ended, "decision_id": decision_id}
-                ctx.emit("plan_closed", payload, cause_id=done)
+        _act_one(ctx, ctx.state.beings[agent_id], due[agent_id])
 
 
 STATUS = {

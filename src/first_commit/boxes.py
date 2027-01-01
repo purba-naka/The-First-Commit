@@ -28,14 +28,17 @@ from .worlds.natural_types import (
     Being,
     Box,
     BoxView,
+    ChangeBoxed,
     Desk,
     DeskView,
     FileLine,
+    FindNotes,
     Lookup,
     MergeBoxed,
     MoveLines,
     Note,
     Opened,
+    OpenGuide,
     OwnFile,
     RemoveBoxed,
     SetGuide,
@@ -89,7 +92,13 @@ def _dropped(desk: Desk, box: Box, length: int, rows: int, without: set[int]) ->
         total, size, count = total - len(line.text), size - len(line.text), count - 1
 
 
-def _with_dropped(done: dict[str, Any], gone: list[int]) -> dict[str, Any]:
+def _fitted(desk: Desk, box: Box, done: dict[str, Any], without: set[int]) -> dict[str, Any]:
+    """Melengkapi perubahan dengan baris yang harus dilepas, atau menolaknya bila tidak muat."""
+    if "line" in done:
+        length, rows = len(done["line"]["text"]), 1
+    else:
+        length, rows = sum(len(line.text) for file in desk.files.values() for line in file.lines if line.number in without), len(without)
+    gone = _dropped(desk, box, length, rows, without)
     return done | {"dropped": gone} if gone else done
 
 
@@ -110,45 +119,69 @@ def _numbers(desk: Desk, wanted: list[int]) -> list[int]:
     return numbers
 
 
+def _new_row(desk: Desk, day: int, text: str) -> dict[str, Any]:
+    return {"number": desk.last_number + 1, "day": day, "text": text}
+
+
+def _plan_remove(desk: Desk, change: RemoveBoxed) -> dict[str, Any]:
+    wanted = [*([] if change.line is None else [change.line]), *(change.lines or [])]
+    if bool(wanted) == (change.note is not None):
+        raise ChangeRefused("bentuk_tidak_sah")
+    return {"op": "remove", "numbers": _numbers(desk, wanted)} if wanted else {"op": "remove", "note": change.note}
+
+
+def _plan_add(desk: Desk, change: AddBoxed, day: int, limit: int) -> dict[str, Any]:
+    box = desk.boxes[0] if change.box is None else _box(desk, change.box)
+    return _fitted(desk, box, {"op": "add", "file": box.name, "line": _new_row(desk, day, line_text(change.text, limit))}, set())
+
+
+def _plan_move(desk: Desk, change: MoveLines) -> dict[str, Any]:
+    box = _box(desk, change.box)
+    numbers = [n for n in _numbers(desk, change.lines) if home_of(desk, n, None) != box.name]
+    if not numbers:
+        raise ChangeRefused("sudah_di_kotak_itu")
+    return _fitted(desk, box, {"op": "move", "file": box.name, "numbers": numbers}, set(numbers))
+
+
+def _plan_merge(desk: Desk, change: MergeBoxed, day: int, limit: int) -> dict[str, Any]:
+    numbers, text = _numbers(desk, change.lines), line_text(change.text, limit)
+    if len(numbers) < 2:
+        raise ChangeRefused("bentuk_tidak_sah")
+    box = _box(desk, change.box or home_of(desk, numbers[0], None))
+    return _fitted(desk, box, {"op": "merge", "file": box.name, "numbers": numbers, "line": _new_row(desk, day, text)}, set(numbers))
+
+
+def _plan_change(desk: Desk, change: ChangeBoxed, day: int, limit: int) -> dict[str, Any]:
+    box = _box(desk, home_of(desk, change.line, change.box and change.box.lower()))
+    line = {"number": change.line, "day": day, "text": line_text(change.text, limit)}
+    return _fitted(desk, box, {"op": "change", "file": box.name, "line": line}, {change.line})
+
+
 def _plan(desk: Desk, raw: Any, day: int, way: Habits) -> dict[str, Any]:
     try:
         change = (GUIDE_CHANGE if "guide" in way.ops else BOX_CHANGE).validate_python(raw, strict=True)
     except ValidationError:
         raise ChangeRefused("bentuk_tidak_sah") from None
-    if isinstance(change, Allocate):
-        return _plan_allocate(change)
-    if isinstance(change, SetGuide):
-        return {"op": "guide", "text": line_text(change.text, GUIDE_LIMIT) if change.text.strip() else ""}
-    if change.op == "open":
-        return {"op": "open", "file": GUIDE_FILE}
-    if change.op == "find":
-        return {"op": "find", "text": line_text(change.text, QUERY_LIMIT)}
-    if isinstance(change, RemoveBoxed):
-        wanted = [*([] if change.line is None else [change.line]), *(change.lines or [])]
-        if bool(wanted) == (change.note is not None):
-            raise ChangeRefused("bentuk_tidak_sah")
-        return {"op": "remove", "numbers": _numbers(desk, wanted)} if wanted else {"op": "remove", "note": change.note}
-    if isinstance(change, AddBoxed):
-        box, text = desk.boxes[0] if change.box is None else _box(desk, change.box), line_text(change.text, way.line_limit)
-        gone = _dropped(desk, box, len(text), 1, set())
-        return _with_dropped({"op": "add", "file": box.name, "line": {"number": desk.last_number + 1, "day": day, "text": text}}, gone)
-    if isinstance(change, MoveLines):
-        box = _box(desk, change.box)
-        numbers = [n for n in _numbers(desk, change.lines) if home_of(desk, n, None) != box.name]
-        if not numbers:
-            raise ChangeRefused("sudah_di_kotak_itu")
-        length = sum(len(line.text) for file in desk.files.values() for line in file.lines if line.number in numbers)
-        return _with_dropped({"op": "move", "file": box.name, "numbers": numbers}, _dropped(desk, box, length, len(numbers), set(numbers)))
-    if isinstance(change, MergeBoxed):
-        numbers, text = _numbers(desk, change.lines), line_text(change.text, way.line_limit)
-        if len(numbers) < 2:
-            raise ChangeRefused("bentuk_tidak_sah")
-        box = _box(desk, change.box or home_of(desk, numbers[0], None))
-        line = {"number": desk.last_number + 1, "day": day, "text": text}
-        return _with_dropped({"op": "merge", "file": box.name, "numbers": numbers, "line": line}, _dropped(desk, box, len(text), 1, set(numbers)))
-    box, text = _box(desk, home_of(desk, change.line, change.box and change.box.lower())), line_text(change.text, way.line_limit)
-    line = {"number": change.line, "day": day, "text": text}
-    return _with_dropped({"op": "change", "file": box.name, "line": line}, _dropped(desk, box, len(text), 1, {change.line}))
+    match change:
+        case Allocate():
+            return _plan_allocate(change)
+        case SetGuide():
+            return {"op": "guide", "text": line_text(change.text, GUIDE_LIMIT) if change.text.strip() else ""}
+        case OpenGuide():
+            return {"op": "open", "file": GUIDE_FILE}
+        case FindNotes():
+            return {"op": "find", "text": line_text(change.text, QUERY_LIMIT)}
+        case RemoveBoxed():
+            return _plan_remove(desk, change)
+        case MoveLines():
+            return _plan_move(desk, change)
+        case AddBoxed():
+            return _plan_add(desk, change, day, way.line_limit)
+        case MergeBoxed():
+            return _plan_merge(desk, change, day, way.line_limit)
+        case ChangeBoxed():
+            return _plan_change(desk, change, day, way.line_limit)
+    raise AssertionError(f"perubahan {change.op} belum punya penanganan")
 
 
 def box_events(being: Being, raw: Any, day: int, way: Habits, decision_id: str) -> list[tuple[str, dict[str, Any]]]:
