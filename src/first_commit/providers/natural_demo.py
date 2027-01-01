@@ -79,6 +79,11 @@ def _new_feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, An
 def _file_changes(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, Any]]:
     """Semua perintah berkas, termasuk yang pasti ditolak, supaya dunia contoh melewati setiap jalur."""
     roll, own = rng.next() % 9, obs.desk.lines
+    if obs.desk.whole is not None:
+        every = [line.number for line in [*own, *(row for lines in obs.desk.whole.values() for row in lines)]]
+        changes: list[dict[str, Any]] = [{"op": "merge", "lines": every[:2], "text": f"gabungan hari {obs.day}"}] if len(every) > 3 else []
+        changes += [{"op": "remove", "lines": every[2:4]}] if len(every) > 4 else []
+        return [*changes, *({"op": "remove", "file": name} for name in list(obs.desk.whole)[:1])]
     if own and (roll < 2 or obs.desk.used > 1000):
         row = own[rng.next() % len(own)].number
         return [{"op": "remove", "line": row}, {"op": "add", "file": "AKU.md", "text": f"ganti baris {row} hari {obs.day}"}]

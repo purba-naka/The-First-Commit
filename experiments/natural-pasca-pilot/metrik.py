@@ -513,7 +513,7 @@ def building(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
 
 def personal_files(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
     """Berkas pribadi sejak natural-12. Isinya tidak ditulis ke hasil."""
-    names = ("perubahan", "ditolak_per_sebab", "pengguna", "pencarian_tanpa_hasil", "ukuran_aku", "umur_baris_aku_tertua")
+    names = ("perubahan", "ditolak_per_sebab", "pengguna", "pencarian_tanpa_hasil", "merapikan", "dihapus", "ukuran_aku", "umur_baris_aku_tertua")
     if events is None:
         return dict.fromkeys(names, absent(SOURCE, "berkas pribadi tidak ada di ekspor ringkas"))
     inside = [e for e in events if span[0] <= e.day <= span[1]]
@@ -528,11 +528,18 @@ def personal_files(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, 
             empty += bool(looked and looked["kind"] == "find" and not looked["notes"])
             del waiting[e.p["agent_id"]]
     last = {p["agent_id"]: (day, p["desk"]) for day, p in views}
+    answered = {(e.p["agent_id"], e.day) for e in inside if e.kind == "decision_made" and e.p["valid"]}
+    chances = {(p["agent_id"], day) for day, p in views if p["desk"].get("whole") is not None} & answered
+    cuts = {(e.p["agent_id"], e.day) for e in inside if e.kind == "file_changed" and e.p["op"] in ("remove", "merge")}
+    dropped = sum(len(p["numbers"]) if "numbers" in p else 1 for p in done if p["op"] in ("remove", "merge"))
+    old_notes = sum(e.kind == "note_changed" and e.p["op"] == "retract" for e in inside)
     return {
         "perubahan": tally(p["op"] for p in done),
         "ditolak_per_sebab": tally(e.p["reason"] for e in inside if e.kind == "file_refused"),
         "pengguna": {op: len({p["agent_id"] for p in done if p["op"] == op}) for op in sorted({p["op"] for p in done})},
         "pencarian_tanpa_hasil": ratio(empty, searches - len(waiting)),
+        "merapikan": ratio(len(chances & cuts), len(chances)),
+        "dihapus": {"baris": dropped, "catatan_lama": old_notes},
         "ukuran_aku": {who: desk["used"] for who, (_, desk) in sorted(last.items())},
         "umur_baris_aku_tertua": {who: day - min(line["day"] for line in desk["lines"]) for who, (day, desk) in sorted(last.items()) if desk["lines"]},
     }

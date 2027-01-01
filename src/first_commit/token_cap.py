@@ -20,7 +20,7 @@ LEAST_VALID_PERCENT = 80
 FIRST_PAUSE = 15 * 60
 LONGEST_PAUSE = 6 * 3600
 # Lebih besar dari permintaan natural terpenuh di semua versi prompt, dijaga tes. Dipakai saat jendela model jauh lebih luas.
-LARGEST_REQUEST = 60_000
+LARGEST_REQUEST = 95_000
 
 
 @dataclass(frozen=True)

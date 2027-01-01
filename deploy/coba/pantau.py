@@ -68,12 +68,12 @@ STATUSES = {
 PLAN_ENDS = {"replaced": "diganti", "cancelled": "dibatalkan", "plan_finished": "selesai", "plan_failed": "gagal"}
 GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menunda tujuan", "resume": "melanjutkan tujuan",
          "complete": "menyelesaikan tujuan", "abandon": "meninggalkan tujuan"}
-FILE_OPS = {"add": "menulis di", "change": "mengubah baris di", "remove": "menghapus baris di", "open": "membuka"}
+FILE_OPS = {"add": "menulis di", "change": "mengubah baris di", "remove": "menghapus baris di", "open": "membuka", "merge": "menggabungkan baris di"}
 REFUSED = {
     "berkas_penuh": "berkas penuh", "terlalu_banyak_berkas": "berkasnya sudah lima", "baris_tidak_ada": "baris itu tidak ada",
     "berkas_tidak_ada": "berkas itu tidak ada", "nama_berkas_tidak_sah": "nama berkas tidak sah", "teks_terlalu_panjang": "teks terlalu panjang",
     "teks_tidak_sah": "teks tidak sah", "bentuk_tidak_sah": "bentuknya tidak sah", "hanya_satu_open_atau_find": "sudah membuka atau mencari hari itu",
-    "terlalu_banyak_perubahan": "lebih dari tiga perubahan",
+    "terlalu_banyak_perubahan": "terlalu banyak perubahan", "catatan_tidak_ada": "catatan itu tidak ada",
 }
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
           ("5", "Reboot server", 30), ("6", "Tutup dan buka pengiriman", 40), ("7", "Jeda", 50), ("8", "Backup malam", 56))
@@ -387,7 +387,7 @@ class World:
             self.notes[p["agent_id"]].append({"day": day, "text": clean(p["version"]["text"]), "op": p["op"]})
         elif kind == "file_changed":
             said = clean((p.get("line") or {}).get("text") or "")
-            text = f"mencari catatan: {clean(p['text'])}" if p["op"] == "find" else f"{FILE_OPS[p['op']]} {clean(p['file'])}" + (f": {said}" if said else "")
+            text = f"mencari catatan: {clean(p['text'])}" if p["op"] == "find" else f"{FILE_OPS[p['op']]} {clean(p.get('file') or 'berkasnya')}" + (f": {said}" if said else "")
             self._add(event, at, p["agent_id"], text, "aksen")
         elif kind == "file_refused":
             self._add(event, at, p["agent_id"], f"perubahan berkas ditolak: {REFUSED.get(p['reason'], clean(p['reason']))}", "dim")

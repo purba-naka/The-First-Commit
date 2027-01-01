@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from .natural_types import BUILD_RULES, CAPACITY, FILE_RULES, ONLY_FILE_RULES, PLACES, SHARE_RULES, THINGS, USEFUL_RULES, WIDE_RULES
+from .natural_types import BUILD_RULES, CAPACITY, FILE_RULES, ONLY_FILE_RULES, PLACES, SHARE_RULES, THINGS, TIDY_RULES, USEFUL_RULES, WIDE_RULES
 
 PLAIN, DRY, WATER = "biasa", "kering", "air"
 GOODS = ("water", "fiber", "wood", "clay", "stone")
@@ -57,6 +57,7 @@ class Land(NamedTuple):
     sites: dict[str, tuple[str, dict[str, int]]] = {}
     files: bool = False
     journal: bool = True
+    tidies: bool = False
 
 
 def _paths(open_water: bool) -> dict[str, dict[str, str]]:
@@ -86,6 +87,7 @@ def _build(rules: str) -> Land:
         sites=SITES if rules in BUILD_RULES else {},
         files=rules in FILE_RULES,
         journal=rules not in ONLY_FILE_RULES,
+        tidies=rules in TIDY_RULES,
     )
 
 

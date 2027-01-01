@@ -44,7 +44,7 @@ Ambil `world.sqlite` dari hasil `first-commit backup`, atau dari run yang proses
 | `candidates.jsonl` | kejadian untuk ditinjau manual |
 | `ringkasan.md` | tabel untuk dibaca |
 
-Skema: `analisis-natural-7`. Hasil skema lama tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
+Skema: `analisis-natural-8`. Hasil skema lama tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
 
 Angka yang tidak terdefinisi ditulis `null` beserta kodenya:
 
@@ -101,7 +101,7 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - Satu dunia dan satu seed. Tidak ada kesimpulan sebab-akibat, termasuk saat dua dunia dibandingkan.
 - Kandidat adalah kecocokan yang terlihat, bukan motif. Pencocokan teks hanya mengenali token lokasi, bukan makna kalimat.
 - Pada `--history`, penerima pesan yang belum sampai di akhir jendela tidak diketahui.
-- Aturan selain `natural-1` sampai `natural-13` ditolak bila manifest diberikan, sampai artinya diperiksa.
+- Aturan selain `natural-1` sampai `natural-14` ditolak bila manifest diberikan, sampai artinya diperiksa.
 
 ## Tes
 

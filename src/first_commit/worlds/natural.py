@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
 from ..cortex import Mind
-from ..files import apply_file, cards, clear_answered, file_events, line_id, opened, own_lines, used, visible
+from ..files import apply_file, cards, clear_answered, file_events, habits, line_id, opened, own_lines, tidied, tidy_due, used, visible
 from ..gateway import Gateway
 from ..models import CLOSING_OUTCOMES, Attempt, Event
 from ..providers import Provider
@@ -388,16 +388,17 @@ def _new_senses(state: NaturalState, being: Being, day: int, land: Land | None) 
     return senses
 
 
-def _desk(being: Being, older: list[Note]) -> DeskView:
+def _desk(being: Being, older: list[Note], day: int, tidies: bool) -> DeskView:
     files = being.desk.files if being.desk else {}
     own = files.get(OWN_FILE)
     return DeskView(
         used=used(own),
         lines=visible(being, own.lines) if own else [],
-        files=cards(being.desk) if being.desk else [],
+        files=cards(being, preview=tidies),
         opened=opened(being, older),
         refused=being.desk.refused if being.desk else [],
         notes_hidden=len(older),
+        whole={name: visible(being, file.lines) for name, file in sorted(files.items()) if name != OWN_FILE} if tidies and tidy_due(being.desk, day) else None,
     )
 
 
@@ -459,7 +460,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
             *(n.note_id for n in held_notes),
         ],
         **_new_senses(state, being, day, land),
-        desk=_desk(being, written[:recent]) if land and land.files else None,
+        desk=_desk(being, written[:recent], day, land.tidies) if land and land.files else None,
     )
 
 
@@ -630,7 +631,8 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
     if note:
         ctx.emit("note_changed", note, cause_id=made)
     if ctx.land and ctx.land.files:
-        for kind, payload in file_events(being, decision.file_changes, day, free_names=not ctx.land.journal):
+        way = habits(ctx.land.journal, ctx.land.tidies, obs.desk.whole is not None)
+        for kind, payload in file_events(being, decision.file_changes, day, way, decision_id):
             ctx.emit(kind, payload, cause_id=made)
     action = decision.action
     if isinstance(action, SetPlan):
@@ -1069,6 +1071,9 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
         being.withheld = [*being.withheld, *(n for n in _suspects(s, being, shown) if n not in being.withheld)]
     if answered or blocked:
         clear_answered(being)
+        seen = s.observations.get(being.agent_id)
+        if seen and seen.desk and seen.desk.whole is not None and (p["valid"] or blocked):
+            tidied(being, e.day)
         being.inbox = [m for m in being.inbox if m.message_id not in shown]
         being.asked_of_me = [r for r in being.asked_of_me if r.request_id not in shown]
     if answered:

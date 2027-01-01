@@ -18,6 +18,7 @@ from first_commit.psyche import DecisionRefused, parse_decision
 from first_commit.replay import replay
 from first_commit.settings import Settings
 from first_commit.store import RunStore
+from first_commit.token_cap import LARGEST_REQUEST
 from first_commit.worlds import natural
 from first_commit.worlds.natural_land import DRY, GOODS, RECIPES, WATER, WIDE_CAPACITY, land_of
 from first_commit.worlds.natural_prompt import (
@@ -26,6 +27,7 @@ from first_commit.worlds.natural_prompt import (
     ONLY_FILE_PROMPT,
     PLAN_PROMPT,
     RULES_OF_PROMPT,
+    TIDY_PROMPT,
     USEFUL_PROMPT,
     VARIANTS,
     WIDE_PROMPT,
@@ -122,6 +124,7 @@ def test_the_previous_prompt_is_byte_for_byte_the_same():
 
 
 PACKET_THREE = {
+    "alam-id-16": ("0744bb800fe49dcca6803c4e", "042f61d91ae8f27efd18d2ae"),
     "alam-id-15": ("7b2b7cbc33c2f0441a2eb91e", "78456f4aed9266017e9b8068"),
     "alam-id-14": ("7947951e6c528ddd58e6ff75", "b32ecf5766eede3ed5ca9fba"),
     "alam-id-13": ("0975397100f0c3bb39b3d723", "1f187c727634b7da7f8d822b"),
@@ -156,9 +159,9 @@ def test_every_variant_can_be_chosen_in_the_settings():
 
 
 def test_each_switch_has_its_own_variant():
-    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama", "berkas", "ingatan")} == {
+    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama", "berkas", "ingatan", "merapikan")} == {
         "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9", "berbagi": "natural-10",
-        "bersama": "natural-11", "berkas": "natural-12", "ingatan": "natural-13",
+        "bersama": "natural-11", "berkas": "natural-12", "ingatan": "natural-13", "merapikan": "natural-14",
     }
     assert (land_of("natural-7").recipes, land_of("natural-8").paths) == ({}, None)
     assert land_of("natural-9").recipes and land_of("natural-9").paths and land_of("natural-6") is None
@@ -558,7 +561,7 @@ def test_random_worlds_keep_every_unit(prompt, seed):
         replay(engine.store, from_day=day)
     decisions = happened(engine, "decision_made")
     wrong = {d["outcome"] for d in decisions if not d["valid"]}
-    assert decisions and wrong <= ({"budget_denied"} if prompt in (FILE_PROMPT, ONLY_FILE_PROMPT) else set())
+    assert decisions and wrong <= ({"budget_denied"} if prompt in (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT) else set())
     engine.close()
 
 
@@ -587,7 +590,7 @@ def test_real_requests_stay_below_the_largest_one(prompt):
     engine.run_until()
     sizes = [d["context"]["body_bytes"] for d in happened(engine, "decision_made")]
     engine.close()
-    assert max(sizes) < most < 60_000
+    assert max(sizes) < most < LARGEST_REQUEST
 
 
 def test_the_official_report_reads_the_new_worlds():

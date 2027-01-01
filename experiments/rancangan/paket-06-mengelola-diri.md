@@ -1,6 +1,6 @@
 # Rencana Paket 06 sampai 09: agent yang mengelola dirinya
 
-Disusun 1 Januari 2027. **Kode Paket 06B sudah ada, varian `berkas` dan `ingatan`.** Keduanya sudah diuji pendek. Paket lain masih rencana.
+Disusun 1 Januari 2027. **Kode Paket 06B sudah ada, varian `berkas`, `ingatan` dan `merapikan`.** Ketiganya sudah diuji pendek. Paket lain masih rencana.
 
 ## Pertanyaan
 
@@ -189,6 +189,35 @@ Keduanya melanjutkan `bersama-1` dari hari 250 selama 10 hari, satu dunia per at
 - 7 tambahan ditolak karena lewat 160 karakter. 10 baris ikut menyalin awalan tampilan seperti `#2 h254`.
 - a08 menulis bengkel masih kurang 2 kayu pada hari bengkel itu sudah jadi, jadi berkas juga bisa menyimpan kekeliruan.
 - Selisih tindakan gagal terlalu kecil untuk ditafsirkan.
+
+### Hari merapikan dan melupakan (`natural-14`, varian `merapikan`)
+
+Permintaan pemilik: agent bisa membuang ingatan yang tidak berguna lagi, seperti manusia.
+
+- Sekitar 10 hari setelah baris pertamanya, dan setiap 10 hari sesudahnya, isi semua berkas terbuka pada giliran biasa. Hari itu boleh ada 10 perubahan. Bila agent sedang menjalankan rencana, kesempatan itu menunggu sampai ia ditanya.
+- Perintah baru: menggabungkan beberapa baris, menghapus beberapa baris, menghapus satu berkas, dan menghapus satu catatan lama. Yang dihapus tidak terlihat lagi oleh agent, tetapi tetap ada di event.
+- Engine tidak menilai mana yang basi. Tidak ada lupa otomatis.
+- Batas baris 200 karakter, nomor dan hari terpisah dari teks, dan awal baris terakhir tiap berkas topik terlihat.
+
+Uji 30 hari, hari 251–280, satu dunia lanjutan `bersama-1`, US$0,050:
+
+| | Hasil |
+|---|---:|
+| Jawaban sah | 274/274 |
+| Jawaban yang mencoba mengubah berkas | 188 |
+| Baris ditambah, ditulis ulang | 85, 114 |
+| Penghapusan | 1, seluruh `rencana.md` milik a06, 8 baris |
+| Menggabungkan, menghapus catatan lama | 0, 0 |
+| Hari merapikan, yang dipakai menghapus atau menggabung | 19, 0 |
+| Membuka berkas, mencari catatan lama | 0, 0 |
+| Æ per keputusan | 182 |
+| Tindakan gagal | 60/299 (20%), hari 221–250: 38/298 (13%) |
+| Kegagalan yang berulang dalam 30 hari | 21/60 (35%), hari 98–250: 76/237 (32%) |
+
+- Agent melupakan dengan menimpa. Kebanyakan memelihara satu atau beberapa baris keadaan yang ditulis ulang hampir tiap hari.
+- a10 hampir memenuhi `AKU.md` (1.143 dari 1.200). Dua tambahannya ditolak, dan ia menimpa baris lama, bukan menghapus.
+- a06 menghapus rencana rutenya sehari setelah semua berkasnya terbuka, lalu menulis ulang jalur yang benar dalam satu baris. Ia juga mencatat lokasi yang tidak punya bangunan, sesudah mengejar bangunan itu sejak hari 220.
+- Tidak ada bukti berkas mengurangi kesalahan. Angkanya justru sedikit lebih buruk, tetapi satu dunia tidak cukup untuk menyimpulkan.
 
 ### Kode yang disentuh
 

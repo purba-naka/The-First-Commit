@@ -17,6 +17,7 @@ from .natural_types import (
     FOUND_NOTES,
     KEEP_PLAN_RULES,
     LINE_LIMIT,
+    LONG_LINE,
     ONLY_FILE_RULES,
     OTHER_FILES,
     OWN_FILE,
@@ -27,6 +28,9 @@ from .natural_types import (
     SHARE_RULES,
     SITE_DAYS,
     SITE_LOSS_EVERY,
+    TIDY_CHANGES,
+    TIDY_EVERY,
+    TIDY_RULES,
     TOOL_DAYS,
     USEFUL_ACTION_KINDS,
     USEFUL_RULES,
@@ -51,6 +55,7 @@ SHARE_PROMPT = "alam-id-13"
 BUILD_PROMPT = "alam-id-14"
 FILE_PROMPT = "alam-id-15"
 ONLY_FILE_PROMPT = "alam-id-16"
+TIDY_PROMPT = "alam-id-17"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -68,13 +73,14 @@ RULES_OF_PROMPT = {
     BUILD_PROMPT: "natural-11",
     FILE_PROMPT: "natural-12",
     ONLY_FILE_PROMPT: "natural-13",
+    TIDY_PROMPT: "natural-14",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
-    "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT,
+    "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT, "merapikan": TIDY_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -229,6 +235,26 @@ _FILE_KEY = (
     f"paling banyak {FOUND_NOTES} catatan lama. Hanya satu open atau find per jawaban, hasilnya di opened saat kamu ditanya lagi. "
     f"Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
 )
+_TIDY_LINES = (
+    f"- Kamu punya berkas pribadi yang hanya terlihat olehmu. {OWN_FILE} selalu terlihat, paling banyak {OWN_FILE_LIMIT} karakter. "
+    f"Kamu boleh punya {OTHER_FILES} berkas lain, namanya huruf, angka, - atau _ paling banyak 24 dan berakhiran .md, masing-masing "
+    f"{FILE_LIMIT} karakter. your_files hanya memuat keterangannya dan awal baris terakhirnya. Satu berkas paling banyak {FILE_LINES} "
+    f"baris. Tiap baris tampil dengan no, day ia ditulis, dan text.\n"
+    f"- Sekitar {TIDY_EVERY} hari sekali, isi semua berkasmu terbuka di all_files. Pada hari itu kamu dapat membuat {TIDY_CHANGES} perubahan.\n"
+    "- Dari tulisanmu, hanya tujuan, rencana dan berkas yang tersimpan untuk hari berikutnya. older_notes_not_shown menghitung "
+    "catatan dari masa sebelum kamu punya berkas, yang tetap tersimpan."
+)
+_TIDY_KEY = (
+    f'- file_changes: daftar, boleh kosong, paling banyak {FILE_CHANGES} isi, tidak memakai giliran: '
+    f'{{{{"op":"add","file":NAMA,"text":BARIS}}}}, {{{{"op":"change","line":NO,"text":BARIS}}}}, '
+    f'{{{{"op":"merge","lines":[NO,NO],"text":BARIS}}}}, {{{{"op":"remove","lines":[NO]}}}}, {{{{"op":"remove","file":NAMA}}}}, '
+    f'{{{{"op":"remove","note":ID}}}}, {{{{"op":"open","file":NAMA}}}}, {{{{"op":"find","text":KATA}}}}. BARIS paling banyak '
+    f"{LONG_LINE} karakter, KATA {QUERY_LIMIT}. add membuat berkasnya bila belum ada. merge mengganti beberapa baris dengan satu baris. "
+    f"remove menghapus baris, satu berkas, atau satu catatan lama, dan yang dihapus tidak dapat kamu lihat lagi. open membuka satu "
+    f"berkas lain, find mencari paling banyak {FOUND_NOTES} catatan lama. Hanya satu open atau find per jawaban, hasilnya di opened "
+    f"saat kamu ditanya lagi. Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
+)
+_TIDY_DAY = f"Ini seluruh isi berkas lainmu. Kamu boleh mengubah semua berkasmu atau membiarkannya, paling banyak {TIDY_CHANGES} perubahan hari ini."
 _ONLY_FILES = (
     ("catatan milikmu serta", "berkas milikmu serta"),
     ("memperbarui tujuan atau catatanmu sendiri", "memperbarui tujuan atau berkasmu sendiri"),
@@ -274,6 +300,7 @@ _BUILD_STEPS = _SHARE_STEPS.replace("combine dan give.", "combine, give dan buil
 _TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan": _BUILD_STEPS}
 _TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[ONLY_FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[TIDY_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -400,6 +427,24 @@ def _lines(lines: list[Any]) -> list[str]:
     return [f"#{line.number} h{line.day} {line.text}" for line in lines]
 
 
+def _rows(lines: list[Any]) -> list[dict[str, Any]]:
+    return [{"no": line.number, "day": line.day, "text": line.text} for line in lines]
+
+
+def _tidy_facts(desk: DeskView) -> dict[str, Any]:
+    facts = _desk_facts(desk)
+    facts[OWN_FILE]["lines"] = _rows(desk.lines)
+    facts["your_files"] = [
+        {"name": f.name, "size": f"{f.used}/{FILE_LIMIT}", "changed_on": f.changed, "opened_on": f.opened, "last_line": f.last and _rows([f.last])[0]}
+        for f in desk.files
+    ]
+    if desk.opened and desk.opened.kind == "open":
+        facts["opened"]["lines"] = _rows(desk.opened.lines)
+    if desk.whole is not None:
+        facts["all_files"] = {"about": _TIDY_DAY, "files": {name: _rows(lines) for name, lines in desk.whole.items()}}
+    return facts
+
+
 def _desk_facts(desk: DeskView) -> dict[str, Any]:
     looked = desk.opened
     found = looked and {
@@ -449,7 +494,7 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
             place["site"] = obs.site and _site_facts(obs.site)
         found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
     if rules in FILE_RULES:
-        found |= _desk_facts(obs.desk)
+        found |= (_tidy_facts if rules in TIDY_RULES else _desk_facts)(obs.desk)
     if rules in ONLY_FILE_RULES:
         del found["your_notes"]
     return found
@@ -465,9 +510,10 @@ def _new_world(base: str, version: str) -> str:
     if rules in BUILD_RULES:
         lines = lines.replace("aus setelah 30 hari.", "aus setelah 30 hari, kecuali tertulis lain.") + f"\n{_BUILD_LINE}"
     if rules in FILE_RULES:
-        lines += f"\n{_FILE_LINES}"
+        tidies = rules in TIDY_RULES
+        lines += f"\n{_TIDY_LINES if tidies else _FILE_LINES}"
         base = base.replace('berisi tiga kunci: "action", "goal_changes", "memory_note".', 'berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".')
-        base = base.replace("\n- sources boleh ditambahkan", f"\n{_FILE_KEY}\n- sources boleh ditambahkan")
+        base = base.replace("\n- sources boleh ditambahkan", f"\n{_TIDY_KEY if tidies else _FILE_KEY}\n- sources boleh ditambahkan")
     base = base.replace(_CARRY_LINE, lines) if useful else base
     if rules in ONLY_FILE_RULES:
         base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
@@ -509,6 +555,8 @@ def carried_ids(body: bytes) -> list[str]:
     found = [entry["id"] for name in lists for entry in data.get(name, [])] + [r["id"] for r in data.get("requests_from_others", [])]
     if OWN_FILE in data:
         looked = data["opened"] or {}
-        rows = [LINE.match(row).groups() for row in [*data[OWN_FILE]["lines"], *looked.get("lines", [])]]
+        rows = [*data[OWN_FILE]["lines"], *looked.get("lines", []), *(f["last_line"] for f in data["your_files"] if f.get("last_line"))]
+        rows += [row for lines in data.get("all_files", {}).get("files", {}).values() for row in lines]
+        rows = list(dict.fromkeys((row["no"], row["day"]) if isinstance(row, dict) else LINE.match(row).groups() for row in rows))
         found += [f"{data['you']}-b{int(number):04d}@{day}" for number, day in rows] + [n["id"] for n in looked.get("notes", [])]
     return [*found, data["your_plan"]["id"]] if data["your_plan"] else found

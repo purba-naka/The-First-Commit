@@ -27,7 +27,10 @@ from .worlds.natural_types import (
     OWN_FILE_LIMIT,
     QUERY_LIMIT,
     TEXT_LIMITS,
+    PREVIEW,
     SHARE_RULES,
+    TIDY_CHANGES,
+    TIDY_RULES,
     USEFUL_RULES,
     WIDE_RULES,
     Combine,
@@ -99,7 +102,7 @@ def fullest_observation() -> NaturalObservation:
     )
 
 
-def _fullest_desk(notes: list[Note]) -> DeskView:
+def _fullest_desk(notes: list[Note], tidies: bool) -> DeskView:
     def rows(limit: int) -> list[FileLine]:
         return [FileLine(number=999_999, day=9999, text=WIDEST * (limit // FILE_LINES)) for _ in range(FILE_LINES)]
 
@@ -110,10 +113,13 @@ def _fullest_desk(notes: list[Note]) -> DeskView:
     return DeskView(
         used=OWN_FILE_LIMIT,
         lines=rows(OWN_FILE_LIMIT),
-        files=[FileCard(name=f"{'x' * 16}.md", used=FILE_LIMIT, changed=9999)] * OTHER_FILES,
+        files=[
+            FileCard(name=f"{'x' * 24}.md", used=FILE_LIMIT, changed=9999, **({"opened": 9999, "last": FileLine(number=999_999, day=9999, text=WIDEST * PREVIEW)} if tidies else {}))
+        ] * OTHER_FILES,
         opened=max(looked, key=lambda o: len(o.model_dump_json())),
-        refused=[Refusal(day=9999, op="tidak_terbaca", reason="hanya_satu_open_atau_find")] * (FILE_CHANGES + 1),
+        refused=[Refusal(day=9999, op="tidak_terbaca", reason="hanya_satu_open_atau_find")] * ((TIDY_CHANGES if tidies else FILE_CHANGES) + 1),
         notes_hidden=99_999,
+        whole={f"{'x' * 23}{n}.md": rows(FILE_LIMIT) for n in range(OTHER_FILES)} if tidies else None,
     )
 
 
@@ -148,7 +154,7 @@ def fullest_new(version: str) -> NaturalObservation:
         change["known_places"] = [k.model_copy(update={"site": "workshop, sudah jadi"}) for k in change["known_places"]]
     if rules in FILE_RULES:
         change["notes"] = [] if rules in ONLY_FILE_RULES else base.notes[:NOTES_BESIDE_FILES]
-        change["desk"] = _fullest_desk(base.notes[:FOUND_NOTES])
+        change["desk"] = _fullest_desk(base.notes[:FOUND_NOTES], rules in TIDY_RULES)
     return base.model_copy(update=change)
 
 

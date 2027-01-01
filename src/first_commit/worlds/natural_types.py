@@ -31,9 +31,11 @@ TEXT_LIMITS = {
     "natural-11": {"say": 240, "own": 320},
     "natural-12": {"say": 240, "own": 320},
     "natural-13": {"say": 240, "own": 320},
+    "natural-14": {"say": 240, "own": 320},
 }
 
-ONLY_FILE_RULES = frozenset({"natural-13"})
+TIDY_RULES = frozenset({"natural-14"})
+ONLY_FILE_RULES = frozenset({"natural-13"}) | TIDY_RULES
 FILE_RULES = frozenset({"natural-12"}) | ONLY_FILE_RULES
 BUILD_RULES = frozenset({"natural-11"}) | FILE_RULES
 SHARE_RULES = frozenset({"natural-10"}) | BUILD_RULES
@@ -46,6 +48,7 @@ BASKET_LIMIT = 7
 OWN_FILE = "AKU.md"
 OWN_FILE_LIMIT, FILE_LIMIT, LINE_LIMIT, QUERY_LIMIT = 1200, 1500, 160, 60
 OTHER_FILES, FILE_LINES, FILE_CHANGES, FOUND_NOTES = 5, 20, 3, 3
+TIDY_EVERY, TIDY_CHANGES, LONG_LINE, PREVIEW = 10, 10, 200, 80
 
 Thing = Literal["water", "fiber"]
 Good = Literal["water", "fiber", "wood", "clay", "stone"]
@@ -289,6 +292,25 @@ FileChange = Annotated[AddLine | ChangeLine | RemoveLine | OpenFile | FindNotes,
 FILE_CHANGE = TypeAdapter(FileChange)
 
 
+class MergeLines(Strict):
+    op: Literal["merge"]
+    lines: list[LineNumber] = Field(min_length=2, max_length=FILE_LINES)
+    text: str
+
+
+class Remove(Strict):
+    """Tepat satu sasaran: beberapa baris, satu berkas, atau satu catatan lama. line diterima untuk satu baris."""
+
+    op: Literal["remove"]
+    line: LineNumber | None = None
+    lines: list[LineNumber] | None = Field(default=None, min_length=1, max_length=FILE_LINES)
+    file: str | None = None
+    note: str | None = None
+
+
+TIDY_CHANGE = TypeAdapter(Annotated[AddLine | ChangeLine | MergeLines | Remove | OpenFile | FindNotes, Field(discriminator="op")])
+
+
 class PlanDecision(Decision):
     """Bentuk jawaban sejak natural-6. Versi lama tetap menolak continue_plan dengan alasan yang sama seperti dulu."""
 
@@ -331,6 +353,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-11": BuildingDecision,
     "natural-12": FileDecision,
     "natural-13": OnlyFileDecision,
+    "natural-14": OnlyFileDecision,
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -510,8 +533,11 @@ class FileLine(Strict):
 
 
 class OwnFile(Strict):
+    """opened hanya terisi sejak natural-14."""
+
     lines: list[FileLine]
     changed: int
+    opened: int | None = None
 
 
 class Lookup(Strict):
@@ -526,18 +552,29 @@ class Refusal(Strict):
 
 
 class Desk(Strict):
-    """Berkas pribadi satu individu. lookup dan refused habis setelah ia menjawab berikutnya."""
+    """Berkas pribadi satu individu. lookup dan refused habis setelah ia menjawab berikutnya.
+
+    tidied adalah hari terakhir seluruh isinya ditampilkan, atau hari baris pertamanya ditulis."""
 
     files: dict[str, OwnFile] = {}
     last_number: int = 0
     lookup: Lookup | None = None
     refused: list[Refusal] = []
+    tidied: int | None = None
 
 
 class FileCard(Strict):
+    """opened dan last hanya terisi sejak natural-14, dan tidak ditulis ke event lama."""
+
     name: str
     used: int
     changed: int
+    opened: int | None = None
+    last: FileLine | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _filled(("opened", "last"), handler(self))
 
 
 class Opened(Strict):
@@ -548,12 +585,19 @@ class Opened(Strict):
 
 
 class DeskView(Strict):
+    """whole memuat isi semua berkas pada hari merapikan, sejak natural-14."""
+
     used: int
     lines: list[FileLine]
     files: list[FileCard]
     opened: Opened | None
     refused: list[Refusal]
     notes_hidden: int
+    whole: dict[str, list[FileLine]] | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _filled(("whole",), handler(self))
 
 
 class Being(Strict):
