@@ -16,6 +16,9 @@ from .worlds.natural_types import (
     FOUND_NOTES,
     LINE_LIMIT,
     LONG_LINE,
+    ONE_CHANGE,
+    ONE_FILE_LIMIT,
+    ONE_FILE_LINES,
     OTHER_FILES,
     OWN_FILE,
     OWN_FILE_LIMIT,
@@ -25,6 +28,7 @@ from .worlds.natural_types import (
     TIDY_CHANGES,
     TIDY_EVERY,
     AddLine,
+    AddOwn,
     Being,
     Desk,
     FileCard,
@@ -58,16 +62,30 @@ class Habits(NamedTuple):
     line_limit: int = LINE_LIMIT
     changes: int = FILE_CHANGES
     forgets: bool = False
+    single: bool = False
 
 
-def habits(journal: bool, tidies: bool, whole_shown: bool) -> Habits:
+def habits(journal: bool, tidies: bool, whole_shown: bool, single: bool = False) -> Habits:
     if tidies:
-        return Habits(True, LONG_LINE, TIDY_CHANGES if whole_shown else FILE_CHANGES, True)
+        return Habits(True, LONG_LINE, TIDY_CHANGES if whole_shown else FILE_CHANGES, True, single)
     return Habits(free_names=not journal)
 
 
-def limit_of(name: str) -> int:
-    return OWN_FILE_LIMIT if name == OWN_FILE else FILE_LIMIT
+def limit_of(desk: Desk, name: str) -> tuple[int, int]:
+    """Batas karakter dan batas baris."""
+    if desk.single:
+        return ONE_FILE_LIMIT, ONE_FILE_LINES
+    return OWN_FILE_LIMIT if name == OWN_FILE else FILE_LIMIT, FILE_LINES
+
+
+def one_file(desk: Desk | None, day: int) -> Desk:
+    """Semua berkas lama disatukan ke AKU.md menurut urutan ditulis. Bila tidak muat, yang tertua dilepas."""
+    old = desk or Desk()
+    lines = sorted((line for file in old.files.values() for line in file.lines), key=lambda line: (line.day, line.number))
+    while len(lines) > ONE_FILE_LINES or sum(len(line.text) for line in lines) > ONE_FILE_LIMIT:
+        lines.pop(0)
+    files = {OWN_FILE: OwnFile(lines=lines, changed=max(line.day for line in lines))} if lines else {}
+    return Desk(files=files, last_number=old.last_number, tidied=(old.tidied or day) if lines else None, single=True)
 
 
 def used(file: OwnFile | None) -> int:
@@ -110,18 +128,21 @@ def _home(desk: Desk, number: int, name: str | None) -> str:
 def _fits(desk: Desk, name: str, text: str, without: int | None = None) -> None:
     file = desk.files.get(name)
     old = sum(len(line.text) for line in file.lines if line.number == without) if file else 0
-    if used(file) - old + len(text) > limit_of(name) or (file and without is None and len(file.lines) >= FILE_LINES):
+    most, rows = limit_of(desk, name)
+    if used(file) - old + len(text) > most or (file and without is None and len(file.lines) >= rows):
         raise ChangeRefused("berkas_penuh")
 
 
 def _plan(desk: Desk, raw: Any, day: int, way: Habits) -> dict[str, Any]:
     try:
-        change = (TIDY_CHANGE if way.forgets else FILE_CHANGE).validate_python(raw, strict=True)
+        change = (ONE_CHANGE if way.single else TIDY_CHANGE if way.forgets else FILE_CHANGE).validate_python(raw, strict=True)
     except ValidationError:
         raise ChangeRefused("bentuk_tidak_sah") from None
     free = way.free_names
-    if isinstance(change, AddLine):
-        name, text = _name(change.file, free), _text(change.text, way.line_limit)
+    if way.single and getattr(change, "file", None) is not None:
+        change.file = None
+    if isinstance(change, AddLine | AddOwn):
+        name, text = OWN_FILE if way.single else _name(change.file, free), _text(change.text, way.line_limit)
         if name != OWN_FILE and name not in desk.files and sum(n != OWN_FILE for n in desk.files) >= OTHER_FILES:
             raise ChangeRefused("terlalu_banyak_berkas")
         _fits(desk, name, text)
@@ -169,7 +190,7 @@ def _plan_merge(desk: Desk, change: MergeLines, day: int, way: Habits) -> dict[s
         raise ChangeRefused("bentuk_tidak_sah")
     homes, text = [_home(desk, number, None) for number in numbers], _text(change.text, way.line_limit)
     kept = sum(len(line.text) for line in desk.files[homes[0]].lines if line.number not in numbers)
-    if kept + len(text) > limit_of(homes[0]):
+    if kept + len(text) > limit_of(desk, homes[0])[0]:
         raise ChangeRefused("berkas_penuh")
     return {"op": "merge", "file": homes[0], "numbers": numbers, "line": {"number": desk.last_number + 1, "day": day, "text": text}}
 
@@ -243,7 +264,8 @@ def _apply(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
         touched |= {name for name, lines in files.items() if any(line.number in numbers for line in lines)}
         files = {name: [line for line in lines if line.number not in numbers] for name, lines in files.items()}
     for name in touched:
-        if sum(len(line.text) for line in files[name]) > limit_of(name) or len(files[name]) > FILE_LINES:
+        most, rows = limit_of(desk, name)
+        if sum(len(line.text) for line in files[name]) > most or len(files[name]) > rows:
             raise ValueError(f"{name} melewati batas")
         before = desk.files.get(name)
         desk.files[name] = OwnFile(lines=files[name], changed=day, opened=before and before.opened)

@@ -16,16 +16,16 @@ import metrik
 from natural_helpers import happened, make_natural
 
 from first_commit.observer import natural_report, write_natural
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, FILE_PROMPT, NEW_PROMPTS, ONLY_FILE_PROMPT, PLAN_PROMPT, SHARE_PROMPT, TIDY_PROMPT, WARN_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, FILE_PROMPT, NEW_PROMPTS, ONLY_FILE_PROMPT, PLAN_PROMPT, SHARE_PROMPT, TALK_PROMPT, TIDY_PROMPT, WARN_PROMPT, WIDE_USEFUL_PROMPT
 
-WITH_FILES = (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT)
+WITH_FILES = (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT)
 
 
 def world(tmp_path, prompt, days=40):
     source = tmp_path / "asal.sqlite"
     engine = make_natural(path=source, generator="demo", days=days, seed=8, prompt=prompt, refill="tabungan", energy_ae=6_000_000)
     engine.run_until()
-    events = {kind: happened(engine, kind) for kind in ("action_done", "observation_frozen", "file_changed", "file_refused")}
+    events = {kind: happened(engine, kind) for kind in ("action_done", "observation_frozen", "file_changed", "file_refused", "message_tried")}
     events["site_worn"] = len(happened(engine, "site_worn"))
     export = tmp_path / "ekspor"
     export.mkdir()
@@ -73,10 +73,12 @@ def test_the_numbers_match_the_events(tmp_path, prompt):
     assert pages["perubahan"] == dict(Counter(p["op"] for p in changes)) and bool(changes) == (prompt in WITH_FILES)
     assert sum(pages["ditolak_per_sebab"].values()) == len(events["file_refused"])
     assert pages["pengguna"] == {op: len({p["agent_id"] for p in changes if p["op"] == op}) for op in pages["perubahan"]}
-    assert max(pages["ukuran_aku"].values(), default=0) <= 1200 and "contoh baris" not in text
+    assert max(pages["ukuran_aku"].values(), default=0) <= 2000 and "contoh baris" not in text
     tidy = [o for o in events["observation_frozen"] if (o.get("desk") or {}).get("whole") is not None]
-    assert bool(tidy) == (prompt in (TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT)) and (pages["merapikan"]["penyebut"] or 0) <= len(tidy)
+    assert bool(tidy) == (prompt in (TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT)) and (pages["merapikan"]["penyebut"] or 0) <= len(tidy)
     assert pages["dihapus"]["baris"] == sum(len(p.get("numbers", [0])) for p in changes if p["op"] in ("remove", "merge"))
+    talk = metrics["agregat"]["bicara"]["terkirim"]
+    assert bool(events["message_tried"]) == (prompt == TALK_PROMPT) and talk["penyebut"] == len(events["message_tried"])
     failed = [a for a in acts if a["status"] != "done"]
     assert metrics["agregat"]["kegagalan"]["berulang"]["penyebut"] == len(failed)
 

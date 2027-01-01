@@ -7,7 +7,21 @@ from typing import TYPE_CHECKING, Any
 
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
 from ..cortex import Mind
-from ..files import apply_file, cards, clear_answered, file_events, habits, line_id, opened, own_lines, tidied, tidy_due, used, visible
+from ..files import (
+    apply_file,
+    cards,
+    clear_answered,
+    file_events,
+    habits,
+    line_id,
+    one_file,
+    opened,
+    own_lines,
+    tidied,
+    tidy_due,
+    used,
+    visible,
+)
 from ..foresee import foresee
 from ..gateway import Gateway
 from ..models import CLOSING_OUTCOMES, Attempt, Event
@@ -25,6 +39,7 @@ from ..psyche import (
 )
 from ..reducer import EventGap, ReducerError
 from ..rng import SplitMix64
+from ..utterance import speech_events
 from .natural_land import BRIDGED, DRY, PLAIN, WATER, Land, land_of
 from .natural_prompt import DECAY_RULES, RULES_OF_PROMPT, SAVINGS_PROMPTS
 from .natural_types import (
@@ -52,6 +67,7 @@ from .natural_types import (
     Combine,
     ContinuePlan,
     Decision,
+    Desk,
     DeskView,
     Drop,
     Fact,
@@ -78,6 +94,7 @@ from .natural_types import (
     PlanEnd,
     Request,
     Rest,
+    Said,
     Say,
     Seen,
     SetPlan,
@@ -101,7 +118,7 @@ ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
 MEASURED_RULES = frozenset({"natural-4", "natural-5"}) | KEEP_PLAN_RULES
 PLAN_SOURCES = ("standing_plan", "continued_plan")
-NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site", "desk", "plan_check")
+NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site", "desk", "plan_check", "last_said")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -135,6 +152,8 @@ def continued_state(manifest: NaturalManifest) -> NaturalState:
         raise ValueError(f"dunia {origin.rules_version} tidak bisa dilanjutkan dengan {manifest.rules_version}")
     for being in state.beings.values():
         being.energy_ae = 0
+        if land.talks:
+            being.desk = one_file(being.desk, origin.day)
     fresh = {
         "world_id": manifest.world_id, "horizon": config.days, "log_seq": 0, "queue": day_schedule(origin.day + 1),
         "observations": {}, "turns": {}, "order": [], "chosen": {}, "acted": {}, "closed": {}, "corrected": {},
@@ -169,6 +188,7 @@ def initial_state(manifest: NaturalManifest) -> NaturalState:
             agent_id: Being(
                 agent_id=agent_id, place_id=homes[agent_id], carrying=empty | {"water": 1, "fiber": 1},
                 energy_ae=0 if config.refill == "tabungan" else quota(config),
+                desk=Desk(single=True) if land and land.talks else None,
             )
             for agent_id in BEINGS
         },
@@ -401,6 +421,7 @@ def _desk(being: Being, older: list[Note], day: int, tidies: bool) -> DeskView:
         refused=being.desk.refused if being.desk else [],
         notes_hidden=len(older),
         whole={name: visible(being, file.lines) for name, file in sorted(files.items()) if name != OWN_FILE} if tidies and tidy_due(being.desk, day) else None,
+        single=being.desk.single if being.desk else None,
     )
 
 
@@ -463,6 +484,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
         ],
         **_new_senses(state, being, day, land),
         desk=_desk(being, written[:recent], day, land.tidies) if land and land.files else None,
+        last_said=being.last_said,
     )
     if land and land.warns and being.plan:
         step = being.plan.steps[being.plan.position]
@@ -640,8 +662,11 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
     if note:
         ctx.emit("note_changed", note, cause_id=made)
     if ctx.land and ctx.land.files:
-        way = habits(ctx.land.journal, ctx.land.tidies, obs.desk.whole is not None)
+        way = habits(ctx.land.journal, ctx.land.tidies, obs.desk.whole is not None, ctx.land.talks)
         for kind, payload in file_events(being, decision.file_changes, day, way, decision_id):
+            ctx.emit(kind, payload, cause_id=made)
+    if ctx.land and ctx.land.talks:
+        for kind, payload in speech_events(obs, decision.message):
             ctx.emit(kind, payload, cause_id=made)
     action = decision.action
     if isinstance(action, SetPlan):
@@ -1235,6 +1260,13 @@ def _message_sent(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     s.mail.append(Message.model_validate(p))
 
 
+def _message_tried(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    said = Said.model_validate(p["said"])
+    if said.day != e.day:
+        raise ValueError("hari pesan tidak cocok")
+    s.beings[p["agent_id"]].last_said = said
+
+
 def _site_worn(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     site = s.sites[p["place_id"]]
     if site.stands_until is not None or site.placed[p["item"]] < 1:
@@ -1306,6 +1338,7 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "action_done": _action_done,
     "mark_left": _mark_left,
     "message_sent": _message_sent,
+    "message_tried": _message_tried,
     "goods_asked": _goods_asked,
     "site_worn": _site_worn,
     "site_done": _site_done,

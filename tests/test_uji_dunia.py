@@ -10,7 +10,7 @@ import pytest
 from first_commit.aether import Ledger
 from first_commit.keeper import Turn
 from first_commit.store import RunStore
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, TIDY_PROMPT
+from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, TALK_PROMPT, TIDY_PROMPT
 from fake_cosmosin import completion
 from test_keeper import Server
 from test_lanjut import parent
@@ -59,7 +59,7 @@ def test_a_world_that_stays_stuck_ends_the_trial(tmp_path):
     assert both[1].keeper.turns == uji.LOST_DAYS
 
 
-@pytest.mark.parametrize(("variant", "prompt"), [("merapikan", TIDY_PROMPT), ("coretan", CHECK_PROMPT)])
+@pytest.mark.parametrize(("variant", "prompt"), [("merapikan", TIDY_PROMPT), ("coretan", CHECK_PROMPT), ("bicara", TALK_PROMPT)])
 def test_a_real_world_runs_to_its_last_day_with_its_own_ledger(tmp_path, monkeypatch, variant, prompt):
     source, _ = parent(tmp_path, prompt=BUILD_PROMPT, days=5)
     server = Server(tmp_path)
@@ -77,3 +77,15 @@ def test_a_real_world_runs_to_its_last_day_with_its_own_ledger(tmp_path, monkeyp
     assert ledger.audit() == []
     ledger.close()
     assert uji.spent(world.ledger) > 0
+    assert json.loads((home / "dunia-x/tampilan.json").read_text(encoding="utf-8")) == {"induk": str(source), "hari": 8}
+
+
+def test_each_world_can_have_its_own_parent(tmp_path):
+    for name in ("induk.sqlite", "lain-1.sqlite"):
+        (tmp_path / name).touch()
+    parent = tmp_path / "induk.sqlite"
+    assert uji.parse("a-1=coretan", tmp_path, parent) == ("a-1", "coretan", parent)
+    assert uji.parse("a-1=bicara@lain-1.sqlite", tmp_path, parent) == ("a-1", "bicara", tmp_path / "lain-1.sqlite")
+    for wrong in ("a-1", "a-1=tidakada", "a-1=coretan@hilang.sqlite", "a-1=coretan@../induk.sqlite", "=coretan"):
+        with pytest.raises(SystemExit):
+            uji.parse(wrong, tmp_path, parent)

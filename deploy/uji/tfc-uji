@@ -12,8 +12,14 @@ if [ "${1:-}" = pantau ]; then
     exit 1
   }
   RUMAH=${RUMAH%/"$N"/runs}
+  INDUK=$RUMAH/induk.sqlite HARI=280
+  if [ -f "$RUMAH/$N/tampilan.json" ]; then
+    { read -r INDUK; read -r HARI; } < <("${SEBAGAI[@]}" python3 -I -c 'import json, sys
+s = json.load(open(sys.argv[1], encoding="utf-8"))
+print(s["induk"], s["hari"], sep="\n")' "$RUMAH/$N/tampilan.json")
+  fi
   exec "${SEBAGAI[@]}" python3 -I /opt/first-commit-uji/deploy/coba/pantau.py \
-    "$RUMAH/$N/runs/$N" "$RUMAH/$N/private/billing.sqlite" --target 280 --sebelum "$RUMAH/induk.sqlite"
+    "$RUMAH/$N/runs/$N" "$RUMAH/$N/private/billing.sqlite" --target "$HARI" --sebelum "$INDUK"
 fi
 for rumah in uji-*/; do
   uji=${rumah%/}

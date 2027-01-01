@@ -391,6 +391,8 @@ class World:
             self._add(event, at, p["agent_id"], text, "aksen")
         elif kind == "file_refused":
             self._add(event, at, p["agent_id"], f"perubahan berkas ditolak: {REFUSED.get(p['reason'], clean(p['reason']))}", "dim")
+        elif kind == "message_tried" and p["said"]["status"] != "done":
+            self._add(event, at, p["agent_id"], f"pesannya tidak terkirim: {REASONS.get(p['said']['reason'], REFUSED.get(p['said']['reason'], 'ditolak'))}", "dim")
         elif kind == "goods_asked":
             self.asks.append(p)
         elif kind == "message_sent":

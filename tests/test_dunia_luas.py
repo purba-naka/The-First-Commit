@@ -28,6 +28,7 @@ from first_commit.worlds.natural_prompt import (
     ONLY_FILE_PROMPT,
     PLAN_PROMPT,
     RULES_OF_PROMPT,
+    TALK_PROMPT,
     TIDY_PROMPT,
     USEFUL_PROMPT,
     VARIANTS,
@@ -126,6 +127,7 @@ def test_the_previous_prompt_is_byte_for_byte_the_same():
 
 
 PACKET_THREE = {
+    "alam-id-19": ("3480600a979f56c2e784813a", "d8f5a24929d7a3bf65c6a677"),
     "alam-id-18": ("6265182294f836957dd1bb2d", "44f3e21351fa471c7ea2ace8"),
     "alam-id-17": ("2ecea53d8e3bf0fc71b2b68a", "860e0826bca8055093324292"),
     "alam-id-16": ("0744bb800fe49dcca6803c4e", "042f61d91ae8f27efd18d2ae"),
@@ -163,9 +165,9 @@ def test_every_variant_can_be_chosen_in_the_settings():
 
 
 def test_each_switch_has_its_own_variant():
-    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama", "berkas", "ingatan", "merapikan", "coretan", "pemeriksa")} == {
+    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama", "berkas", "ingatan", "merapikan", "coretan", "pemeriksa", "bicara")} == {
         "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9", "berbagi": "natural-10",
-        "bersama": "natural-11", "berkas": "natural-12", "ingatan": "natural-13", "merapikan": "natural-14", "coretan": "natural-15", "pemeriksa": "natural-16",
+        "bersama": "natural-11", "berkas": "natural-12", "ingatan": "natural-13", "merapikan": "natural-14", "coretan": "natural-15", "pemeriksa": "natural-16", "bicara": "natural-17",
     }
     assert (land_of("natural-7").recipes, land_of("natural-8").paths) == ({}, None)
     assert land_of("natural-9").recipes and land_of("natural-9").paths and land_of("natural-6") is None
@@ -565,7 +567,7 @@ def test_random_worlds_keep_every_unit(prompt, seed):
         replay(engine.store, from_day=day)
     decisions = happened(engine, "decision_made")
     wrong = {d["outcome"] for d in decisions if not d["valid"]}
-    assert decisions and wrong <= ({"budget_denied"} if prompt in (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT) else set())
+    assert decisions and wrong <= ({"budget_denied"} if prompt in (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT) else set())
     engine.close()
 
 

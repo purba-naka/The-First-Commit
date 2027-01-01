@@ -109,4 +109,7 @@ def invent(generator: str, obs: NaturalObservation, seed: int) -> dict[str, Any]
     if obs.desk is not None:
         answer["memory_note"] = {"op": "write", "text": f"contoh catatan {obs.agent_id} hari {obs.day}"}
         answer["file_changes"] = _file_changes(obs, rng)
+        if obs.desk.single and obs.present and rng.next() % 3:
+            target = obs.present[rng.next() % len(obs.present)].id if rng.next() % 5 else "a99"
+            answer["message"] = {"to": target, "text": f"contoh ucapan {obs.agent_id} hari {obs.day}"}
     return answer

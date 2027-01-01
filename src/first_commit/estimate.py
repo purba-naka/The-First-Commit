@@ -23,12 +23,16 @@ from .worlds.natural_types import (
     MAX_TEXT,
     NATURAL_RULES,
     ONLY_FILE_RULES,
+    ONE_FILE_LIMIT,
+    ONE_FILE_LINES,
     OTHER_FILES,
     OWN_FILE_LIMIT,
     QUERY_LIMIT,
     TEXT_LIMITS,
     PREVIEW,
     SHARE_RULES,
+    SPEECH_LIMIT,
+    TALK_RULES,
     TIDY_CHANGES,
     TIDY_RULES,
     WARN_RULES,
@@ -53,6 +57,7 @@ from .worlds.natural_types import (
     PlanEnd,
     Refusal,
     Request,
+    Said,
     Seen,
     Site,
     StandingPlan,
@@ -160,6 +165,11 @@ def fullest_new(version: str) -> NaturalObservation:
     if rules in WARN_RULES:
         change["plan_check"] = StepCheck(step=7, action="combine", reason="bahan_tidak_dibutuhkan")
         change["why_now"] = {**base.why_now, "calendar": [*base.why_now["calendar"], "step_will_fail"]}
+    if rules in TALK_RULES:
+        row = FileLine(number=999_999, day=9999, text=WIDEST * (ONE_FILE_LIMIT // ONE_FILE_LINES))
+        found = Opened(kind="find", what=WIDEST * QUERY_LIMIT, notes=base.notes[:FOUND_NOTES])
+        change["desk"] = change["desk"].model_copy(update={"used": ONE_FILE_LIMIT, "lines": [row] * ONE_FILE_LINES, "files": [], "whole": {}, "opened": found})
+        change["last_said"] = Said(day=9999, to="a10", status="done", text=WIDEST * SPEECH_LIMIT)
     return base.model_copy(update=change)
 
 

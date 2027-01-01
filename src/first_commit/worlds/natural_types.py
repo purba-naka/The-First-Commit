@@ -34,9 +34,11 @@ TEXT_LIMITS = {
     "natural-14": {"say": 240, "own": 320},
     "natural-15": {"say": 240, "own": 320},
     "natural-16": {"say": 240, "own": 320},
+    "natural-17": {"say": 240, "own": 320},
 }
 
-WARN_RULES = frozenset({"natural-16"})
+TALK_RULES = frozenset({"natural-17"})
+WARN_RULES = frozenset({"natural-16"}) | TALK_RULES
 CHECK_RULES = frozenset({"natural-15"}) | WARN_RULES
 TIDY_RULES = frozenset({"natural-14"}) | CHECK_RULES
 ONLY_FILE_RULES = frozenset({"natural-13"}) | TIDY_RULES
@@ -53,6 +55,7 @@ OWN_FILE = "AKU.md"
 OWN_FILE_LIMIT, FILE_LIMIT, LINE_LIMIT, QUERY_LIMIT = 1200, 1500, 160, 60
 OTHER_FILES, FILE_LINES, FILE_CHANGES, FOUND_NOTES = 5, 20, 3, 3
 TIDY_EVERY, TIDY_CHANGES, LONG_LINE, PREVIEW = 10, 10, 200, 80
+ONE_FILE_LIMIT, ONE_FILE_LINES, SPEECH_LIMIT = 2000, 30, 240
 
 Thing = Literal["water", "fiber"]
 Good = Literal["water", "fiber", "wood", "clay", "stone"]
@@ -201,6 +204,7 @@ PLAN_ACTION_KINDS = (*ACTION_KINDS, "continue_plan")
 USEFUL_ACTION_KINDS = (*PLAN_ACTION_KINDS, "combine")
 SHARE_ACTION_KINDS = (*USEFUL_ACTION_KINDS, "give", "ask")
 BUILD_ACTION_KINDS = (*SHARE_ACTION_KINDS, "build")
+TALK_ACTION_KINDS = tuple(kind for kind in BUILD_ACTION_KINDS if kind != "say")
 
 
 class CreateGoal(Strict):
@@ -315,6 +319,17 @@ class Remove(Strict):
 TIDY_CHANGE = TypeAdapter(Annotated[AddLine | ChangeLine | MergeLines | Remove | OpenFile | FindNotes, Field(discriminator="op")])
 
 
+class AddOwn(Strict):
+    """file boleh ikut ditulis karena kebiasaan, tetapi semua baris masuk ke AKU.md."""
+
+    op: Literal["add"]
+    text: str
+    file: str | None = None
+
+
+ONE_CHANGE = TypeAdapter(Annotated[AddOwn | ChangeLine | MergeLines | Remove | FindNotes, Field(discriminator="op")])
+
+
 class PlanDecision(Decision):
     """Bentuk jawaban sejak natural-6. Versi lama tetap menolak continue_plan dengan alasan yang sama seperti dulu."""
 
@@ -354,6 +369,12 @@ class CheckedDecision(OnlyFileDecision):
     check: Any = None
 
 
+class TalkingDecision(CheckedDecision):
+    """message diperiksa di speech_events, supaya pesan yang salah tidak membatalkan tindakannya."""
+
+    message: Any = None
+
+
 SHAPES: dict[str, type[Decision]] = {
     "natural-6": PlanDecision,
     "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
@@ -366,6 +387,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-14": OnlyFileDecision,
     "natural-15": CheckedDecision,
     "natural-16": CheckedDecision,
+    "natural-17": TalkingDecision,
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -566,13 +588,19 @@ class Refusal(Strict):
 class Desk(Strict):
     """Berkas pribadi satu individu. lookup dan refused habis setelah ia menjawab berikutnya.
 
-    tidied adalah hari terakhir seluruh isinya ditampilkan, atau hari baris pertamanya ditulis."""
+    tidied adalah hari terakhir seluruh isinya ditampilkan, atau hari baris pertamanya ditulis.
+    single hanya terisi sejak natural-17, saat AKU.md menjadi satu-satunya berkas."""
 
     files: dict[str, OwnFile] = {}
     last_number: int = 0
     lookup: Lookup | None = None
     refused: list[Refusal] = []
     tidied: int | None = None
+    single: bool | None = None
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _filled(("single",), handler(self))
 
 
 class FileCard(Strict):
@@ -597,7 +625,7 @@ class Opened(Strict):
 
 
 class DeskView(Strict):
-    """whole memuat isi semua berkas pada hari merapikan, sejak natural-14."""
+    """whole memuat isi semua berkas pada hari merapikan, sejak natural-14. single hanya terisi sejak natural-17."""
 
     used: int
     lines: list[FileLine]
@@ -606,14 +634,25 @@ class DeskView(Strict):
     refused: list[Refusal]
     notes_hidden: int
     whole: dict[str, list[FileLine]] | None = None
+    single: bool | None = None
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _filled(("whole",), handler(self))
+        return _filled(("whole", "single"), handler(self))
+
+
+class Said(Strict):
+    """Pesan terakhir yang dikirim bersama tindakan. text kosong bila isinya ditolak."""
+
+    day: int
+    to: str
+    status: Literal["done", "failed"]
+    reason: str | None = None
+    text: str | None = None
 
 
 class Being(Strict):
-    """desk hanya terisi sejak natural-12, dan tidak ditulis ke keadaan dunia lama."""
+    """desk hanya terisi sejak natural-12 dan last_said sejak natural-17, dan tidak ditulis ke keadaan dunia lama."""
 
     agent_id: str
     place_id: str
@@ -639,6 +678,7 @@ class Being(Strict):
     tried: dict[str, str | None] = {}
 
     desk: Desk | None = None
+    last_said: Said | None = None
 
     @field_validator("plan_ended", mode="before")
     @classmethod
@@ -647,7 +687,7 @@ class Being(Strict):
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _filled(("desk",), handler(self))
+        return _filled(("desk", "last_said"), handler(self))
 
 
 class Turn(Strict):
@@ -727,6 +767,7 @@ class NaturalObservation(Strict):
     site: Site | None = None
     desk: DeskView | None = None
     plan_check: StepCheck | None = None
+    last_said: Said | None = None
 
 
 class Flow(Strict):

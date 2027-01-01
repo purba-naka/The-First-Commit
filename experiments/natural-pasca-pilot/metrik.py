@@ -19,6 +19,7 @@ SHORT, LONG = 5, 24
 PLAN_SOURCES = ("standing_plan", "continued_plan")
 RECALL_DAYS = 3
 ANSWER_DAYS, USE_DAYS, REPEAT_DAYS = 5, 10, 30
+REPLY_DAYS = 3
 
 MISSING = "data_hilang"
 VERSION = "tidak_didukung_versi"
@@ -545,6 +546,20 @@ def personal_files(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, 
     }
 
 
+def speech(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Pesan bersama tindakan sejak natural-17, dan pesan dari cara mana pun yang disusul pesan balik."""
+    if events is None:
+        return dict.fromkeys(("terkirim", "gagal_per_sebab", "disusul_balik"), absent(SOURCE, "usaha mengirim tidak ada di ekspor ringkas"))
+    tried = [e.p["said"] for e in events if e.kind == "message_tried" and span[0] <= e.day <= span[1]]
+    sent = [(e.day, e.p["sender"], e.p["recipient"]) for e in events if e.kind == "message_sent" and span[0] <= e.day <= span[1]]
+    back = sum(any(a == to and b == who and day < when <= day + REPLY_DAYS for when, a, b in sent) for day, who, to in sent)
+    return {
+        "terkirim": ratio(sum(s["status"] == "done" for s in tried), len(tried)),
+        "gagal_per_sebab": tally(s["reason"] for s in tried if s["status"] != "done"),
+        "disusul_balik": ratio(back, len(sent)),
+    }
+
+
 def repeated_failures(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
     """Kegagalan yang tindakan, barang dan sebabnya sama dengan kegagalan individu itu dalam REPEAT_DAYS hari sebelumnya."""
     if events is None:
@@ -802,6 +817,7 @@ def summary(rows, messages, plans, plan_gap, world, span, present_days, events=N
         "bangunan": building(events, span),
         "berkas": personal_files(events, span),
         "kegagalan": repeated_failures(events, span),
+        "bicara": speech(events, span),
         "komunikasi": communication(inside, mail, messages, span[1]),
         "biaya": costs(inside),
         "individu": people(inside, mail),
