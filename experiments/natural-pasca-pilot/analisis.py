@@ -24,15 +24,15 @@ from metrik import MISSING, SOURCE, VERSION, Ev, absent
 
 from first_commit.netguard import offline
 
-SCHEMA = "analisis-natural-9"
+SCHEMA = "analisis-natural-10"
 POPULATION = 10
-KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 18))
+KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 20))
 ROSTERS = dict.fromkeys(KNOWN_RULES, tuple(f"a{n:02d}" for n in range(1, POPULATION + 1)))
 PROMPT_RULES = {
     "alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2", "alam-id-4": "natural-3",
     "alam-id-5": "natural-4", "alam-id-6": "natural-5", "alam-id-7": "natural-4", "alam-id-8": "natural-5",
     "alam-id-9": "natural-6", "alam-id-10": "natural-7", "alam-id-11": "natural-8", "alam-id-12": "natural-9",
-    "alam-id-13": "natural-10", "alam-id-14": "natural-11", "alam-id-15": "natural-12", "alam-id-16": "natural-13", "alam-id-17": "natural-14", "alam-id-18": "natural-15", "alam-id-19": "natural-16", "alam-id-20": "natural-17",
+    "alam-id-13": "natural-10", "alam-id-14": "natural-11", "alam-id-15": "natural-12", "alam-id-16": "natural-13", "alam-id-17": "natural-14", "alam-id-18": "natural-15", "alam-id-19": "natural-16", "alam-id-20": "natural-17", "alam-id-21": "natural-18", "alam-id-22": "natural-19",
 }
 NAME = re.compile(r"[A-Za-z0-9_.:/@-]{1,160}")
 REASON = re.compile(r"[a-z0-9_,.]{1,160}")
@@ -674,6 +674,8 @@ HEADLINES = (
     ("Individu yang memakai tiap perintah berkas", lambda m: value(m["berkas"]["pengguna"])),
     ("Hari merapikan, dan yang dipakai untuk menghapus atau menggabung", lambda m: value(m["berkas"]["merapikan"], percent=True)),
     ("Baris berkas dan catatan lama yang dihapus", lambda m: value(m["berkas"]["dihapus"])),
+    ("Kotak ingatan per individu", lambda m: value(m["berkas"]["kotak"])),
+    ("Hari panduan tampil", lambda m: value(m["berkas"]["panduan_tampil"], percent=True)),
     ("Pencarian catatan tanpa hasil", lambda m: value(m["berkas"]["pencarian_tanpa_hasil"], percent=True)),
     ("Pemberian berhasil per usaha", lambda m: value(m["berbagi"]["memberi"], percent=True)),
     ("Pemberian gagal, sebab", lambda m: value(m["berbagi"]["gagal_per_sebab"])),

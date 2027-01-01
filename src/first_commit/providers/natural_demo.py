@@ -99,6 +99,30 @@ def _file_changes(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, An
     return [{"op": "add", "file": name, "text": f"contoh baris {obs.agent_id} hari {obs.day} " + "x" * (rng.next() % 90)}]
 
 
+def _box_changes(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, Any]]:
+    """Seperti _file_changes, untuk AKU.md yang terbagi dalam kotak."""
+    desk, roll = obs.desk, rng.next() % 12
+    numbers, names = [line.number for line in desk.lines], [box.name for box in desk.boxes]
+    add = {"op": "add", "box": names[rng.next() % len(names)], "text": f"contoh baris {obs.agent_id} hari {obs.day} " + "x" * (rng.next() % 150)}
+    if roll == 0:
+        shares = [("umum", 900, "tolak"), ("harian", 300, "lepas_tertua"), ("peta", 500, "tolak"), ("janji", 300, "tolak")]
+        first = rng.next() % 3
+        return [{"op": "allocate", "boxes": [{"name": n, "limit": limit, "when_full": full} for n, limit, full in shares[first:]]}, add]
+    if roll == 1 and numbers:
+        return [{"op": "move", "lines": numbers[:2], "box": names[-1]}, add]
+    if roll == 2 and len(numbers) > 2:
+        return [{"op": "merge", "lines": numbers[:2], "text": f"gabungan hari {obs.day}"}, {"op": "remove", "lines": numbers[2:3]}]
+    if roll == 3 and numbers:
+        return [{"op": "change", "line": numbers[-1], "text": f"contoh baris diubah hari {obs.day}"}, {"op": "remove", "line": numbers[0]}]
+    if roll == 4:
+        return [{"op": "find", "text": "contoh catatan"}, {"op": "add", "box": "tidak-ada", "text": "contoh"}]
+    if roll == 5:
+        return [{"op": "guide", "text": f"contoh panduan {obs.agent_id} hari {obs.day}"}, {"op": "remove", "line": 999_999}]
+    if roll == 6:
+        return [{"op": "open", "file": "KELOLA.md"}, {"op": "allocate", "boxes": [{"name": "umum", "limit": 2001}]}]
+    return [add]
+
+
 def invent(generator: str, obs: NaturalObservation, seed: int) -> dict[str, Any]:
     if generator == "diam":
         return _reply({"kind": "no_op"})
@@ -108,7 +132,7 @@ def invent(generator: str, obs: NaturalObservation, seed: int) -> dict[str, Any]
     answer = _reply(options[rng.next() % len(options)])
     if obs.desk is not None:
         answer["memory_note"] = {"op": "write", "text": f"contoh catatan {obs.agent_id} hari {obs.day}"}
-        answer["file_changes"] = _file_changes(obs, rng)
+        answer["file_changes"] = (_box_changes if obs.desk.boxes else _file_changes)(obs, rng)
         if obs.desk.single and obs.present and rng.next() % 3:
             target = obs.present[rng.next() % len(obs.present)].id if rng.next() % 5 else "a99"
             answer["message"] = {"to": target, "text": f"contoh ucapan {obs.agent_id} hari {obs.day}"}

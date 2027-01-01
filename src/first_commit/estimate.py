@@ -11,6 +11,11 @@ from .worlds.natural import NOTES_BESIDE_FILES, SHOWN
 from .worlds.natural_land import GOODS, SITES, WIDE_CAPACITY
 from .worlds.natural_prompt import NATURAL_MAX_OUTPUT, RULES_OF_PROMPT, TRIED_SHOWN
 from .worlds.natural_types import (
+    BOX_RULES,
+    BOXES,
+    GUIDE_LIMIT,
+    GUIDE_RULES,
+    BoxView,
     BASKET_LIMIT,
     BEINGS,
     BUILD_RULES,
@@ -169,6 +174,14 @@ def fullest_new(version: str) -> NaturalObservation:
         row = FileLine(number=999_999, day=9999, text=WIDEST * (ONE_FILE_LIMIT // ONE_FILE_LINES))
         found = Opened(kind="find", what=WIDEST * QUERY_LIMIT, notes=base.notes[:FOUND_NOTES])
         change["desk"] = change["desk"].model_copy(update={"used": ONE_FILE_LIMIT, "lines": [row] * ONE_FILE_LINES, "files": [], "whole": {}, "opened": found})
+        if rules in BOX_RULES:
+            share, rows = ONE_FILE_LIMIT // BOXES, [row.model_copy(update={"number": 999_999 - n}) for n in range(ONE_FILE_LINES)]
+            boxes = [
+                BoxView(name=f"{'x' * 15}{n}", limit=share, when_full="lepas_tertua", used=share, numbers=[line.number for line in rows[n::BOXES]])
+                for n in range(BOXES)
+            ]
+            guide = {"guide": WIDEST * GUIDE_LIMIT, "guide_used": GUIDE_LIMIT, "guide_changed": 9999} if rules in GUIDE_RULES else {}
+            change["desk"] = change["desk"].model_copy(update={"lines": rows, "boxes": boxes, **guide})
         change["last_said"] = Said(day=9999, to="a10", status="done", text=WIDEST * SPEECH_LIMIT)
     return base.model_copy(update=change)
 

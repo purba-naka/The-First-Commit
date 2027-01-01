@@ -68,11 +68,14 @@ STATUSES = {
 PLAN_ENDS = {"replaced": "diganti", "cancelled": "dibatalkan", "plan_finished": "selesai", "plan_failed": "gagal"}
 GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menunda tujuan", "resume": "melanjutkan tujuan",
          "complete": "menyelesaikan tujuan", "abandon": "meninggalkan tujuan"}
-FILE_OPS = {"add": "menulis di", "change": "mengubah baris di", "remove": "menghapus baris di", "open": "membuka", "merge": "menggabungkan baris di"}
+FILE_OPS = {"add": "menulis di", "change": "mengubah baris di", "remove": "menghapus baris di", "open": "membuka", "merge": "menggabungkan baris di",
+            "move": "memindahkan baris ke", "allocate": "menyusun kotak", "guide": "menulis ulang panduannya"}
 REFUSED = {
     "berkas_penuh": "berkas penuh", "terlalu_banyak_berkas": "berkasnya sudah lima", "baris_tidak_ada": "baris itu tidak ada",
     "berkas_tidak_ada": "berkas itu tidak ada", "nama_berkas_tidak_sah": "nama berkas tidak sah", "teks_terlalu_panjang": "teks terlalu panjang",
     "teks_tidak_sah": "teks tidak sah", "bentuk_tidak_sah": "bentuknya tidak sah", "hanya_satu_open_atau_find": "sudah membuka atau mencari hari itu",
+    "kotak_penuh": "kotaknya penuh", "kotak_tidak_ada": "kotak itu tidak ada", "nama_kotak_tidak_sah": "nama kotak tidak sah",
+    "jatah_tidak_sah": "jumlah jatahnya melebihi batas", "sudah_di_kotak_itu": "barisnya sudah di kotak itu",
     "terlalu_banyak_perubahan": "terlalu banyak perubahan", "catatan_tidak_ada": "catatan itu tidak ada",
 }
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
@@ -387,6 +390,10 @@ class World:
             self.notes[p["agent_id"]].append({"day": day, "text": clean(p["version"]["text"]), "op": p["op"]})
         elif kind == "file_changed":
             said = clean((p.get("line") or {}).get("text") or "")
+            if p["op"] == "allocate":
+                said, p = ", ".join(f"{clean(b['name'])} {b['limit']}" for b in p["boxes"]), {**p, "file": "AKU.md"}
+            elif p["op"] == "guide":
+                said, p = clean(p["text"]), {**p, "file": "KELOLA.md"}
             text = f"mencari catatan: {clean(p['text'])}" if p["op"] == "find" else f"{FILE_OPS[p['op']]} {clean(p.get('file') or 'berkasnya')}" + (f": {said}" if said else "")
             self._add(event, at, p["agent_id"], text, "aksen")
         elif kind == "file_refused":
@@ -899,8 +906,13 @@ class View:
         lines += [] if world.notes[name] else [[("  Belum ada catatan.", "dim")]]
         if "desk" in b:
             lines += [[], [("Berkas pribadi", "aksen")]]
+            limits = {box["name"]: f" dari {box['limit']}, bila penuh {box['when_full'].replace('_', ' ')}" for box in b["desk"].get("boxes") or []}
+            if b["desk"].get("guide") is not None:
+                since = b["desk"].get("guide_changed")
+                lines += [[("  KELOLA.md", "bold"), (f"  diubah hari {since}" if since else "  isi awal", "dim")]]
+                lines += wrap(clean(b["desk"]["guide"]), width, [("    ", "dim")]) if b["desk"]["guide"] else [[("    kosong", "dim")]]
             for title, file in sorted(b["desk"]["files"].items(), key=lambda row: (row[0] != "AKU.md", row[0])):
-                lines.append([(f"  {clean(title)}", "bold"), (f"  {sum(len(row['text']) for row in file['lines'])} karakter, diubah hari {file['changed']}", "dim")])
+                lines.append([(f"  {clean(title)}", "bold"), (f"  {sum(len(row['text']) for row in file['lines'])} karakter{limits.get(title, '')}, diubah hari {file['changed']}", "dim")])
                 for row in file["lines"]:
                     lines += wrap(row["text"], width, [(f"    H{row['day']:<3} ", "dim")])
             lines += [] if b["desk"]["files"] else [[("  Semua berkasnya kosong.", "dim")]]

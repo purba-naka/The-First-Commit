@@ -81,7 +81,7 @@ from .trials import (
 )
 from .worlds import LABORATORY, NATURAL, SUPPORTED, UnsupportedWorld
 from .worlds.natural_prompt import NATURAL_PROMPT, NATURAL_PROMPTS, VARIANTS
-from .worlds.natural_types import NaturalConfig
+from .worlds.natural_types import GUIDE_FILE, NaturalConfig
 
 SAMPLE_LIMITS = TokenLimits(max_input_tokens=1000, max_output_tokens=250)
 REASONING_TEXT = {True: "bisa mati", False: "selalu aktif", None: "belum dicek"}
@@ -669,10 +669,16 @@ def _files(args: argparse.Namespace) -> None:
         state = store.checkpoint()
     written = 0
     for name, being in state.beings.items():
+        boxed, guide = bool(being.desk and being.desk.boxes), being.desk and being.desk.guide
         for title, file in (being.desk.files if being.desk else {}).items():
-            page = args.to / name / title
+            page = args.to / name / (f"AKU-{title}.md" if boxed else title)
             page.parent.mkdir(parents=True, exist_ok=True)
             page.write_text(as_markdown(title, file), encoding="utf-8", newline="\n")
+            written += 1
+        if guide:
+            page = args.to / name / GUIDE_FILE
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(f"# {GUIDE_FILE}\n\n{guide}\n", encoding="utf-8", newline="\n")
             written += 1
     print(f"{written} berkas sampai hari {state.day} di {args.to}" if written else f"belum ada berkas pribadi sampai hari {state.day}")
 

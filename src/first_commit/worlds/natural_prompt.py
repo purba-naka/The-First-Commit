@@ -8,6 +8,8 @@ from ..rng import SplitMix64
 from .natural_types import (
     ACTION_KINDS,
     BASKET_LIMIT,
+    BOXES,
+    BOX_RULES,
     BUILD_ACTION_KINDS,
     BUILD_RULES,
     CARRY_LIMIT,
@@ -17,6 +19,10 @@ from .natural_types import (
     FILE_LINES,
     FILE_RULES,
     FOUND_NOTES,
+    GUIDE_FILE,
+    GUIDE_LIMIT,
+    GUIDE_RULES,
+    GUIDE_SHOWN_AT,
     KEEP_PLAN_RULES,
     LINE_LIMIT,
     LONG_LINE,
@@ -67,6 +73,8 @@ TIDY_PROMPT = "alam-id-17"
 CHECK_PROMPT = "alam-id-18"
 WARN_PROMPT = "alam-id-19"
 TALK_PROMPT = "alam-id-20"
+BOX_PROMPT = "alam-id-21"
+GUIDE_PROMPT = "alam-id-22"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -88,14 +96,16 @@ RULES_OF_PROMPT = {
     CHECK_PROMPT: "natural-15",
     WARN_PROMPT: "natural-16",
     TALK_PROMPT: "natural-17",
+    BOX_PROMPT: "natural-18",
+    GUIDE_PROMPT: "natural-19",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT, BOX_PROMPT, GUIDE_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
     "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT, "merapikan": TIDY_PROMPT,
-    "coretan": CHECK_PROMPT, "pemeriksa": WARN_PROMPT, "bicara": TALK_PROMPT,
+    "coretan": CHECK_PROMPT, "pemeriksa": WARN_PROMPT, "bicara": TALK_PROMPT, "kotak": BOX_PROMPT, "kelola": GUIDE_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -284,6 +294,36 @@ _ONE_KEY = (
     f"lama, dan yang dihapus tidak dapat kamu lihat lagi. find mencari paling banyak {FOUND_NOTES} catatan lama, sekali per jawaban, "
     f"hasilnya di opened saat kamu ditanya lagi. Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
 )
+_BOX_LINES = (
+    f"- Kamu punya satu berkas pribadi, {OWN_FILE}, yang hanya terlihat olehmu dan selalu terlihat. Isinya paling banyak {ONE_FILE_LIMIT} "
+    f"karakter dan {ONE_FILE_LINES} baris, terbagi dalam kotak bernama. Kamu yang menentukan kotaknya: name, limit atau jatah karakternya, "
+    f"dan when_full. tolak berarti baris baru ditolak saat kotak penuh. lepas_tertua berarti baris di kotak itu yang paling lama tidak "
+    f"ditulis ulang dihapus sampai tulisan barunya muat. Tiap baris tampil dengan no, day ia ditulis, dan text. Sekitar {TIDY_EVERY} hari "
+    f"sekali kamu dapat membuat {TIDY_CHANGES} perubahan, tertulis di changes_allowed_today.\n"
+    "- Dari tulisanmu, hanya tujuan, rencana dan berkas yang tersimpan untuk hari berikutnya. older_notes_not_shown menghitung "
+    "catatan dari masa sebelum kamu punya berkas, yang tetap tersimpan."
+)
+_GUIDE_LINE = (
+    f"- {GUIDE_FILE} memuat panduanmu sendiri tentang mengelola {OWN_FILE}, paling banyak {GUIDE_LIMIT} karakter. Isi awalnya sudah ada, dan "
+    f"kamu boleh mengganti atau mengosongkannya. Isinya tampil pada hari dengan changes_allowed_today, saat {OWN_FILE} atau satu kotak "
+    f"terisi {GUIDE_SHOWN_AT}%, dan sesudah perubahan berkasmu ditolak."
+)
+_BOX_KEY = (
+    f'- file_changes: daftar, boleh kosong, paling banyak {FILE_CHANGES} isi, tidak memakai giliran: '
+    f'{{{{"op":"add","box":KOTAK,"text":BARIS}}}}, {{{{"op":"change","line":NO,"text":BARIS}}}}, {{{{"op":"merge","lines":[NO,NO],"text":BARIS}}}}, '
+    f'{{{{"op":"move","lines":[NO],"box":KOTAK}}}}, {{{{"op":"remove","lines":[NO]}}}}, {{{{"op":"remove","note":ID}}}}, {{{{"op":"find","text":KATA}}}}, '
+    f'{{{{"op":"allocate","boxes":[{{{{"name":KOTAK,"limit":ANGKA,"when_full":PENUH}}}}]}}}}. BARIS paling banyak {LONG_LINE} karakter, KATA '
+    f"{QUERY_LIMIT}, KOTAK 16 huruf kecil, angka, - atau _. PENUH berisi tolak atau lepas_tertua. merge mengganti beberapa baris dengan satu baris. move memindahkan baris ke kotak "
+    f"lain. allocate mengganti seluruh susunan kotak, paling banyak {BOXES} kotak dengan jumlah limit paling banyak {ONE_FILE_LIMIT}. Tidak ada "
+    f"baris yang hilang karenanya: baris dari kotak yang tidak disebut lagi pindah ke kotak pertama. remove menghapus baris atau satu catatan "
+    f"lama, dan yang dihapus tidak dapat kamu lihat lagi. find mencari paling banyak {FOUND_NOTES} catatan lama, sekali per jawaban, "
+    f"hasilnya di opened saat kamu ditanya lagi. Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
+)
+_GUIDED_KEY = _BOX_KEY.replace(
+    "PENUH}}]}}.",
+    f'PENUH}}}}]}}}}, {{{{"op":"guide","text":PANDUAN}}}}, {{{{"op":"open","file":"{GUIDE_FILE}"}}}}. guide mengganti seluruh isi '
+    f"{GUIDE_FILE}, dan open menampilkannya saat kamu ditanya lagi.",
+)
 _TALK = (
     ('"check", "action", "goal_changes", "file_changes".', '"check", "action", "message", "goal_changes", "file_changes".'),
     ("berisi empat kunci, berurutan:", "berisi lima kunci, berurutan:"),
@@ -360,6 +400,8 @@ _TEXTS[TIDY_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[CHECK_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[WARN_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[TALK_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[BOX_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[GUIDE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -522,6 +564,20 @@ def _one_facts(desk: DeskView) -> dict[str, Any]:
     }
 
 
+def _box_facts(desk: DeskView) -> dict[str, Any]:
+    facts, rows = _one_facts(desk), {line.number: line for line in desk.lines}
+    own = facts[OWN_FILE]
+    del own["lines"]
+    own["boxes"] = [
+        {"name": box.name, "size": f"{box.used}/{box.limit}", "when_full": box.when_full, "lines": _rows([rows[n] for n in box.numbers])}
+        for box in desk.boxes
+    ]
+    if desk.guide_used is not None:
+        text = {} if desk.guide is None else {"text": desk.guide}
+        facts[GUIDE_FILE] = {"size": f"{desk.guide_used}/{GUIDE_LIMIT}", "changed_on": desk.guide_changed, **text}
+    return facts
+
+
 def _desk_facts(desk: DeskView) -> dict[str, Any]:
     looked = desk.opened
     found = looked and {
@@ -576,7 +632,7 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
             friend["room_left"] = max(0, limit - sum(near.carrying.values()) - len(near.tools))
         found["plan_check"] = obs.plan_check and obs.plan_check.model_dump(mode="json")
     if rules in FILE_RULES:
-        found |= (_one_facts if rules in TALK_RULES else _tidy_facts if rules in TIDY_RULES else _desk_facts)(obs.desk)
+        found |= (_box_facts if rules in BOX_RULES else _one_facts if rules in TALK_RULES else _tidy_facts if rules in TIDY_RULES else _desk_facts)(obs.desk)
     if rules in TALK_RULES:
         found["your_last_message"] = obs.last_said and obs.last_said.model_dump(mode="json")
     if rules in ONLY_FILE_RULES:
@@ -596,9 +652,14 @@ def _new_world(base: str, version: str) -> str:
     if rules in FILE_RULES:
         tidies = rules in TIDY_RULES
         talks = rules in TALK_RULES
-        lines += f"\n{_ONE_LINES if talks else _TIDY_LINES if tidies else _FILE_LINES}"
+        if rules in BOX_RULES:
+            own, key = (f"{_BOX_LINES}\n{_GUIDE_LINE}", _GUIDED_KEY) if rules in GUIDE_RULES else (_BOX_LINES, _BOX_KEY)
+        else:
+            own = _ONE_LINES if talks else _TIDY_LINES if tidies else _FILE_LINES
+            key = _ONE_KEY if talks else _TIDY_KEY if tidies else _FILE_KEY
+        lines += f"\n{own}"
         base = base.replace('berisi tiga kunci: "action", "goal_changes", "memory_note".', 'berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".')
-        base = base.replace("\n- sources boleh ditambahkan", f"\n{_ONE_KEY if talks else _TIDY_KEY if tidies else _FILE_KEY}\n- sources boleh ditambahkan")
+        base = base.replace("\n- sources boleh ditambahkan", f"\n{key}\n- sources boleh ditambahkan")
     base = base.replace(_CARRY_LINE, lines) if useful else base
     if rules in ONLY_FILE_RULES:
         base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
@@ -640,7 +701,8 @@ def carried_ids(body: bytes) -> list[str]:
     found = [entry["id"] for name in lists for entry in data.get(name, [])] + [r["id"] for r in data.get("requests_from_others", [])]
     if OWN_FILE in data:
         looked = data["opened"] or {}
-        rows = [*data[OWN_FILE]["lines"], *looked.get("lines", []), *(f["last_line"] for f in data.get("your_files", []) if f.get("last_line"))]
+        own = [row for box in data[OWN_FILE].get("boxes", [data[OWN_FILE]]) for row in box["lines"]]
+        rows = [*own, *looked.get("lines", []), *(f["last_line"] for f in data.get("your_files", []) if f.get("last_line"))]
         rows += [row for lines in data.get("all_files", {}).get("files", {}).values() for row in lines]
         rows = list(dict.fromkeys((row["no"], row["day"]) if isinstance(row, dict) else LINE.match(row).groups() for row in rows))
         found += [f"{data['you']}-b{int(number):04d}@{day}" for number, day in rows] + [n["id"] for n in looked.get("notes", [])]

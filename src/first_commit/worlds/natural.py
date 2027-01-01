@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
+from ..boxes import apply_box, box_events, box_habits, box_view, boxed
 from ..cortex import Mind
 from ..files import (
     apply_file,
@@ -144,6 +145,12 @@ def place_beings(config: NaturalConfig, starts: tuple[str, ...] = PLACES) -> dic
     return {agent_id: starts[index // 2] for index, agent_id in enumerate(order)}
 
 
+def _own_desk(old: Desk | None, day: int, land: Land) -> Desk:
+    if not land.boxes:
+        return one_file(old, day)
+    return boxed(old if old and old.boxes else one_file(old, day), land.guides)
+
+
 def continued_state(manifest: NaturalManifest) -> NaturalState:
     """Keadaan induk pada akhir harinya, dengan identitas, ledger dan bangunan milik dunia lanjutan."""
     origin, config, land = manifest.origin, manifest.config, land_of(manifest.rules_version)
@@ -153,7 +160,7 @@ def continued_state(manifest: NaturalManifest) -> NaturalState:
     for being in state.beings.values():
         being.energy_ae = 0
         if land.talks:
-            being.desk = one_file(being.desk, origin.day)
+            being.desk = _own_desk(being.desk, origin.day, land)
     fresh = {
         "world_id": manifest.world_id, "horizon": config.days, "log_seq": 0, "queue": day_schedule(origin.day + 1),
         "observations": {}, "turns": {}, "order": [], "chosen": {}, "acted": {}, "closed": {}, "corrected": {},
@@ -188,7 +195,7 @@ def initial_state(manifest: NaturalManifest) -> NaturalState:
             agent_id: Being(
                 agent_id=agent_id, place_id=homes[agent_id], carrying=empty | {"water": 1, "fiber": 1},
                 energy_ae=0 if config.refill == "tabungan" else quota(config),
-                desk=Desk(single=True) if land and land.talks else None,
+                desk=_own_desk(None, 0, land) if land and land.talks else None,
             )
             for agent_id in BEINGS
         },
@@ -483,7 +490,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
             *(n.note_id for n in held_notes),
         ],
         **_new_senses(state, being, day, land),
-        desk=_desk(being, written[:recent], day, land.tidies) if land and land.files else None,
+        desk=(box_view(being, written[:recent], day) if land.boxes else _desk(being, written[:recent], day, land.tidies)) if land and land.files else None,
         last_said=being.last_said,
     )
     if land and land.warns and being.plan:
@@ -662,8 +669,9 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
     if note:
         ctx.emit("note_changed", note, cause_id=made)
     if ctx.land and ctx.land.files:
-        way = habits(ctx.land.journal, ctx.land.tidies, obs.desk.whole is not None, ctx.land.talks)
-        for kind, payload in file_events(being, decision.file_changes, day, way, decision_id):
+        whole = obs.desk.whole is not None
+        way = box_habits(whole, ctx.land.guides) if ctx.land.boxes else habits(ctx.land.journal, ctx.land.tidies, whole, ctx.land.talks)
+        for kind, payload in (box_events if ctx.land.boxes else file_events)(being, decision.file_changes, day, way, decision_id):
             ctx.emit(kind, payload, cause_id=made)
     if ctx.land and ctx.land.talks:
         for kind, payload in speech_events(obs, decision.message):
@@ -1175,7 +1183,8 @@ def _note_changed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 
 
 def _file_event(s: NaturalState, p: dict[str, Any], e: Event) -> None:
-    apply_file(s.beings[p["agent_id"]], e.kind, p, e.day)
+    being = s.beings[p["agent_id"]]
+    (apply_box if being.desk and being.desk.boxes else apply_file)(being, e.kind, p, e.day)
 
 
 def _plan_set(s: NaturalState, p: dict[str, Any], e: Event) -> None:

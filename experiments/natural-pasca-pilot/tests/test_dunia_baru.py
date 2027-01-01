@@ -16,9 +16,10 @@ import metrik
 from natural_helpers import happened, make_natural
 
 from first_commit.observer import natural_report, write_natural
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, FILE_PROMPT, NEW_PROMPTS, ONLY_FILE_PROMPT, PLAN_PROMPT, SHARE_PROMPT, TALK_PROMPT, TIDY_PROMPT, WARN_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BOX_PROMPT, BUILD_PROMPT, CHECK_PROMPT, FILE_PROMPT, GUIDE_PROMPT, NEW_PROMPTS, ONLY_FILE_PROMPT, PLAN_PROMPT, SHARE_PROMPT, TALK_PROMPT, TIDY_PROMPT, WARN_PROMPT, WIDE_USEFUL_PROMPT
 
-WITH_FILES = (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT)
+WITH_FILES = (FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT, BOX_PROMPT, GUIDE_PROMPT)
+TALKING = (TALK_PROMPT, BOX_PROMPT, GUIDE_PROMPT)
 
 
 def world(tmp_path, prompt, days=40):
@@ -75,10 +76,12 @@ def test_the_numbers_match_the_events(tmp_path, prompt):
     assert pages["pengguna"] == {op: len({p["agent_id"] for p in changes if p["op"] == op}) for op in pages["perubahan"]}
     assert max(pages["ukuran_aku"].values(), default=0) <= 2000 and "contoh baris" not in text
     tidy = [o for o in events["observation_frozen"] if (o.get("desk") or {}).get("whole") is not None]
-    assert bool(tidy) == (prompt in (TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, TALK_PROMPT)) and (pages["merapikan"]["penyebut"] or 0) <= len(tidy)
+    assert bool(tidy) == (prompt in (TIDY_PROMPT, CHECK_PROMPT, WARN_PROMPT, *TALKING)) and (pages["merapikan"]["penyebut"] or 0) <= len(tidy)
     assert pages["dihapus"]["baris"] == sum(len(p.get("numbers", [0])) for p in changes if p["op"] in ("remove", "merge"))
     talk = metrics["agregat"]["bicara"]["terkirim"]
-    assert bool(events["message_tried"]) == (prompt == TALK_PROMPT) and talk["penyebut"] == len(events["message_tried"])
+    assert bool(events["message_tried"]) == (prompt in TALKING) and talk["penyebut"] == len(events["message_tried"])
+    assert bool(pages["kotak"]) == (prompt in (BOX_PROMPT, GUIDE_PROMPT)) and bool(pages["penulis_panduan"]) == bool(pages["panduan_tampil"]["penyebut"]) == (prompt == GUIDE_PROMPT)
+    assert pages["dihapus"]["dilepas_kotak"] == sum(len(p.get("dropped", [])) for p in changes)
     failed = [a for a in acts if a["status"] != "done"]
     assert metrics["agregat"]["kegagalan"]["berulang"]["penyebut"] == len(failed)
 

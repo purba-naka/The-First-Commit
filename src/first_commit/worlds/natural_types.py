@@ -35,9 +35,13 @@ TEXT_LIMITS = {
     "natural-15": {"say": 240, "own": 320},
     "natural-16": {"say": 240, "own": 320},
     "natural-17": {"say": 240, "own": 320},
+    "natural-18": {"say": 240, "own": 320},
+    "natural-19": {"say": 240, "own": 320},
 }
 
-TALK_RULES = frozenset({"natural-17"})
+GUIDE_RULES = frozenset({"natural-19"})
+BOX_RULES = frozenset({"natural-18"}) | GUIDE_RULES
+TALK_RULES = frozenset({"natural-17"}) | BOX_RULES
 WARN_RULES = frozenset({"natural-16"}) | TALK_RULES
 CHECK_RULES = frozenset({"natural-15"}) | WARN_RULES
 TIDY_RULES = frozenset({"natural-14"}) | CHECK_RULES
@@ -56,6 +60,13 @@ OWN_FILE_LIMIT, FILE_LIMIT, LINE_LIMIT, QUERY_LIMIT = 1200, 1500, 160, 60
 OTHER_FILES, FILE_LINES, FILE_CHANGES, FOUND_NOTES = 5, 20, 3, 3
 TIDY_EVERY, TIDY_CHANGES, LONG_LINE, PREVIEW = 10, 10, 200, 80
 ONE_FILE_LIMIT, ONE_FILE_LINES, SPEECH_LIMIT = 2000, 30, 240
+FIRST_BOX, BOXES = "umum", 6
+GUIDE_FILE, GUIDE_LIMIT, GUIDE_SHOWN_AT = "KELOLA.md", 600, 85
+START_GUIDE = (
+    "Sebelum menulis satu baris: apakah ini masih berguna sepuluh hari lagi, atau sudah terlihat di keadaan hari ini? Adakah baris lama "
+    "tentang hal yang sama yang bisa diperbaiki atau digabung? Saat merapikan: baris mana yang sudah lewat atau tidak benar lagi, dan mana "
+    "yang pernah kupakai untuk memilih? Kotak mana yang terlalu sempit, dan mana yang tidak terpakai? Apakah panduan ini masih cocok untukku?"
+)
 
 Thing = Literal["water", "fiber"]
 Good = Literal["water", "fiber", "wood", "clay", "stone"]
@@ -330,6 +341,62 @@ class AddOwn(Strict):
 ONE_CHANGE = TypeAdapter(Annotated[AddOwn | ChangeLine | MergeLines | Remove | FindNotes, Field(discriminator="op")])
 
 
+class Box(Strict):
+    """Satu bagian AKU.md sejak natural-18. when_full menentukan nasib baris baru atau baris tertua saat jatahnya habis."""
+
+    name: str
+    limit: LineNumber
+    when_full: Literal["tolak", "lepas_tertua"] = "tolak"
+
+
+class AddBoxed(AddOwn):
+    """Tanpa box, baris masuk ke kotak pertama."""
+
+    box: str | None = None
+
+
+class ChangeBoxed(ChangeLine):
+    box: str | None = None
+
+
+class MergeBoxed(MergeLines):
+    lines: list[LineNumber] = Field(min_length=2, max_length=ONE_FILE_LINES)
+    box: str | None = None
+
+
+class MoveLines(Strict):
+    op: Literal["move"]
+    lines: list[LineNumber] = Field(min_length=1, max_length=ONE_FILE_LINES)
+    box: str
+
+
+class RemoveBoxed(Strict):
+    op: Literal["remove"]
+    line: LineNumber | None = None
+    lines: list[LineNumber] | None = Field(default=None, min_length=1, max_length=ONE_FILE_LINES)
+    note: str | None = None
+
+
+class Allocate(Strict):
+    op: Literal["allocate"]
+    boxes: list[Box] = Field(min_length=1, max_length=BOXES)
+
+
+class SetGuide(Strict):
+    op: Literal["guide"]
+    text: str
+
+
+class OpenGuide(Strict):
+    op: Literal["open"]
+    file: Literal["KELOLA.md"]
+
+
+BoxChange = AddBoxed | ChangeBoxed | MergeBoxed | MoveLines | RemoveBoxed | FindNotes | Allocate
+BOX_CHANGE = TypeAdapter(Annotated[BoxChange, Field(discriminator="op")])
+GUIDE_CHANGE = TypeAdapter(Annotated[BoxChange | SetGuide | OpenGuide, Field(discriminator="op")])
+
+
 class PlanDecision(Decision):
     """Bentuk jawaban sejak natural-6. Versi lama tetap menolak continue_plan dengan alasan yang sama seperti dulu."""
 
@@ -388,6 +455,8 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-15": CheckedDecision,
     "natural-16": CheckedDecision,
     "natural-17": TalkingDecision,
+    "natural-18": TalkingDecision,
+    "natural-19": TalkingDecision,
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -589,7 +658,8 @@ class Desk(Strict):
     """Berkas pribadi satu individu. lookup dan refused habis setelah ia menjawab berikutnya.
 
     tidied adalah hari terakhir seluruh isinya ditampilkan, atau hari baris pertamanya ditulis.
-    single hanya terisi sejak natural-17, saat AKU.md menjadi satu-satunya berkas."""
+    single hanya terisi sejak natural-17, saat AKU.md menjadi satu-satunya berkas. Sejak natural-18, files memuat isi tiap
+    kotak menurut namanya. guide hanya terisi sejak natural-19, dan guide_changed kosong selama isinya masih isi awal."""
 
     files: dict[str, OwnFile] = {}
     last_number: int = 0
@@ -597,10 +667,13 @@ class Desk(Strict):
     refused: list[Refusal] = []
     tidied: int | None = None
     single: bool | None = None
+    boxes: list[Box] | None = None
+    guide: str | None = None
+    guide_changed: int | None = None
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _filled(("single",), handler(self))
+        return _filled(("single", "boxes", "guide", "guide_changed"), handler(self))
 
 
 class FileCard(Strict):
@@ -624,8 +697,15 @@ class Opened(Strict):
     notes: list[Note] = []
 
 
+class BoxView(Box):
+    used: int
+    numbers: list[int]
+
+
 class DeskView(Strict):
-    """whole memuat isi semua berkas pada hari merapikan, sejak natural-14. single hanya terisi sejak natural-17."""
+    """whole memuat isi semua berkas pada hari merapikan, sejak natural-14. single hanya terisi sejak natural-17.
+
+    Sejak natural-18 lines memuat baris semua kotak, dan boxes menyebut nomornya. guide kosong bila hari itu tidak ditampilkan."""
 
     used: int
     lines: list[FileLine]
@@ -635,10 +715,14 @@ class DeskView(Strict):
     notes_hidden: int
     whole: dict[str, list[FileLine]] | None = None
     single: bool | None = None
+    boxes: list[BoxView] | None = None
+    guide: str | None = None
+    guide_used: int | None = None
+    guide_changed: int | None = None
 
     @model_serializer(mode="wrap")
     def _old_shape(self, handler: Any) -> dict[str, Any]:
-        return _filled(("whole", "single"), handler(self))
+        return _filled(("whole", "single", "boxes", "guide", "guide_used", "guide_changed"), handler(self))
 
 
 class Said(Strict):

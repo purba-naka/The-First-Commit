@@ -10,7 +10,7 @@ import pytest
 from first_commit.aether import Ledger
 from first_commit.keeper import Turn
 from first_commit.store import RunStore
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, CHECK_PROMPT, TALK_PROMPT, TIDY_PROMPT
+from first_commit.worlds.natural_prompt import BOX_PROMPT, BUILD_PROMPT, CHECK_PROMPT, GUIDE_PROMPT, TALK_PROMPT, TIDY_PROMPT
 from fake_cosmosin import completion
 from test_keeper import Server
 from test_lanjut import parent
@@ -59,7 +59,7 @@ def test_a_world_that_stays_stuck_ends_the_trial(tmp_path):
     assert both[1].keeper.turns == uji.LOST_DAYS
 
 
-@pytest.mark.parametrize(("variant", "prompt"), [("merapikan", TIDY_PROMPT), ("coretan", CHECK_PROMPT), ("bicara", TALK_PROMPT)])
+@pytest.mark.parametrize(("variant", "prompt"), [("merapikan", TIDY_PROMPT), ("coretan", CHECK_PROMPT), ("bicara", TALK_PROMPT), ("kotak", BOX_PROMPT), ("kelola", GUIDE_PROMPT)])
 def test_a_real_world_runs_to_its_last_day_with_its_own_ledger(tmp_path, monkeypatch, variant, prompt):
     source, _ = parent(tmp_path, prompt=BUILD_PROMPT, days=5)
     server = Server(tmp_path)

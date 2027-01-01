@@ -71,6 +71,8 @@ Panjang hari harus antara 1 detik dan 30 hari nyata. `sudo tfc preflight --keep`
 | `coretan` | `natural-15`, `alam-id-18` | Seperti `merapikan`. Jawaban diawali pemeriksaan singkat, `check` |
 | `pemeriksa` | `natural-16`, `alam-id-19` | Seperti `coretan`. Langkah rencana yang pasti gagal tidak langsung dijalankan, agent ditanya dulu. Sisa ruang tas teman terlihat |
 | `bicara` | `natural-17`, `alam-id-20` | Seperti `pemeriksa`. Satu pesan boleh dikirim bersama tindakan, dan `AKU.md` menjadi satu-satunya berkas |
+| `kotak` | `natural-18`, `alam-id-21` | Seperti `bicara`. `AKU.md` terbagi dalam kotak, dan agent menentukan nama, jatah, dan nasib baris saat kotaknya penuh |
+| `kelola` | `natural-19`, `alam-id-22` | Seperti `kotak`. Tiap agent punya `KELOLA.md`, panduan mengelola ingatan yang boleh ia ubah |
 
 Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pelapukan` dan `panduan` sebagai dunia yang berbeda.
 

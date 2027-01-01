@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from pydantic import ValidationError
@@ -63,6 +64,7 @@ class Habits(NamedTuple):
     changes: int = FILE_CHANGES
     forgets: bool = False
     single: bool = False
+    ops: tuple[str, ...] = ()
 
 
 def habits(journal: bool, tidies: bool, whole_shown: bool, single: bool = False) -> Habits:
@@ -110,7 +112,7 @@ def _name(raw: str, free: bool) -> str:
     return raw
 
 
-def _text(raw: str, limit: int) -> str:
+def line_text(raw: str, limit: int) -> str:
     if not raw.strip() or not raw.isprintable() or SECRET.search(raw):
         raise ChangeRefused("teks_tidak_sah")
     if len(raw) > limit:
@@ -118,7 +120,7 @@ def _text(raw: str, limit: int) -> str:
     return raw
 
 
-def _home(desk: Desk, number: int, name: str | None) -> str:
+def home_of(desk: Desk, number: int, name: str | None) -> str:
     for home, file in desk.files.items():
         if any(line.number == number for line in file.lines) and name in (None, home):
             return home
@@ -142,7 +144,7 @@ def _plan(desk: Desk, raw: Any, day: int, way: Habits) -> dict[str, Any]:
     if way.single and getattr(change, "file", None) is not None:
         change.file = None
     if isinstance(change, AddLine | AddOwn):
-        name, text = OWN_FILE if way.single else _name(change.file, free), _text(change.text, way.line_limit)
+        name, text = OWN_FILE if way.single else _name(change.file, free), line_text(change.text, way.line_limit)
         if name != OWN_FILE and name not in desk.files and sum(n != OWN_FILE for n in desk.files) >= OTHER_FILES:
             raise ChangeRefused("terlalu_banyak_berkas")
         _fits(desk, name, text)
@@ -153,15 +155,15 @@ def _plan(desk: Desk, raw: Any, day: int, way: Habits) -> dict[str, Any]:
             raise ChangeRefused("berkas_tidak_ada")
         return {"op": "open", "file": name}
     if change.op == "find":
-        return {"op": "find", "text": _text(change.text, QUERY_LIMIT)}
+        return {"op": "find", "text": line_text(change.text, QUERY_LIMIT)}
     if isinstance(change, Remove):
         return _plan_remove(desk, change, free)
     if isinstance(change, MergeLines):
         return _plan_merge(desk, change, day, way)
-    name = _home(desk, change.line, change.file and _name(change.file, free))
+    name = home_of(desk, change.line, change.file and _name(change.file, free))
     if isinstance(change, RemoveLine):
         return {"op": "remove", "file": name, "number": change.line}
-    text = _text(change.text, way.line_limit)
+    text = line_text(change.text, way.line_limit)
     _fits(desk, name, text, without=change.line)
     return {"op": "change", "file": name, "line": {"number": change.line, "day": day, "text": text}}
 
@@ -175,7 +177,7 @@ def _plan_remove(desk: Desk, change: Remove, free: bool) -> dict[str, Any]:
     name = None if change.file is None else _name(change.file, free)
     if numbers:
         for number in numbers:
-            _home(desk, number, name)
+            home_of(desk, number, name)
         return {"op": "remove", "numbers": list(dict.fromkeys(numbers))}
     if name is None:
         raise ChangeRefused("bentuk_tidak_sah")
@@ -188,7 +190,7 @@ def _plan_merge(desk: Desk, change: MergeLines, day: int, way: Habits) -> dict[s
     numbers = list(dict.fromkeys(change.lines))
     if len(numbers) < 2:
         raise ChangeRefused("bentuk_tidak_sah")
-    homes, text = [_home(desk, number, None) for number in numbers], _text(change.text, way.line_limit)
+    homes, text = [home_of(desk, number, None) for number in numbers], line_text(change.text, way.line_limit)
     kept = sum(len(line.text) for line in desk.files[homes[0]].lines if line.number not in numbers)
     if kept + len(text) > limit_of(desk, homes[0])[0]:
         raise ChangeRefused("berkas_penuh")
@@ -204,14 +206,17 @@ def _forget_note(being: Being, name: str, gone: set[str], day: int, decision_id:
     return {"agent_id": being.agent_id, "note_id": name, "op": "retract", "version": version.model_dump(mode="json")}
 
 
-def file_events(being: Being, raw: Any, day: int, way: Habits, decision_id: str) -> list[tuple[str, dict[str, Any]]]:
+def file_events(
+    being: Being, raw: Any, day: int, way: Habits, decision_id: str, plan: Callable[..., dict[str, Any]] = _plan, apply: Callable[..., None] | None = None
+) -> list[tuple[str, dict[str, Any]]]:
     """Menilai perubahan satu per satu pada salinan, jadi menghapus lalu menambah di berkas penuh bisa berhasil."""
     wanted = [] if raw is None else raw if isinstance(raw, list) else [raw]
     desk, events, gone = (being.desk or Desk()).model_copy(deep=True), [], set()
     desk.lookup, desk.refused, over = None, [], len(wanted) > way.changes
+    known = way.ops or (TIDY_OPS if way.forgets else OPS)
     for change in wanted[: way.changes]:
         try:
-            done = _plan(desk, change, day, way)
+            done = plan(desk, change, day, way)
             if done["op"] in ("open", "find") and desk.lookup:
                 raise ChangeRefused("hanya_satu_open_atau_find")
             if "note" in done:
@@ -219,16 +224,16 @@ def file_events(being: Being, raw: Any, day: int, way: Habits, decision_id: str)
                 continue
         except ChangeRefused as refused:
             op = change.get("op") if isinstance(change, dict) else None
-            done = {"op": op if op in (TIDY_OPS if way.forgets else OPS) else "tidak_terbaca", "reason": str(refused)}
+            done = {"op": op if op in known else "tidak_terbaca", "reason": str(refused)}
         kind = "file_refused" if "reason" in done else "file_changed"
         events.append((kind, {"agent_id": being.agent_id, **done}))
-        _apply(desk, kind, done, day)
+        (apply or apply_change)(desk, kind, done, day)
     if over:
         events.append(("file_refused", {"agent_id": being.agent_id, "op": "tidak_terbaca", "reason": "terlalu_banyak_perubahan"}))
     return events
 
 
-def _new_line(desk: Desk, done: dict[str, Any]) -> FileLine:
+def new_line(desk: Desk, done: dict[str, Any]) -> FileLine:
     line = FileLine.model_validate(done["line"])
     if line.number != desk.last_number + 1:
         raise ValueError(f"nomor baris {line.number} tidak berurutan")
@@ -236,7 +241,7 @@ def _new_line(desk: Desk, done: dict[str, Any]) -> FileLine:
     return line
 
 
-def _apply(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
+def apply_change(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
     op = done["op"]
     if kind == "file_refused":
         desk.refused = [*desk.refused, Refusal(day=day, op=op, reason=done["reason"])]
@@ -249,7 +254,7 @@ def _apply(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
     files = {name: list(file.lines) for name, file in desk.files.items()}
     touched = {done["file"]} if "file" in done else set()
     if op == "add":
-        files.setdefault(done["file"], []).append(_new_line(desk, done))
+        files.setdefault(done["file"], []).append(new_line(desk, done))
     elif op == "change":
         lines = files[done["file"]]
         at = next(index for index, line in enumerate(lines) if line.number == done["line"]["number"])
@@ -258,7 +263,7 @@ def _apply(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
         numbers = set(done["numbers"]) if "numbers" in done else {done["number"]}
         if op == "merge":
             at = next(index for index, line in enumerate(files[done["file"]]) if line.number == done["numbers"][0])
-            files[done["file"]].insert(at, _new_line(desk, done))
+            files[done["file"]].insert(at, new_line(desk, done))
         if numbers - {line.number for lines in files.values() for line in lines}:
             raise ValueError("baris yang dihapus tidak ada")
         touched |= {name for name, lines in files.items() if any(line.number in numbers for line in lines)}
@@ -276,7 +281,7 @@ def _apply(desk: Desk, kind: str, done: dict[str, Any], day: int) -> None:
 
 def apply_file(being: Being, kind: str, payload: dict[str, Any], day: int) -> None:
     desk = being.desk or Desk()
-    _apply(desk, kind, payload, day)
+    apply_change(desk, kind, payload, day)
     being.desk = desk
 
 
