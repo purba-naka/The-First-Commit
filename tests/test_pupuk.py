@@ -172,7 +172,7 @@ def test_a_request_can_never_be_larger_than_the_worst_case():
     assert max_cost_ae(PRICE, TokenLimits(max_input_tokens=12_000, max_output_tokens=700)) == 1550
     with pytest.raises(PriceError):
         max_cost_ae(PRICE, TokenLimits(max_input_tokens=12_001, max_output_tokens=700))
-    assert WORST == 12_700 and token_hold(Tokens(0, 0), 10 * WORST, 10, PRICE) is None
+    assert WORST == 13_000 and token_hold(Tokens(0, 0), 10 * WORST, 10, PRICE) is None
     assert token_hold(Tokens(1, 0), 10 * WORST, 10, PRICE)
 
 
