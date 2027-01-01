@@ -21,6 +21,7 @@ from first_commit.store import RunStore
 from first_commit.worlds import natural
 from first_commit.worlds.natural_land import DRY, GOODS, RECIPES, WATER, WIDE_CAPACITY, land_of
 from first_commit.worlds.natural_prompt import (
+    FILE_PROMPT,
     NEW_PROMPTS,
     PLAN_PROMPT,
     RULES_OF_PROMPT,
@@ -120,6 +121,7 @@ def test_the_previous_prompt_is_byte_for_byte_the_same():
 
 
 PACKET_THREE = {
+    "alam-id-14": ("7947951e6c528ddd58e6ff75", "b32ecf5766eede3ed5ca9fba"),
     "alam-id-13": ("0975397100f0c3bb39b3d723", "1f187c727634b7da7f8d822b"),
     "alam-id-10": ("34e1d4aeed630997f887646d", "90794bafeaf8d1e48aaf66c8"),
     "alam-id-11": ("328fc8b73b60332ed02074e4", "a748c7304c213bf915543f61"),
@@ -152,9 +154,9 @@ def test_every_variant_can_be_chosen_in_the_settings():
 
 
 def test_each_switch_has_its_own_variant():
-    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama")} == {
+    assert {name: RULES_OF_PROMPT[VARIANTS[name]] for name in ("luas", "guna", "luas-guna", "berbagi", "bersama", "berkas")} == {
         "luas": "natural-7", "guna": "natural-8", "luas-guna": "natural-9", "berbagi": "natural-10",
-        "bersama": "natural-11",
+        "bersama": "natural-11", "berkas": "natural-12",
     }
     assert (land_of("natural-7").recipes, land_of("natural-8").paths) == ({}, None)
     assert land_of("natural-9").recipes and land_of("natural-9").paths and land_of("natural-6") is None
@@ -553,7 +555,8 @@ def test_random_worlds_keep_every_unit(prompt, seed):
     for day in (0, 1, 31, 59):
         replay(engine.store, from_day=day)
     decisions = happened(engine, "decision_made")
-    assert decisions and all(d["valid"] for d in decisions)
+    wrong = {d["outcome"] for d in decisions if not d["valid"]}
+    assert decisions and wrong <= ({"budget_denied"} if prompt == FILE_PROMPT else set())
     engine.close()
 
 

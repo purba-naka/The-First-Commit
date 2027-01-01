@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..aether import FIXTURE_CAP_AE, FIXTURE_CYCLE, Ledger
 from ..cortex import Mind
+from ..files import apply_file, cards, clear_answered, file_events, line_id, opened, own_lines, used, visible
 from ..gateway import Gateway
 from ..models import CLOSING_OUTCOMES, Attempt, Event
 from ..providers import Provider
@@ -33,6 +34,7 @@ from .natural_types import (
     CARRY_LIMIT,
     KEEP_PLAN_RULES,
     MARK_DAYS,
+    OWN_FILE,
     PLACES,
     SITE_DAYS,
     SITE_LOSS_EVERY,
@@ -49,6 +51,7 @@ from .natural_types import (
     Combine,
     ContinuePlan,
     Decision,
+    DeskView,
     Drop,
     Fact,
     Flow,
@@ -89,13 +92,14 @@ if TYPE_CHECKING:
     from ..store import RunStore
 
 SHOWN = {"goals": 8, "notes": 10, "facts": 8, "messages": 5, "marks": 8, "requests": 5}
+NOTES_BESIDE_FILES = 5
 FACTS_KEPT = 30
 WAITS = frozenset({"budget_denied", "rate_limited", "unavailable"})
 ANSWERED = frozenset({"ok", "invalid"})
 BLOCKED = frozenset({"refused", "filtered", "local_block"})
 MEASURED_RULES = frozenset({"natural-4", "natural-5"}) | KEEP_PLAN_RULES
 PLAN_SOURCES = ("standing_plan", "continued_plan")
-NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site")
+NEW_SENSES = ("known_places", "tools", "tools_here", "tried", "carry_limit", "requests", "site", "desk")
 DECAY_PAIRS = tuple((place_id, thing) for place_id in PLACES for thing in THINGS)
 
 
@@ -315,6 +319,10 @@ def _suspects(state: NaturalState, being: Being, shown: list[str]) -> list[str]:
             found += [_version(own, name)] if fresh else []
         elif name in state.marks and name not in being.known:
             found.append(name)
+    for line in own_lines(being):
+        name = line_id(being.agent_id, line)
+        if name in shown and (name not in being.known if being.answered_on is None else line.day >= being.answered_on):
+            found.append(name)
     return found
 
 
@@ -380,6 +388,19 @@ def _new_senses(state: NaturalState, being: Being, day: int, land: Land | None) 
     return senses
 
 
+def _desk(being: Being, older: list[Note]) -> DeskView:
+    files = being.desk.files if being.desk else {}
+    own = files.get(OWN_FILE)
+    return DeskView(
+        used=used(own),
+        lines=visible(being, own.lines) if own else [],
+        files=cards(being.desk) if being.desk else [],
+        opened=opened(being, older),
+        refused=being.desk.refused if being.desk else [],
+        notes_hidden=len(older),
+    )
+
+
 def _seen(state: NaturalState, other: Being, land: Land | None) -> Seen:
     if not (land and land.shares):
         return Seen(id=other.agent_id, resting=other.resting_until is not None)
@@ -398,7 +419,8 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
     written, held_notes = _split(live_notes(being), being, lambda n: _version(n, n.note_id))
     marks, old_marks = _last(sorted(here, key=lambda m: (m.day, m.mark_id)), SHOWN["marks"], lambda m: m.mark_id)
     goals, old_goals = _last(aims, SHOWN["goals"], lambda g: g.goal_id)
-    notes, old_notes = _last(written, SHOWN["notes"], lambda n: n.note_id)
+    room = NOTES_BESIDE_FILES if land and land.files else SHOWN["notes"]
+    notes, old_notes = _last(written, room, lambda n: n.note_id)
     facts, old_facts = _last(being.facts, SHOWN["facts"], lambda f: f.event_id)
     messages, later = being.inbox[: SHOWN["messages"]], being.inbox[SHOWN["messages"] :]
     return NaturalObservation(
@@ -436,6 +458,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
             *(n.note_id for n in held_notes),
         ],
         **_new_senses(state, being, day, land),
+        desk=_desk(being, written[:-room]) if land and land.files else None,
     )
 
 
@@ -605,6 +628,9 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
         ctx.emit("goal_changed", change, cause_id=made)
     if note:
         ctx.emit("note_changed", note, cause_id=made)
+    if ctx.land and ctx.land.files:
+        for kind, payload in file_events(being, decision.file_changes, day):
+            ctx.emit(kind, payload, cause_id=made)
     action = decision.action
     if isinstance(action, SetPlan):
         plan = StandingPlan(
@@ -1041,6 +1067,7 @@ def _decision_made(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     if blocked:
         being.withheld = [*being.withheld, *(n for n in _suspects(s, being, shown) if n not in being.withheld)]
     if answered or blocked:
+        clear_answered(being)
         being.inbox = [m for m in being.inbox if m.message_id not in shown]
         being.asked_of_me = [r for r in being.asked_of_me if r.request_id not in shown]
     if answered:
@@ -1105,6 +1132,10 @@ def _goal_changed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
 
 def _note_changed(s: NaturalState, p: dict[str, Any], e: Event) -> None:
     apply_note(s.beings[p["agent_id"]], p)
+
+
+def _file_event(s: NaturalState, p: dict[str, Any], e: Event) -> None:
+    apply_file(s.beings[p["agent_id"]], e.kind, p, e.day)
 
 
 def _plan_set(s: NaturalState, p: dict[str, Any], e: Event) -> None:
@@ -1251,6 +1282,8 @@ HANDLERS: dict[str, Callable[[NaturalState, dict[str, Any], Event], None]] = {
     "plan_closed": _plan_closed,
     "goal_changed": _goal_changed,
     "note_changed": _note_changed,
+    "file_changed": _file_event,
+    "file_refused": _file_event,
     "plan_set": _plan_set,
     "plan_postponed": _plan_postponed,
     "rest_started": _rest_started,

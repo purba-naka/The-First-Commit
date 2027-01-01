@@ -76,10 +76,32 @@ def _new_feasible(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, An
     return options
 
 
+def _file_changes(obs: NaturalObservation, rng: SplitMix64) -> list[dict[str, Any]]:
+    """Semua perintah berkas, termasuk yang pasti ditolak, supaya dunia contoh melewati setiap jalur."""
+    roll, own = rng.next() % 9, obs.desk.lines
+    if own and (roll < 2 or obs.desk.used > 1000):
+        row = own[rng.next() % len(own)].number
+        return [{"op": "remove", "line": row}, {"op": "add", "file": "AKU.md", "text": f"ganti baris {row} hari {obs.day}"}]
+    if own and roll == 2:
+        return [{"op": "change", "line": own[0].number, "text": f"contoh baris diubah hari {obs.day}"}]
+    if obs.desk.files and roll == 3:
+        return [{"op": "open", "file": obs.desk.files[rng.next() % len(obs.desk.files)].name}]
+    if roll == 4:
+        return [{"op": "find", "text": "contoh catatan"}]
+    if roll == 5:
+        return [{"op": "remove", "line": 999_999}]
+    name = ("AKU.md", "AKU.md", f"topik{rng.next() % 7}.md")[rng.next() % 3]
+    return [{"op": "add", "file": name, "text": f"contoh baris {obs.agent_id} hari {obs.day} " + "x" * (rng.next() % 90)}]
+
+
 def invent(generator: str, obs: NaturalObservation, seed: int) -> dict[str, Any]:
     if generator == "diam":
         return _reply({"kind": "no_op"})
     rng = SplitMix64.from_seed(seed, f"contoh:{obs.agent_id}:{obs.day}")
     new = obs.known_places is not None or obs.tools is not None
     options = _new_feasible(obs, rng) if new else _feasible(obs, rng)
-    return _reply(options[rng.next() % len(options)])
+    answer = _reply(options[rng.next() % len(options)])
+    if obs.desk is not None:
+        answer["memory_note"] = {"op": "write", "text": f"contoh catatan {obs.agent_id} hari {obs.day}"}
+        answer["file_changes"] = _file_changes(obs, rng)
+    return answer

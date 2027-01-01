@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from ..rng import SplitMix64
@@ -9,8 +10,18 @@ from .natural_types import (
     BUILD_ACTION_KINDS,
     BUILD_RULES,
     CARRY_LIMIT,
+    FILE_CHANGES,
+    FILE_LIMIT,
+    FILE_LINES,
+    FILE_RULES,
+    FOUND_NOTES,
     KEEP_PLAN_RULES,
+    LINE_LIMIT,
+    OTHER_FILES,
+    OWN_FILE,
+    OWN_FILE_LIMIT,
     PLAN_ACTION_KINDS,
+    QUERY_LIMIT,
     SHARE_ACTION_KINDS,
     SHARE_RULES,
     SITE_DAYS,
@@ -20,6 +31,7 @@ from .natural_types import (
     USEFUL_RULES,
     WIDE_RULES,
     WORKSHOP_DAYS,
+    DeskView,
     NaturalObservation,
     Site,
     StandingPlan,
@@ -36,6 +48,7 @@ USEFUL_PROMPT = "alam-id-11"
 WIDE_USEFUL_PROMPT = "alam-id-12"
 SHARE_PROMPT = "alam-id-13"
 BUILD_PROMPT = "alam-id-14"
+FILE_PROMPT = "alam-id-15"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -51,15 +64,18 @@ RULES_OF_PROMPT = {
     WIDE_USEFUL_PROMPT: "natural-9",
     SHARE_PROMPT: "natural-10",
     BUILD_PROMPT: "natural-11",
+    FILE_PROMPT: "natural-12",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
+    "berkas": FILE_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
+LINE = re.compile(r"#(\d+) h(\d+) ")
 NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v not in SAVINGS_PROMPTS)
 NATURAL_MAX_OUTPUT = 700
 
@@ -196,6 +212,20 @@ _BUILD_TEXT = (
     "build: pasang satu unit barang yang kamu bawa ke bangunan di lokasimu, sebut item. Hanya bahan yang masih kurang yang "
     "dapat dipasang."
 )
+_FILE_LINES = (
+    f"- Kamu punya berkas pribadi yang hanya terlihat olehmu. {OWN_FILE} selalu terlihat, paling banyak {OWN_FILE_LIMIT} karakter. "
+    f"Kamu boleh punya {OTHER_FILES} berkas lain berakhiran .md, masing-masing {FILE_LIMIT} karakter, dan hanya keterangannya "
+    f"terlihat di your_files. Satu berkas paling banyak {FILE_LINES} baris. Baris tampil sebagai #nomor, hari ditulisnya, lalu isinya.\n"
+    "- your_notes hanya memuat catatan terbaru. older_notes_not_shown menghitung catatan lamamu, yang tetap tersimpan."
+)
+_FILE_KEY = (
+    f'- file_changes: daftar, boleh kosong, paling banyak {FILE_CHANGES} isi, tidak memakai giliran: '
+    f'{{{{"op":"add","file":NAMA,"text":BARIS}}}}, {{{{"op":"change","line":NOMOR,"text":BARIS}}}}, '
+    f'{{{{"op":"remove","line":NOMOR}}}}, {{{{"op":"open","file":NAMA}}}}, {{{{"op":"find","text":KATA}}}}. BARIS paling banyak '
+    f"{LINE_LIMIT} karakter, KATA {QUERY_LIMIT}. add membuat berkasnya bila belum ada. open membuka satu berkas lain, find mencari "
+    f"paling banyak {FOUND_NOTES} catatan lama. Hanya satu open atau find per jawaban, hasilnya di opened saat kamu ditanya lagi. "
+    f"Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
+)
 _BENEFITS = {
     "workshop": f"alat yang dibuat di lokasi ini bertahan {WORKSHOP_DAYS} hari, bukan {TOOL_DAYS}",
     "garden": "barang di lokasi ini pulih dua kali lebih cepat",
@@ -227,6 +257,7 @@ _SHARE_STEPS = _USEFUL_STEPS.replace("take, drop dan combine.", "take, drop, com
 _TEXTS[SHARE_PROMPT] = _TEXTS[WIDE_USEFUL_PROMPT] | _SHARE_TEXTS | {"set_plan": _SHARE_STEPS}
 _BUILD_STEPS = _SHARE_STEPS.replace("combine dan give.", "combine, give dan build.")
 _TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan": _BUILD_STEPS}
+_TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -349,6 +380,25 @@ def _site_facts(site: Site) -> dict[str, Any]:
     return {**facts, "done": False, "still_needed": missing, "placed": placed, "placed_by": site.placed_by}
 
 
+def _lines(lines: list[Any]) -> list[str]:
+    return [f"#{line.number} h{line.day} {line.text}" for line in lines]
+
+
+def _desk_facts(desk: DeskView) -> dict[str, Any]:
+    looked = desk.opened
+    found = looked and {
+        looked.kind: looked.what,
+        **({"lines": _lines(looked.lines)} if looked.kind == "open" else {"notes": [{"id": n.note_id, "day": n.now.day, "text": n.now.text} for n in looked.notes]}),
+    }
+    return {
+        OWN_FILE: {"size": f"{desk.used}/{OWN_FILE_LIMIT}", "lines": _lines(desk.lines)},
+        "your_files": [{"name": f.name, "size": f"{f.used}/{FILE_LIMIT}", "changed_on": f.changed} for f in desk.files],
+        "opened": found,
+        "refused_file_changes": [{"day": r.day, "op": r.op, "reason": r.reason} for r in desk.refused],
+        "older_notes_not_shown": desk.notes_hidden,
+    }
+
+
 def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str, Any]) -> dict[str, Any]:
     """Menambah yang hanya ada di dunia baru. Barang yang belum pernah terlihat tidak boleh disebut, juga dengan angka nol."""
     rules, place = RULES_OF_PROMPT[version], dict(seen["place"])
@@ -382,6 +432,8 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         if rules in BUILD_RULES:
             place["site"] = obs.site and _site_facts(obs.site)
         found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
+    if rules in FILE_RULES:
+        found |= _desk_facts(obs.desk)
     return found
 
 
@@ -394,6 +446,10 @@ def _new_world(base: str, version: str) -> str:
     lines = f"{_USEFUL_CARRY_LINE}\n{_SHARE_LINE}" if rules in SHARE_RULES else _USEFUL_CARRY_LINE
     if rules in BUILD_RULES:
         lines = lines.replace("aus setelah 30 hari.", "aus setelah 30 hari, kecuali tertulis lain.") + f"\n{_BUILD_LINE}"
+    if rules in FILE_RULES:
+        lines += f"\n{_FILE_LINES}"
+        base = base.replace('berisi tiga kunci: "action", "goal_changes", "memory_note".', 'berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".')
+        base = base.replace("\n- sources boleh ditambahkan", f"\n{_FILE_KEY}\n- sources boleh ditambahkan")
     return base.replace(_CARRY_LINE, lines) if useful else base
 
 
@@ -428,4 +484,8 @@ def carried_ids(body: bytes) -> list[str]:
     data = json.loads(json.loads(body)["messages"][-1]["content"])
     lists = ("marks_from_others_or_you", "messages_from_others", "your_goals", "your_notes", "what_happened_to_you")
     found = [entry["id"] for name in lists for entry in data[name]] + [r["id"] for r in data.get("requests_from_others", [])]
+    if OWN_FILE in data:
+        looked = data["opened"] or {}
+        rows = [LINE.match(row).groups() for row in [*data[OWN_FILE]["lines"], *looked.get("lines", [])]]
+        found += [f"{data['you']}-b{int(number):04d}@{day}" for number, day in rows] + [n["id"] for n in looked.get("notes", [])]
     return [*found, data["your_plan"]["id"]] if data["your_plan"] else found

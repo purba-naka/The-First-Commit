@@ -7,7 +7,7 @@ from .models import TokenLimits
 from .pricing import PriceVersion, max_cost_ae
 from .providers.cosmosin import TEMPLATE_OVERHEAD_TOKENS
 from .providers.natural import NaturalTransport
-from .worlds.natural import SHOWN
+from .worlds.natural import NOTES_BESIDE_FILES, SHOWN
 from .worlds.natural_land import GOODS, SITES, WIDE_CAPACITY
 from .worlds.natural_prompt import NATURAL_MAX_OUTPUT, RULES_OF_PROMPT, TRIED_SHOWN
 from .worlds.natural_types import (
@@ -15,14 +15,25 @@ from .worlds.natural_types import (
     BEINGS,
     BUILD_RULES,
     CARRY_LIMIT,
+    FILE_CHANGES,
+    FILE_LIMIT,
+    FILE_LINES,
+    FILE_RULES,
+    FOUND_NOTES,
     MAX_TEXT,
     NATURAL_RULES,
+    OTHER_FILES,
+    OWN_FILE_LIMIT,
+    QUERY_LIMIT,
     TEXT_LIMITS,
     SHARE_RULES,
     USEFUL_RULES,
     WIDE_RULES,
     Combine,
+    DeskView,
     Fact,
+    FileCard,
+    FileLine,
     Give,
     Goal,
     GoalVersion,
@@ -33,7 +44,9 @@ from .worlds.natural_types import (
     NaturalObservation,
     Note,
     NoteVersion,
+    Opened,
     PlanEnd,
+    Refusal,
     Request,
     Seen,
     Site,
@@ -85,6 +98,24 @@ def fullest_observation() -> NaturalObservation:
     )
 
 
+def _fullest_desk(notes: list[Note]) -> DeskView:
+    def rows(limit: int) -> list[FileLine]:
+        return [FileLine(number=999_999, day=9999, text=WIDEST * (limit // FILE_LINES)) for _ in range(FILE_LINES)]
+
+    looked = [
+        Opened(kind="open", what=f"{'x' * 16}.md", lines=rows(FILE_LIMIT)),
+        Opened(kind="find", what=WIDEST * QUERY_LIMIT, notes=notes),
+    ]
+    return DeskView(
+        used=OWN_FILE_LIMIT,
+        lines=rows(OWN_FILE_LIMIT),
+        files=[FileCard(name=f"{'x' * 16}.md", used=FILE_LIMIT, changed=9999)] * OTHER_FILES,
+        opened=max(looked, key=lambda o: len(o.model_dump_json())),
+        refused=[Refusal(day=9999, op="tidak_terbaca", reason="hanya_satu_open_atau_find")] * (FILE_CHANGES + 1),
+        notes_hidden=99_999,
+    )
+
+
 def fullest_new(version: str) -> NaturalObservation:
     """Pengamatan terbesar yang mungkin di dunia sejak natural-7. Semua lokasi dikenal dan semua daftar penuh."""
     rules, base = RULES_OF_PROMPT[version], fullest_observation()
@@ -114,6 +145,9 @@ def fullest_new(version: str) -> NaturalObservation:
         partly = {item: need - 1 for item, need in needs.items()}
         change["site"] = Site(place_id="gimo", kind=kind, needs=needs, placed=partly, placed_by=dict.fromkeys(BEINGS, 99))
         change["known_places"] = [k.model_copy(update={"site": "workshop, sudah jadi"}) for k in change["known_places"]]
+    if rules in FILE_RULES:
+        change["notes"] = base.notes[:NOTES_BESIDE_FILES]
+        change["desk"] = _fullest_desk(base.notes[:FOUND_NOTES])
     return base.model_copy(update=change)
 
 

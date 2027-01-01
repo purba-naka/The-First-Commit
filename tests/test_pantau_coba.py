@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from first_commit.worlds.natural_land import WIDE_PATHS
-from first_commit.worlds.natural_prompt import BOTH_PROMPT, BUILD_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BOTH_PROMPT, BUILD_PROMPT, FILE_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
 from natural_helpers import make_natural
 
 spec = importlib.util.spec_from_file_location("pantau_coba", Path(__file__).resolve().parents[1] / "deploy/coba/pantau.py")
@@ -38,7 +38,7 @@ def test_every_page_shows_every_world(tmp_path, monkeypatch, prompt):
     assert not tools or any(view._tools(holder) for holder in {t.holder for t in tools.values()})
 
 
-@pytest.fixture(params=[WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT])
+@pytest.fixture(params=[WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT])
 def wide_world(tmp_path, monkeypatch, request):
     monkeypatch.setattr(pantau, "service_state", lambda: "active")
     engine = make_natural(path=tmp_path / "world.sqlite", generator="demo", days=45, seed=6, prompt=request.param, refill="tabungan", energy_ae=6_000_000)
@@ -101,6 +101,16 @@ def test_the_real_reason_is_shown_instead_of_being_late(wide_world, note, shown,
     view.world.refresh()
     text = " ".join(picture(view))
     assert shown in text and ("terlambat" in text) == late and ("● selesai" in text) == over
+
+
+def test_personal_files_are_shown_with_their_owner(wide_world):
+    view, states = wide_world
+    view.page, last = "individu", states[45]
+    for view.pick in range(10):
+        page, desk = "\n".join("".join(part for part, _ in line) for line in view._detail(200)), last.beings[view.agent].desk
+        assert ("Berkas pribadi" in page) == (desk is not None)
+        for title, file in (desk.files if desk else {}).items():
+            assert title in page and all(line.text.strip() in page for line in file.lines)
 
 
 def test_the_drawing_has_every_road_in_a_straight_line():

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import AfterValidator, Field, TypeAdapter, ValidationInfo, create_model, field_validator, model_serializer
+from pydantic import AfterValidator, BeforeValidator, Field, TypeAdapter, ValidationInfo, create_model, field_validator, model_serializer
 from pydantic_core import PydanticCustomError
 
 from ..models import Outcome, QueueItem, Strict, Usage
@@ -29,9 +29,11 @@ TEXT_LIMITS = {
     "natural-9": {"say": 240, "own": 320},
     "natural-10": {"say": 240, "own": 320},
     "natural-11": {"say": 240, "own": 320},
+    "natural-12": {"say": 240, "own": 320},
 }
 
-BUILD_RULES = frozenset({"natural-11"})
+FILE_RULES = frozenset({"natural-12"})
+BUILD_RULES = frozenset({"natural-11"}) | FILE_RULES
 SHARE_RULES = frozenset({"natural-10"}) | BUILD_RULES
 WIDE_RULES = frozenset({"natural-7", "natural-9"}) | SHARE_RULES
 USEFUL_RULES = frozenset({"natural-8", "natural-9"}) | SHARE_RULES
@@ -39,6 +41,9 @@ KEEP_PLAN_RULES = frozenset({"natural-6"}) | WIDE_RULES | USEFUL_RULES
 TOOL_DAYS, WORKSHOP_DAYS = 30, 90
 SITE_DAYS, SITE_LOSS_EVERY = 60, 4
 BASKET_LIMIT = 7
+OWN_FILE = "AKU.md"
+OWN_FILE_LIMIT, FILE_LIMIT, LINE_LIMIT, QUERY_LIMIT = 1200, 1500, 160, 60
+OTHER_FILES, FILE_LINES, FILE_CHANGES, FOUND_NOTES = 5, 20, 3, 3
 
 Thing = Literal["water", "fiber"]
 Good = Literal["water", "fiber", "wood", "clay", "stone"]
@@ -240,6 +245,48 @@ class Decision(Strict):
     memory_note: NoteChange | None
 
 
+def _number(value: Any) -> Any:
+    """Baris ditampilkan sebagai #7, jadi "#7" dan "7" diterima seperti 7."""
+    bare = value.strip().removeprefix("#") if isinstance(value, str) else ""
+    return int(bare) if bare.isascii() and bare.isdigit() and len(bare) < 7 else value
+
+
+LineNumber = Annotated[int, BeforeValidator(_number)]
+
+
+class AddLine(Strict):
+    op: Literal["add"]
+    file: str
+    text: str
+
+
+class ChangeLine(Strict):
+    op: Literal["change"]
+    line: LineNumber
+    text: str
+    file: str | None = None
+
+
+class RemoveLine(Strict):
+    op: Literal["remove"]
+    line: LineNumber
+    file: str | None = None
+
+
+class OpenFile(Strict):
+    op: Literal["open"]
+    file: str
+
+
+class FindNotes(Strict):
+    op: Literal["find"]
+    text: str
+
+
+FileChange = Annotated[AddLine | ChangeLine | RemoveLine | OpenFile | FindNotes, Field(discriminator="op")]
+FILE_CHANGE = TypeAdapter(FileChange)
+
+
 class PlanDecision(Decision):
     """Bentuk jawaban sejak natural-6. Versi lama tetap menolak continue_plan dengan alasan yang sama seperti dulu."""
 
@@ -258,13 +305,23 @@ def _shape(name: str, *moves: Any, outside: Any = None) -> type[PlanDecision]:
     return create_model(name, __base__=PlanDecision, action=(action, ...))
 
 
+BuildingDecision = _shape("BuildingDecision", MoveTo, TakeAny, DropAny, Combine, Give, Build, outside=Ask)
+
+
+class FileDecision(BuildingDecision):
+    """file_changes diperiksa satu per satu di files.py, supaya satu perubahan yang salah tidak membatalkan keputusan."""
+
+    file_changes: Any = None
+
+
 SHAPES: dict[str, type[Decision]] = {
     "natural-6": PlanDecision,
     "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
     "natural-8": _shape("UsefulDecision", Move, TakeAny, DropAny, Combine),
     "natural-9": _shape("WideUsefulDecision", MoveTo, TakeAny, DropAny, Combine),
     "natural-10": _shape("SharingDecision", MoveTo, TakeAny, DropAny, Combine, Give, outside=Ask),
-    "natural-11": _shape("BuildingDecision", MoveTo, TakeAny, DropAny, Combine, Give, Build, outside=Ask),
+    "natural-11": BuildingDecision,
+    "natural-12": FileDecision,
 }
 
 STEP = TypeAdapter(AnyStep)
@@ -435,7 +492,64 @@ class LocalView(Strict):
     marks: list[str]
 
 
+class FileLine(Strict):
+    """number tetap sama seumur baris itu dan tidak pernah dipakai ulang. day adalah hari terakhir teksnya ditulis."""
+
+    number: int
+    day: int
+    text: str
+
+
+class OwnFile(Strict):
+    lines: list[FileLine]
+    changed: int
+
+
+class Lookup(Strict):
+    kind: Literal["open", "find"]
+    what: str
+
+
+class Refusal(Strict):
+    day: int
+    op: str
+    reason: str
+
+
+class Desk(Strict):
+    """Berkas pribadi satu individu. lookup dan refused habis setelah ia menjawab berikutnya."""
+
+    files: dict[str, OwnFile] = {}
+    last_number: int = 0
+    lookup: Lookup | None = None
+    refused: list[Refusal] = []
+
+
+class FileCard(Strict):
+    name: str
+    used: int
+    changed: int
+
+
+class Opened(Strict):
+    kind: Literal["open", "find"]
+    what: str
+    lines: list[FileLine] = []
+    notes: list[Note] = []
+
+
+class DeskView(Strict):
+    used: int
+    lines: list[FileLine]
+    files: list[FileCard]
+    opened: Opened | None
+    refused: list[Refusal]
+    notes_hidden: int
+
+
 class Being(Strict):
+    """desk hanya terisi sejak natural-12, dan tidak ditulis ke keadaan dunia lama."""
+
     agent_id: str
     place_id: str
     carrying: dict[Good, int]
@@ -459,10 +573,16 @@ class Being(Strict):
     asked_of_me: list[Request] = []
     tried: dict[str, str | None] = {}
 
+    desk: Desk | None = None
+
     @field_validator("plan_ended", mode="before")
     @classmethod
     def _from_json(cls, value: Any) -> Any:
         return tuple(value) if isinstance(value, list) else value
+
+    @model_serializer(mode="wrap")
+    def _old_shape(self, handler: Any) -> dict[str, Any]:
+        return _filled(("desk",), handler(self))
 
 
 class Turn(Strict):
@@ -532,6 +652,7 @@ class NaturalObservation(Strict):
     carry_limit: int | None = None
     requests: list[Request] | None = None
     site: Site | None = None
+    desk: DeskView | None = None
 
 
 class Flow(Strict):

@@ -44,7 +44,7 @@ Ambil `world.sqlite` dari hasil `first-commit backup`, atau dari run yang proses
 | `candidates.jsonl` | kejadian untuk ditinjau manual |
 | `ringkasan.md` | tabel untuk dibaca |
 
-Skema: `analisis-natural-6`. Hasil skema lama tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
+Skema: `analisis-natural-7`. Hasil skema lama tidak bisa dipakai di `--compare`, buat ulang dahulu. Blok mengikuti kalender dunia, jadi blok pertama selalu mulai hari 1. Blok yang hanya tertutup sebagian ditandai `lengkap: false`.
 
 Angka yang tidak terdefinisi ditulis `null` beserta kodenya:
 
@@ -90,6 +90,8 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - **Alat dipakai untuk akibatnya** berarti menyeberang jalur air, melewati jalur kering atau dua lokasi tanpa memakai air, mengambil dua unit, atau mengambil saat bawaan sudah empat.
 - **Permintaan dipenuhi** berarti yang diminta memberi barang itu kepada peminta dalam 5 hari sesudahnya. Bisa saja kebetulan.
 - **Pemakaian bangunan** menghitung alat yang dibuat di bengkel yang berdiri, dan penyeberangan lewat jembatan tanpa membawa rakit. Manfaat kebun tidak dihitung.
+- **Kegagalan berulang** berarti tindakan, barang dan sebabnya sama dengan kegagalan individu itu dalam 30 hari sebelumnya. Di dunia lanjutan, kegagalan sebelum hari sambungan tidak terlihat.
+- **Berkas pribadi** hanya dihitung jumlah, ukuran dan umurnya. Isinya tidak ditulis.
 - **Hari bersama** berarti berada di lokasi yang sama saat pengamatan pagi.
 - **Token** mengikuti catatan provider di jurnal. `input_tokens` tidak termasuk `cached_input_tokens`.
 - **Pesan balik** adalah pesan ke arah sebaliknya sesudah pesan masuk konteks. Dunia tidak merekam tautan balasan, jadi `balasan_terbukti` selalu `null`.
@@ -99,7 +101,7 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - Satu dunia dan satu seed. Tidak ada kesimpulan sebab-akibat, termasuk saat dua dunia dibandingkan.
 - Kandidat adalah kecocokan yang terlihat, bukan motif. Pencocokan teks hanya mengenali token lokasi, bukan makna kalimat.
 - Pada `--history`, penerima pesan yang belum sampai di akhir jendela tidak diketahui.
-- Aturan selain `natural-1` sampai `natural-11` ditolak bila manifest diberikan, sampai artinya diperiksa.
+- Aturan selain `natural-1` sampai `natural-12` ditolak bila manifest diberikan, sampai artinya diperiksa.
 
 ## Tes
 

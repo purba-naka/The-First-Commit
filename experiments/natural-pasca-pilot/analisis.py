@@ -24,15 +24,15 @@ from metrik import MISSING, SOURCE, VERSION, Ev, absent
 
 from first_commit.netguard import offline
 
-SCHEMA = "analisis-natural-6"
+SCHEMA = "analisis-natural-7"
 POPULATION = 10
-KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 12))
+KNOWN_RULES = frozenset(f"natural-{n}" for n in range(1, 13))
 ROSTERS = dict.fromkeys(KNOWN_RULES, tuple(f"a{n:02d}" for n in range(1, POPULATION + 1)))
 PROMPT_RULES = {
     "alam-id-1": "natural-1", "alam-id-2": "natural-1", "alam-id-3": "natural-2", "alam-id-4": "natural-3",
     "alam-id-5": "natural-4", "alam-id-6": "natural-5", "alam-id-7": "natural-4", "alam-id-8": "natural-5",
     "alam-id-9": "natural-6", "alam-id-10": "natural-7", "alam-id-11": "natural-8", "alam-id-12": "natural-9",
-    "alam-id-13": "natural-10", "alam-id-14": "natural-11",
+    "alam-id-13": "natural-10", "alam-id-14": "natural-11", "alam-id-15": "natural-12",
 }
 NAME = re.compile(r"[A-Za-z0-9_.:/@-]{1,160}")
 REASON = re.compile(r"[a-z0-9_,.]{1,160}")
@@ -668,6 +668,11 @@ HEADLINES = (
     ("Individu yang memasang", lambda m: value(m["bangunan"]["pemasang"])),
     ("Bangunan jadi", lambda m: value(m["bangunan"]["jadi"])),
     ("Pemakaian bangunan, oleh pemasang dan bukan", lambda m: value(m["bangunan"]["pemakaian"])),
+    ("Kegagalan yang mengulang sebab sama dalam 30 hari", lambda m: value(m["kegagalan"]["berulang"], percent=True)),
+    ("Perubahan berkas pribadi", lambda m: value(m["berkas"]["perubahan"])),
+    ("Perubahan berkas ditolak, sebab", lambda m: value(m["berkas"]["ditolak_per_sebab"])),
+    ("Individu yang memakai tiap perintah berkas", lambda m: value(m["berkas"]["pengguna"])),
+    ("Pencarian catatan tanpa hasil", lambda m: value(m["berkas"]["pencarian_tanpa_hasil"], percent=True)),
     ("Pemberian berhasil per usaha", lambda m: value(m["berbagi"]["memberi"], percent=True)),
     ("Pemberian gagal, sebab", lambda m: value(m["berbagi"]["gagal_per_sebab"])),
     ("Permintaan barang", lambda m: value(m["berbagi"]["meminta"])),

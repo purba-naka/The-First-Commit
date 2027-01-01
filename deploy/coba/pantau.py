@@ -68,6 +68,13 @@ STATUSES = {
 PLAN_ENDS = {"replaced": "diganti", "cancelled": "dibatalkan", "plan_finished": "selesai", "plan_failed": "gagal"}
 GOALS = {"create": "membuat tujuan", "revise": "mengubah tujuan", "pause": "menunda tujuan", "resume": "melanjutkan tujuan",
          "complete": "menyelesaikan tujuan", "abandon": "meninggalkan tujuan"}
+FILE_OPS = {"add": "menulis di", "change": "mengubah baris di", "remove": "menghapus baris di", "open": "membuka"}
+REFUSED = {
+    "berkas_penuh": "berkas penuh", "terlalu_banyak_berkas": "berkasnya sudah lima", "baris_tidak_ada": "baris itu tidak ada",
+    "berkas_tidak_ada": "berkas itu tidak ada", "nama_berkas_tidak_sah": "nama berkas tidak sah", "teks_terlalu_panjang": "teks terlalu panjang",
+    "teks_tidak_sah": "teks tidak sah", "bentuk_tidak_sah": "bentuknya tidak sah", "hanya_satu_open_atau_find": "sudah membuka atau mencari hari itu",
+    "terlalu_banyak_perubahan": "lebih dari tiga perubahan",
+}
 DRILLS = (("1", "Restart layanan", 3), ("2", "SIGKILL saat hari dibuka", 10), ("3", "Backup dan pemulihan", 20), ("4", "Ledger hilang", 20),
           ("5", "Reboot server", 30), ("6", "Tutup dan buka pengiriman", 40), ("7", "Jeda", 50), ("8", "Backup malam", 56))
 HOLDS = {
@@ -378,6 +385,12 @@ class World:
             self._add(event, at, p["agent_id"], f"rencana {PLAN_ENDS.get(p['reason'], clean(p['reason']))}", "dim")
         elif kind == "note_changed":
             self.notes[p["agent_id"]].append({"day": day, "text": clean(p["version"]["text"]), "op": p["op"]})
+        elif kind == "file_changed":
+            said = clean((p.get("line") or {}).get("text") or "")
+            text = f"mencari catatan: {clean(p['text'])}" if p["op"] == "find" else f"{FILE_OPS[p['op']]} {clean(p['file'])}" + (f": {said}" if said else "")
+            self._add(event, at, p["agent_id"], text, "aksen")
+        elif kind == "file_refused":
+            self._add(event, at, p["agent_id"], f"perubahan berkas ditolak: {REFUSED.get(p['reason'], clean(p['reason']))}", "dim")
         elif kind == "goods_asked":
             self.asks.append(p)
         elif kind == "message_sent":
@@ -882,6 +895,13 @@ class View:
         for note in reversed(world.notes[name][-3:]):
             lines += wrap(note["text"], width, [(f"  H{note['day']:<3} ", "dim")])
         lines += [] if world.notes[name] else [[("  Belum ada catatan.", "dim")]]
+        if "desk" in b:
+            lines += [[], [("Berkas pribadi", "aksen")]]
+            for title, file in sorted(b["desk"]["files"].items(), key=lambda row: (row[0] != "AKU.md", row[0])):
+                lines.append([(f"  {clean(title)}", "bold"), (f"  {sum(len(row['text']) for row in file['lines'])} karakter, diubah hari {file['changed']}", "dim")])
+                for row in file["lines"]:
+                    lines += wrap(row["text"], width, [(f"    H{row['day']:<3} ", "dim")])
+            lines += [] if b["desk"]["files"] else [[("  Semua berkasnya kosong.", "dim")]]
         talk = [m for m in world.messages.values() if name in (m["sender"], m["recipient"])]
         lines += [[], [("Pesan", "aksen")]]
         for m in reversed(talk[-4:]):

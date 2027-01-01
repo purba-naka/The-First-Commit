@@ -18,7 +18,7 @@ PATHS = land_of("natural-9").paths
 SHORT, LONG = 5, 24
 PLAN_SOURCES = ("standing_plan", "continued_plan")
 RECALL_DAYS = 3
-ANSWER_DAYS, USE_DAYS = 5, 10
+ANSWER_DAYS, USE_DAYS, REPEAT_DAYS = 5, 10, 30
 
 MISSING = "data_hilang"
 VERSION = "tidak_didukung_versi"
@@ -511,6 +511,53 @@ def building(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
     }
 
 
+def personal_files(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Berkas pribadi sejak natural-12. Isinya tidak ditulis ke hasil."""
+    names = ("perubahan", "ditolak_per_sebab", "pengguna", "pencarian_tanpa_hasil", "ukuran_aku", "umur_baris_aku_tertua")
+    if events is None:
+        return dict.fromkeys(names, absent(SOURCE, "berkas pribadi tidak ada di ekspor ringkas"))
+    inside = [e for e in events if span[0] <= e.day <= span[1]]
+    done = [e.p for e in inside if e.kind == "file_changed"]
+    views = [(e.day, e.p) for e in inside if e.kind == "observation_frozen" and e.p.get("desk")]
+    searches, empty, waiting = sum(p["op"] == "find" for p in done), 0, {}
+    for e in inside:
+        if e.kind == "file_changed" and e.p["op"] == "find":
+            waiting[e.p["agent_id"]] = e.day
+        elif e.kind == "observation_frozen" and e.p.get("desk") and waiting.get(e.p["agent_id"], e.day) < e.day:
+            looked = e.p["desk"]["opened"]
+            empty += bool(looked and looked["kind"] == "find" and not looked["notes"])
+            del waiting[e.p["agent_id"]]
+    last = {p["agent_id"]: (day, p["desk"]) for day, p in views}
+    return {
+        "perubahan": tally(p["op"] for p in done),
+        "ditolak_per_sebab": tally(e.p["reason"] for e in inside if e.kind == "file_refused"),
+        "pengguna": {op: len({p["agent_id"] for p in done if p["op"] == op}) for op in sorted({p["op"] for p in done})},
+        "pencarian_tanpa_hasil": ratio(empty, searches - len(waiting)),
+        "ukuran_aku": {who: desk["used"] for who, (_, desk) in sorted(last.items())},
+        "umur_baris_aku_tertua": {who: day - min(line["day"] for line in desk["lines"]) for who, (day, desk) in sorted(last.items()) if desk["lines"]},
+    }
+
+
+def repeated_failures(events: list[Ev] | None, span: tuple[int, int]) -> dict[str, Any]:
+    """Kegagalan yang tindakan, barang dan sebabnya sama dengan kegagalan individu itu dalam REPEAT_DAYS hari sebelumnya."""
+    if events is None:
+        return {"berulang": absent(SOURCE, "tindakan lengkap tidak ada di ekspor ringkas"), "berulang_per_sebab": absent(SOURCE, "tindakan lengkap tidak ada di ekspor ringkas")}
+    last: dict[tuple, int] = {}
+    failed, again = 0, []
+    for e in events:
+        if e.kind != "action_done" or e.p["status"] == "done" or e.day > span[1]:
+            continue
+        act = e.p["action"]
+        what = act.get("item") or "+".join(sorted(act.get("items") or [])) or act.get("to")
+        key = e.p["agent_id"], act["kind"], what, e.p["reason"]
+        if e.day >= span[0]:
+            failed += 1
+            if key in last and e.day - last[key] <= REPEAT_DAYS:
+                again.append(e.p["reason"])
+        last[key] = e.day
+    return {"berulang": ratio(len(again), failed), "berulang_per_sebab": tally(again)}
+
+
 def meetings(rows: list[dict]) -> dict[tuple[str, str], set[int]] | None:
     """Pasangan yang berada di lokasi sama pada pengamatan pagi, menurut paling sedikit satu yang bangun."""
     if any(r["present"] is None and r["day_status"] != "resting" for r in rows):
@@ -746,6 +793,8 @@ def summary(rows, messages, plans, plan_gap, world, span, present_days, events=N
         "penjelajahan": exploration(rows, events, span),
         "berbagi": sharing(events, span),
         "bangunan": building(events, span),
+        "berkas": personal_files(events, span),
+        "kegagalan": repeated_failures(events, span),
         "komunikasi": communication(inside, mail, messages, span[1]),
         "biaya": costs(inside),
         "individu": people(inside, mail),

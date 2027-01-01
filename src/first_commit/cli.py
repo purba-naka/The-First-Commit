@@ -26,6 +26,7 @@ from .costs import read_standing
 from .endurance import create_endurance_design, run_endurance
 from .estimate import estimate_natural, render_estimate
 from .experiment import ExperimentStopped, create_design, run_experiment
+from .files import as_markdown
 from .fork import create_fork, origin_from_archive, origin_from_run
 from .hiring import create_hiring_design, list_contracts, run_hiring
 from .keeper import AlreadyKept, Keeper, outlook, read_status, utc
@@ -41,6 +42,7 @@ from .replay import ReplayMismatch, replay
 from .report import find_agent, render_case, render_statement, render_summary
 from .routing import snapshot
 from .runs import (
+    DB_NAME,
     create_natural_run,
     create_run,
     export,
@@ -269,6 +271,8 @@ def build_parser() -> argparse.ArgumentParser:
     bias.add_argument("--seed", type=int, default=42)
     bias.add_argument("--days", type=int, default=30)
     bias.add_argument("--to", type=Path, required=True)
+    pages = command("files", "tulis berkas pribadi individu natural sebagai .md, satu folder per individu")
+    pages.add_argument("--to", type=Path, required=True)
     guess = commands.add_parser("estimate", help="perkiraan biaya terburuk dunia natural, tanpa mengirim apa pun")
     guess.add_argument("--model", help="bawaan dari pengaturan")
     guess.add_argument("--days", type=int, default=30)
@@ -658,6 +662,21 @@ def _estimate(args: argparse.Namespace) -> None:
     print(render_estimate(estimate_natural(load_catalog()[model], args.days, cap, calls, args.seconds_per_day)))
 
 
+def _files(args: argparse.Namespace) -> None:
+    with RunStore.read_only(find_run(args.runs_dir, args.run) / DB_NAME) as store:
+        if store.manifest().world_kind != NATURAL:
+            raise LookupError("berkas pribadi hanya ada di dunia natural")
+        state = store.checkpoint()
+    written = 0
+    for name, being in state.beings.items():
+        for title, file in (being.desk.files if being.desk else {}).items():
+            page = args.to / name / title
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(as_markdown(title, file), encoding="utf-8", newline="\n")
+            written += 1
+    print(f"{written} berkas sampai hari {state.day} di {args.to}" if written else f"belum ada berkas pribadi sampai hari {state.day}")
+
+
 def _load_test(args: argparse.Namespace) -> None:
     sizes = [int(size) for size in args.sizes.split(",")]
     print("warga  energi Æ     detik/hari  event/hari  MB/hari  berpikir %  layanan %")
@@ -1036,6 +1055,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"hasil: {args.to / 'bias_checks.md'}")
         elif args.command == "keep":
             _keep(args)
+        elif args.command == "files":
+            _files(args)
         elif args.command == "estimate":
             _estimate(args)
         elif args.command == "load-test":
