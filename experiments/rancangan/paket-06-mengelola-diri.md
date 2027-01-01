@@ -1,6 +1,6 @@
 # Rencana Paket 06 sampai 09: agent yang mengelola dirinya
 
-Disusun 1 Januari 2027. **Kode Paket 06B sudah ada, varian `berkas`.** Paket lain masih rencana. Belum ada izin memanggil API.
+Disusun 1 Januari 2027. **Kode Paket 06B sudah ada, varian `berkas` dan `ingatan`.** Keduanya sudah diuji pendek. Paket lain masih rencana.
 
 ## Pertanyaan
 
@@ -168,6 +168,27 @@ Diukur dengan menyusun ulang permintaan hari 200–250 memakai prompt baru:
 Belum termasuk token jawaban untuk menulis baris baru. Perkiraan sebelum kode ditulis, 8% dan 22%, terlalu rendah karena penjelasan aturannya lebih panjang daripada dugaan.
 
 Pada Paket 08, ketika energi kembali terasa, agent juga melihat berapa Æ yang dihabiskan `AKU.md` setiap kali ia berpikir. Batasnya lalu datang dari pilihan agent sendiri, bukan hanya dari angka di atas.
+
+### Hasil dua uji pendek, 1 Januari 2027
+
+Keduanya melanjutkan `bersama-1` dari hari 250 selama 10 hari, satu dunia per aturan.
+
+| | `berkas` (`natural-12`), jurnal tetap ada | `ingatan` (`natural-13`), jurnal dihapus |
+|---|---:|---:|
+| Jawaban sah | 81/83 | 81/84 |
+| Jawaban yang mencoba mengubah berkas | 2 | 38 |
+| Agent yang punya isi berkas di akhir | 1 | 10 |
+| Agent yang mengisi `AKU.md` | 0 | 5 |
+| Membuka berkas, mencari catatan lama | 0, 0 | 0, 0 |
+| Æ per keputusan | 202 | 165 |
+| Tindakan gagal | 13/98 | 17/95 |
+
+- Menyediakan berkas di samping jurnal tidak mengubah kebiasaan. Menghapus jurnal mengubahnya.
+- 30 dari 34 baris yang diterima masih berupa laporan harian. Yang berupa pelajaran misalnya baris a09 tentang gabungan yang gagal dan berhasil, dan isinya benar.
+- 17 baris masuk ke `catatan.md`, yang isinya tidak terlihat dan tidak pernah dibuka lagi.
+- 7 tambahan ditolak karena lewat 160 karakter. 10 baris ikut menyalin awalan tampilan seperti `#2 h254`.
+- a08 menulis bengkel masih kurang 2 kayu pada hari bengkel itu sudah jadi, jadi berkas juga bisa menyimpan kekeliruan.
+- Selisih tindakan gagal terlalu kecil untuk ditafsirkan.
 
 ### Kode yang disentuh
 

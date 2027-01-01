@@ -101,7 +101,7 @@ Setiap blok, dan jaringan pada hari pembekuan, dihitung ulang hanya dari data sa
 - Satu dunia dan satu seed. Tidak ada kesimpulan sebab-akibat, termasuk saat dua dunia dibandingkan.
 - Kandidat adalah kecocokan yang terlihat, bukan motif. Pencocokan teks hanya mengenali token lokasi, bukan makna kalimat.
 - Pada `--history`, penerima pesan yang belum sampai di akhir jendela tidak diketahui.
-- Aturan selain `natural-1` sampai `natural-12` ditolak bila manifest diberikan, sampai artinya diperiksa.
+- Aturan selain `natural-1` sampai `natural-13` ditolak bila manifest diberikan, sampai artinya diperiksa.
 
 ## Tes
 

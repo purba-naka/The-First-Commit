@@ -10,7 +10,7 @@ from first_commit.psyche import DecisionRefused, parse_decision
 from first_commit.reducer import ReducerError
 from first_commit.replay import replay
 from first_commit.worlds.natural import apply_in_place
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, FILE_PROMPT
+from first_commit.worlds.natural_prompt import BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT
 from first_commit.worlds.natural_types import FILE_LIMIT, FILE_LINES, LINE_LIMIT, OTHER_FILES, OWN_FILE, OWN_FILE_LIMIT
 from natural_helpers import happened, make_natural, reply
 from test_dunia_luas import NO_OP, OBSERVE, SAVINGS, being, plan, play, request
@@ -236,6 +236,44 @@ def test_a_continued_world_can_search_what_its_parent_wrote(tmp_path):
     body = seen(engine, 14)
     assert seen(engine, 13)["older_notes_not_shown"] == 7 and [n["text"] for n in body["opened"]["notes"]] == ["resep rakit"]
     assert body[OWN_FILE]["lines"] == ["#1 h13 baru"] and engine.state.sites == old.sites
+    engine.close()
+
+
+def only_files(*answers, **config):
+    return play(*answers, prompt=ONLY_FILE_PROMPT, **config)
+
+
+def test_without_a_journal_files_are_the_only_memory():
+    engine = only_files(says(1, add("satu"), note=write("catatan")), reply(2, "a01", decision={"action": OBSERVE, "goal_changes": []}), days=3)
+    (system, body), made = request(engine, 2), happened(engine, "decision_made", None, "a01")
+    assert all(d["valid"] and not d["note_change"] for d in made) and not being(engine).notes and not happened(engine, "note_changed")
+    assert "your_notes" not in body and body[OWN_FILE]["lines"] == ["#1 h1 satu"]
+    assert "memory_note" not in system and "your_notes" not in system and "tiga kunci" in system and "{" + "limits}" not in system
+    advice = r"\b(sebaiknya|harus|usahakan|penting|tugas|misi|ayo|jangan|ingatlah|pelajaran|rapikan|simpanlah)\b"
+    assert not re.search(advice, " ".join(line for line in system.splitlines() if "berkas" in line), re.IGNORECASE)
+    engine.close()
+
+
+def test_capital_letters_are_accepted_only_since_the_journal_is_gone():
+    longest = "x" * 24 + ".md"
+    wanted = [says(1, add("isi", "CATATAN.md"), add("isi", longest), add("isi", "x" + longest)), says(2, {"op": "open", "file": "Catatan.MD"}), says(3, {"op": "remove", "line": 1, "file": "CATATAN.md"})]
+    engine = only_files(*wanted, days=4)
+    assert [f["name"] for f in seen(engine, 2)["your_files"]] == ["catatan.md", longest] and refusals(engine, 1) == [("add", "nama_berkas_tidak_sah")]
+    assert seen(engine, 3)["opened"]["open"] == "catatan.md" and [f["name"] for f in seen(engine, 4)["your_files"]] == [longest]
+    engine.close()
+    before = world(wanted[0], days=2)
+    assert refusals(before, 1) == [("add", "nama_berkas_tidak_sah")] * 3
+    before.close()
+
+
+def test_every_note_of_the_parent_is_hidden_but_can_be_found(tmp_path):
+    notes = [reply(day, "a01", NO_OP, note=write(f"hari {day} " + ("rakit" if day in (1, 12) else "biasa"))) for day in range(1, 13)]
+    source, _ = parent(tmp_path, *notes, days=12, prompt=BUILD_PROMPT, generator="diam")
+    engine = carry_on(source, says(13, {"op": "find", "text": "rakit"}), days=14, prompt=ONLY_FILE_PROMPT, generator="diam")
+    engine.run_until()
+    replay(engine.store)
+    assert seen(engine, 13)["older_notes_not_shown"] == 12
+    assert [n["text"] for n in seen(engine, 14)["opened"]["notes"]] == ["hari 12 rakit", "hari 1 rakit"]
     engine.close()
 
 

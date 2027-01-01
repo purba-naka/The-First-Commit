@@ -17,6 +17,7 @@ from .natural_types import (
     FOUND_NOTES,
     KEEP_PLAN_RULES,
     LINE_LIMIT,
+    ONLY_FILE_RULES,
     OTHER_FILES,
     OWN_FILE,
     OWN_FILE_LIMIT,
@@ -49,6 +50,7 @@ WIDE_USEFUL_PROMPT = "alam-id-12"
 SHARE_PROMPT = "alam-id-13"
 BUILD_PROMPT = "alam-id-14"
 FILE_PROMPT = "alam-id-15"
+ONLY_FILE_PROMPT = "alam-id-16"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -65,13 +67,14 @@ RULES_OF_PROMPT = {
     SHARE_PROMPT: "natural-10",
     BUILD_PROMPT: "natural-11",
     FILE_PROMPT: "natural-12",
+    ONLY_FILE_PROMPT: "natural-13",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
-    "berkas": FILE_PROMPT,
+    "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
@@ -226,6 +229,18 @@ _FILE_KEY = (
     f"paling banyak {FOUND_NOTES} catatan lama. Hanya satu open atau find per jawaban, hasilnya di opened saat kamu ditanya lagi. "
     f"Yang ditolak tidak membatalkan jawabanmu, sebabnya di refused_file_changes."
 )
+_ONLY_FILES = (
+    ("catatan milikmu serta", "berkas milikmu serta"),
+    ("memperbarui tujuan atau catatanmu sendiri", "memperbarui tujuan atau berkasmu sendiri"),
+    (
+        "- your_notes hanya memuat catatan terbaru. older_notes_not_shown menghitung catatan lamamu, yang tetap tersimpan.",
+        "- Dari tulisanmu, hanya tujuan, rencana dan berkas yang tersimpan untuk hari berikutnya. older_notes_not_shown menghitung catatan dari masa sebelum kamu punya berkas, yang tetap tersimpan.",
+    ),
+    ("berkas lain berakhiran .md,", "berkas lain, namanya huruf, angka, - atau _ paling banyak 24 dan berakhiran .md,"),
+    ('berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".', 'berisi tiga kunci: "action", "goal_changes", "file_changes".'),
+    ("pada tujuan atau catatan, berisi", "pada tujuan, berisi"),
+    ("{limits}", "TEKS pada leave_mark paling banyak 160 karakter, pada say 240 karakter, pada tujuan 320 karakter. Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."),
+)
 _BENEFITS = {
     "workshop": f"alat yang dibuat di lokasi ini bertahan {WORKSHOP_DAYS} hari, bukan {TOOL_DAYS}",
     "garden": "barang di lokasi ini pulih dua kali lebih cepat",
@@ -258,6 +273,7 @@ _TEXTS[SHARE_PROMPT] = _TEXTS[WIDE_USEFUL_PROMPT] | _SHARE_TEXTS | {"set_plan": 
 _BUILD_STEPS = _SHARE_STEPS.replace("combine dan give.", "combine, give dan build.")
 _TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan": _BUILD_STEPS}
 _TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[ONLY_FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -434,6 +450,8 @@ def _new_facts(obs: NaturalObservation, version: str, seed: int, seen: dict[str,
         found["requests_from_others"] = [{"id": r.request_id, "from": r.sender, "day": r.day, "item": r.item} for r in obs.requests]
     if rules in FILE_RULES:
         found |= _desk_facts(obs.desk)
+    if rules in ONLY_FILE_RULES:
+        del found["your_notes"]
     return found
 
 
@@ -450,7 +468,12 @@ def _new_world(base: str, version: str) -> str:
         lines += f"\n{_FILE_LINES}"
         base = base.replace('berisi tiga kunci: "action", "goal_changes", "memory_note".', 'berisi empat kunci: "action", "goal_changes", "memory_note", "file_changes".')
         base = base.replace("\n- sources boleh ditambahkan", f"\n{_FILE_KEY}\n- sources boleh ditambahkan")
-    return base.replace(_CARRY_LINE, lines) if useful else base
+    base = base.replace(_CARRY_LINE, lines) if useful else base
+    if rules in ONLY_FILE_RULES:
+        base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
+        for old, new in _ONLY_FILES:
+            base = base.replace(old, new)
+    return base
 
 
 def build_natural_messages(
@@ -483,7 +506,7 @@ def build_natural_messages(
 def carried_ids(body: bytes) -> list[str]:
     data = json.loads(json.loads(body)["messages"][-1]["content"])
     lists = ("marks_from_others_or_you", "messages_from_others", "your_goals", "your_notes", "what_happened_to_you")
-    found = [entry["id"] for name in lists for entry in data[name]] + [r["id"] for r in data.get("requests_from_others", [])]
+    found = [entry["id"] for name in lists for entry in data.get(name, [])] + [r["id"] for r in data.get("requests_from_others", [])]
     if OWN_FILE in data:
         looked = data["opened"] or {}
         rows = [LINE.match(row).groups() for row in [*data[OWN_FILE]["lines"], *looked.get("lines", [])]]

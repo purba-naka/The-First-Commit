@@ -30,9 +30,11 @@ TEXT_LIMITS = {
     "natural-10": {"say": 240, "own": 320},
     "natural-11": {"say": 240, "own": 320},
     "natural-12": {"say": 240, "own": 320},
+    "natural-13": {"say": 240, "own": 320},
 }
 
-FILE_RULES = frozenset({"natural-12"})
+ONLY_FILE_RULES = frozenset({"natural-13"})
+FILE_RULES = frozenset({"natural-12"}) | ONLY_FILE_RULES
 BUILD_RULES = frozenset({"natural-11"}) | FILE_RULES
 SHARE_RULES = frozenset({"natural-10"}) | BUILD_RULES
 WIDE_RULES = frozenset({"natural-7", "natural-9"}) | SHARE_RULES
@@ -314,6 +316,12 @@ class FileDecision(BuildingDecision):
     file_changes: Any = None
 
 
+class OnlyFileDecision(FileDecision):
+    """Tanpa jurnal. memory_note yang terlanjur dikirim diabaikan, supaya kebiasaan lama tidak membatalkan keputusan."""
+
+    memory_note: Annotated[None, BeforeValidator(lambda _: None)] = None
+
+
 SHAPES: dict[str, type[Decision]] = {
     "natural-6": PlanDecision,
     "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
@@ -322,6 +330,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-10": _shape("SharingDecision", MoveTo, TakeAny, DropAny, Combine, Give, outside=Ask),
     "natural-11": BuildingDecision,
     "natural-12": FileDecision,
+    "natural-13": OnlyFileDecision,
 }
 
 STEP = TypeAdapter(AnyStep)

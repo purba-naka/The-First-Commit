@@ -16,7 +16,7 @@ import metrik
 from natural_helpers import happened, make_natural
 
 from first_commit.observer import natural_report, write_natural
-from first_commit.worlds.natural_prompt import BUILD_PROMPT, FILE_PROMPT, NEW_PROMPTS, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
+from first_commit.worlds.natural_prompt import BUILD_PROMPT, FILE_PROMPT, NEW_PROMPTS, ONLY_FILE_PROMPT, PLAN_PROMPT, SHARE_PROMPT, WIDE_USEFUL_PROMPT
 
 
 def world(tmp_path, prompt, days=40):
@@ -61,14 +61,14 @@ def test_the_numbers_match_the_events(tmp_path, prompt):
     share = metrics["agregat"]["berbagi"]
     assert (share["memberi"]["pembilang"], share["memberi"]["penyebut"]) == (sum(a["status"] == "done" for a in gifts), len(gifts))
     assert share["meminta"] == sum(a["action"]["kind"] == "ask" and a["status"] == "done" for a in acts)
-    assert bool(gifts) == (prompt in (SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT))
+    assert bool(gifts) == (prompt in (SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT))
     site, built = metrics["agregat"]["bangunan"], [a for a in acts if a["action"]["kind"] == "build"]
     assert (site["memasang"]["pembilang"], site["memasang"]["penyebut"]) == (sum(a["status"] == "done" for a in built), len(built))
     assert sum(site["pemasang"].values()) == sum(site["per_bangunan"].values()) == site["memasang"]["pembilang"]
-    assert bool(built) == (prompt in (BUILD_PROMPT, FILE_PROMPT))
+    assert bool(built) == (prompt in (BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT))
     assert site["lapuk"] == events["site_worn"]
     pages, changes = metrics["agregat"]["berkas"], events["file_changed"]
-    assert pages["perubahan"] == dict(Counter(p["op"] for p in changes)) and bool(changes) == (prompt == FILE_PROMPT)
+    assert pages["perubahan"] == dict(Counter(p["op"] for p in changes)) and bool(changes) == (prompt in (FILE_PROMPT, ONLY_FILE_PROMPT))
     assert sum(pages["ditolak_per_sebab"].values()) == len(events["file_refused"])
     assert pages["pengguna"] == {op: len({p["agent_id"] for p in changes if p["op"] == op}) for op in pages["perubahan"]}
     assert max(pages["ukuran_aku"].values(), default=0) <= 1200 and "contoh baris" not in text

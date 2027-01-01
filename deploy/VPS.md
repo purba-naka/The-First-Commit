@@ -66,6 +66,7 @@ Panjang hari harus antara 1 detik dan 30 hari nyata. `sudo tfc preflight --keep`
 | `berbagi` | `natural-10`, `alam-id-13` | Seperti `luas-guna`. Agent bisa memberi dan meminta langsung, dan melihat bawaan teman di lokasinya |
 | `bersama` | `natural-11`, `alam-id-14` | Seperti `berbagi`. Bengkel, kebun dan jembatan yang dibangun dari bahan siapa pun |
 | `berkas` | `natural-12`, `alam-id-15` | Seperti `bersama`. Tiap agent punya `AKU.md` dan berkas topik sendiri, dan bisa mencari catatan lamanya |
+| `ingatan` | `natural-13`, `alam-id-16` | Seperti `berkas`, tanpa jurnal harian. Berkas menjadi satu-satunya ingatan yang ditulis agent |
 
 Untuk memisahkan pengaruh pelapukan dan panduan panjang, jalankan `kontrol`, `pelapukan` dan `panduan` sebagai dunia yang berbeda.
 

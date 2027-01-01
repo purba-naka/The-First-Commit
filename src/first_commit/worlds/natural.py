@@ -419,8 +419,9 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
     written, held_notes = _split(live_notes(being), being, lambda n: _version(n, n.note_id))
     marks, old_marks = _last(sorted(here, key=lambda m: (m.day, m.mark_id)), SHOWN["marks"], lambda m: m.mark_id)
     goals, old_goals = _last(aims, SHOWN["goals"], lambda g: g.goal_id)
-    room = NOTES_BESIDE_FILES if land and land.files else SHOWN["notes"]
-    notes, old_notes = _last(written, room, lambda n: n.note_id)
+    room = (NOTES_BESIDE_FILES if land.journal else 0) if land and land.files else SHOWN["notes"]
+    recent = len(written) - min(room, len(written))
+    notes, old_notes = written[recent:], [n.note_id for n in written[:recent]]
     facts, old_facts = _last(being.facts, SHOWN["facts"], lambda f: f.event_id)
     messages, later = being.inbox[: SHOWN["messages"]], being.inbox[SHOWN["messages"] :]
     return NaturalObservation(
@@ -458,7 +459,7 @@ def observe(state: NaturalState, agent_id: str, day: int, land: Land | None = No
             *(n.note_id for n in held_notes),
         ],
         **_new_senses(state, being, day, land),
-        desk=_desk(being, written[:-room]) if land and land.files else None,
+        desk=_desk(being, written[:recent]) if land and land.files else None,
     )
 
 
@@ -629,7 +630,7 @@ def _decide_one(ctx: DayContext, agent_id: str) -> None:
     if note:
         ctx.emit("note_changed", note, cause_id=made)
     if ctx.land and ctx.land.files:
-        for kind, payload in file_events(being, decision.file_changes, day):
+        for kind, payload in file_events(being, decision.file_changes, day, free_names=not ctx.land.journal):
             ctx.emit(kind, payload, cause_id=made)
     action = decision.action
     if isinstance(action, SetPlan):

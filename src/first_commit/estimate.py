@@ -22,6 +22,7 @@ from .worlds.natural_types import (
     FOUND_NOTES,
     MAX_TEXT,
     NATURAL_RULES,
+    ONLY_FILE_RULES,
     OTHER_FILES,
     OWN_FILE_LIMIT,
     QUERY_LIMIT,
@@ -146,7 +147,7 @@ def fullest_new(version: str) -> NaturalObservation:
         change["site"] = Site(place_id="gimo", kind=kind, needs=needs, placed=partly, placed_by=dict.fromkeys(BEINGS, 99))
         change["known_places"] = [k.model_copy(update={"site": "workshop, sudah jadi"}) for k in change["known_places"]]
     if rules in FILE_RULES:
-        change["notes"] = base.notes[:NOTES_BESIDE_FILES]
+        change["notes"] = [] if rules in ONLY_FILE_RULES else base.notes[:NOTES_BESIDE_FILES]
         change["desk"] = _fullest_desk(base.notes[:FOUND_NOTES])
     return base.model_copy(update=change)
 

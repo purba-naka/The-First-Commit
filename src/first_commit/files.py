@@ -34,6 +34,7 @@ from .worlds.natural_types import (
 )
 
 NAME = re.compile(r"[a-z0-9_-]{1,16}\.md")
+FREE_NAME = re.compile(r"[a-z0-9_-]{1,24}\.md")
 OPS = ("add", "change", "remove", "open", "find")
 
 
@@ -57,10 +58,12 @@ def own_lines(being: Being) -> list[FileLine]:
     return [line for file in being.desk.files.values() for line in file.lines] if being.desk else []
 
 
-def _name(raw: str) -> str:
+def _name(raw: str, free: bool) -> str:
+    """Sejak natural-13 huruf besar diterima dan disamakan menjadi huruf kecil."""
     if raw.lower() == OWN_FILE.lower():
         return OWN_FILE
-    if not NAME.fullmatch(raw):
+    raw = raw.lower() if free and raw.isascii() else raw
+    if not (FREE_NAME if free else NAME).fullmatch(raw):
         raise ChangeRefused("nama_berkas_tidak_sah")
     return raw
 
@@ -87,25 +90,25 @@ def _fits(desk: Desk, name: str, text: str, without: int | None = None) -> None:
         raise ChangeRefused("berkas_penuh")
 
 
-def _plan(desk: Desk, raw: Any, day: int) -> dict[str, Any]:
+def _plan(desk: Desk, raw: Any, day: int, free: bool) -> dict[str, Any]:
     try:
         change = FILE_CHANGE.validate_python(raw, strict=True)
     except ValidationError:
         raise ChangeRefused("bentuk_tidak_sah") from None
     if isinstance(change, AddLine):
-        name, text = _name(change.file), _text(change.text, LINE_LIMIT)
+        name, text = _name(change.file, free), _text(change.text, LINE_LIMIT)
         if name != OWN_FILE and name not in desk.files and sum(n != OWN_FILE for n in desk.files) >= OTHER_FILES:
             raise ChangeRefused("terlalu_banyak_berkas")
         _fits(desk, name, text)
         return {"op": "add", "file": name, "line": {"number": desk.last_number + 1, "day": day, "text": text}}
     if isinstance(change, OpenFile):
-        name = _name(change.file)
+        name = _name(change.file, free)
         if name not in desk.files:
             raise ChangeRefused("berkas_tidak_ada")
         return {"op": "open", "file": name}
     if change.op == "find":
         return {"op": "find", "text": _text(change.text, QUERY_LIMIT)}
-    name = _home(desk, change.line, change.file and _name(change.file))
+    name = _home(desk, change.line, change.file and _name(change.file, free))
     if isinstance(change, RemoveLine):
         return {"op": "remove", "file": name, "number": change.line}
     text = _text(change.text, LINE_LIMIT)
@@ -113,14 +116,14 @@ def _plan(desk: Desk, raw: Any, day: int) -> dict[str, Any]:
     return {"op": "change", "file": name, "line": {"number": change.line, "day": day, "text": text}}
 
 
-def file_events(being: Being, raw: Any, day: int) -> list[tuple[str, dict[str, Any]]]:
+def file_events(being: Being, raw: Any, day: int, free_names: bool = False) -> list[tuple[str, dict[str, Any]]]:
     """Menilai perubahan satu per satu pada salinan, jadi menghapus lalu menambah di berkas penuh bisa berhasil."""
     wanted = [] if raw is None else raw if isinstance(raw, list) else [raw]
     desk, events = (being.desk or Desk()).model_copy(deep=True), []
     desk.lookup, desk.refused, over = None, [], len(wanted) > FILE_CHANGES
     for change in wanted[:FILE_CHANGES]:
         try:
-            done = _plan(desk, change, day)
+            done = _plan(desk, change, day, free_names)
             if done["op"] in ("open", "find") and desk.lookup:
                 raise ChangeRefused("hanya_satu_open_atau_find")
         except ChangeRefused as refused:
