@@ -1,0 +1,22 @@
+#!/bin/bash
+# Dunia uji coretan. Keadaan: tfc-uji. Tampilan langsung: tfc-uji pantau coretan-1
+[ "$(id -u)" -eq 0 ] || exec sudo -- "$0" "$@"
+RUMAH=/var/lib/first-commit-coba/uji-coretan
+cd "$RUMAH" || exit 1
+SEBAGAI=(setpriv --reuid=firstcommit-coba --regid=firstcommit-coba --init-groups env -i PATH=/usr/bin:/bin
+  HOME="$RUMAH" LANG=C.UTF-8 TERM="${TERM:-xterm-256color}")
+if [ "${1:-}" = pantau ]; then
+  N=${2:-coretan-1}
+  [[ "$N" =~ ^[a-z0-9-]+$ ]] && [ -d "$RUMAH/$N" ] || { echo "pilih salah satu: $(ls -d */ | tr -d / | tr '\n' ' ')"; exit 1; }
+  exec "${SEBAGAI[@]}" python3 -I /opt/first-commit-uji/deploy/coba/pantau.py \
+    "$RUMAH/$N/runs/$N" "$RUMAH/$N/private/billing.sqlite" --target 280 --sebelum "$RUMAH/induk.sqlite"
+fi
+echo "layanan: $(systemctl is-active first-commit-uji)"
+for d in */; do
+  n=${d%/}
+  [ -f "$n/runs/$n/keeper.json" ] || continue
+  "${SEBAGAI[@]}" python3 -I -c 'import json,sys;s=json.load(open(sys.argv[1]));print(f"{sys.argv[2]:<12} hari {s.get(\"day\",0)}  {s.get(\"note\",\"\")}")' \
+    "$n/runs/$n/keeper.json" "$n"
+done
+[ ! -f keadaan.json ] || cat keadaan.json
+echo

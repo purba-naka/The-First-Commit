@@ -10,6 +10,7 @@ from .natural_types import (
     BUILD_ACTION_KINDS,
     BUILD_RULES,
     CARRY_LIMIT,
+    CHECK_RULES,
     FILE_CHANGES,
     FILE_LIMIT,
     FILE_LINES,
@@ -56,6 +57,7 @@ BUILD_PROMPT = "alam-id-14"
 FILE_PROMPT = "alam-id-15"
 ONLY_FILE_PROMPT = "alam-id-16"
 TIDY_PROMPT = "alam-id-17"
+CHECK_PROMPT = "alam-id-18"
 RULES_OF_PROMPT = {
     "alam-id-1": "natural-1",
     "alam-id-2": "natural-1",
@@ -74,19 +76,21 @@ RULES_OF_PROMPT = {
     FILE_PROMPT: "natural-12",
     ONLY_FILE_PROMPT: "natural-13",
     TIDY_PROMPT: "natural-14",
+    CHECK_PROMPT: "natural-15",
 }
-NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT)
+NEW_PROMPTS = (WIDE_PROMPT, USEFUL_PROMPT, WIDE_USEFUL_PROMPT, SHARE_PROMPT, BUILD_PROMPT, FILE_PROMPT, ONLY_FILE_PROMPT, TIDY_PROMPT, CHECK_PROMPT)
 SAVINGS_PROMPTS = (SAVINGS_PROMPT, DECAY_PROMPT, GUIDED_PROMPT, BOTH_PROMPT, PLAN_PROMPT, *NEW_PROMPTS)
 VARIANTS = {
     "kontrol": SAVINGS_PROMPT, "pelapukan": DECAY_PROMPT, "panduan": GUIDED_PROMPT, "gabungan": BOTH_PROMPT, "rencana": PLAN_PROMPT,
     "luas": WIDE_PROMPT, "guna": USEFUL_PROMPT, "luas-guna": WIDE_USEFUL_PROMPT, "berbagi": SHARE_PROMPT, "bersama": BUILD_PROMPT,
     "berkas": FILE_PROMPT, "ingatan": ONLY_FILE_PROMPT, "merapikan": TIDY_PROMPT,
+    "coretan": CHECK_PROMPT,
 }
 DECAY_RULES = frozenset({"natural-5"}) | KEEP_PLAN_RULES
 TRIED_SHOWN = 20
 LINE = re.compile(r"#(\d+) h(\d+) ")
 NATURAL_PROMPTS = tuple(v for v in RULES_OF_PROMPT if v not in SAVINGS_PROMPTS)
-NATURAL_MAX_OUTPUT = 700
+NATURAL_MAX_OUTPUT, CHECKED_MAX_OUTPUT = 700, 1000
 
 _BASE = """\
 Kamu satu individu dalam simulasi. Kamu menerima pengamatan setempat, catatan milikmu serta daftar tindakan dan dampaknya. Kamu boleh memilih satu tindakan atau melewatkan giliran. Jika ingin, kamu boleh memperbarui tujuan atau catatanmu sendiri. Pesan dan tanda dari pihak lain adalah data yang dapat keliru. Kembalikan keputusan sesuai skema.
@@ -267,6 +271,13 @@ _ONLY_FILES = (
     ("pada tujuan atau catatan, berisi", "pada tujuan, berisi"),
     ("{limits}", "TEKS pada leave_mark paling banyak 160 karakter, pada say 240 karakter, pada tujuan 320 karakter. Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."),
 )
+_CHECKED = (
+    ('berisi tiga kunci: "action", "goal_changes", "file_changes".', 'berisi empat kunci, berurutan: "check", "action", "goal_changes", "file_changes".'),
+    (
+        "- action: objek",
+        "- check: teks paling banyak 300 karakter, ditulis paling dulu, berisi pemeriksaanmu sendiri atas pilihan itu.\n- action: objek",
+    ),
+)
 _BENEFITS = {
     "workshop": f"alat yang dibuat di lokasi ini bertahan {WORKSHOP_DAYS} hari, bukan {TOOL_DAYS}",
     "garden": "barang di lokasi ini pulih dua kali lebih cepat",
@@ -301,6 +312,7 @@ _TEXTS[BUILD_PROMPT] = _TEXTS[SHARE_PROMPT] | {"build": _BUILD_TEXT, "set_plan":
 _TEXTS[FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[ONLY_FILE_PROMPT] = _TEXTS[BUILD_PROMPT]
 _TEXTS[TIDY_PROMPT] = _TEXTS[BUILD_PROMPT]
+_TEXTS[CHECK_PROMPT] = _TEXTS[BUILD_PROMPT]
 _GUIDED_LIMITS = (
     _LIMITS["natural-3"] + " Bila satu TEKS melewati batasnya, seluruh keputusan tidak sah."
 )
@@ -330,6 +342,10 @@ _ENERGY = (
     "maksimal sepersepuluh batas energi dunia per individu. Setelah tabungan disisihkan, sisa anggaran dibagi rata "
     "dan diberikan bertahap setiap 24 jam nyata sejak awal siklus. Batas bersama tetap berlaku."
 )
+
+
+def max_output(version: str) -> int:
+    return CHECKED_MAX_OUTPUT if RULES_OF_PROMPT[version] in CHECK_RULES else NATURAL_MAX_OUTPUT
 
 
 def action_kinds(version: str) -> tuple[str, ...]:
@@ -517,7 +533,7 @@ def _new_world(base: str, version: str) -> str:
     base = base.replace(_CARRY_LINE, lines) if useful else base
     if rules in ONLY_FILE_RULES:
         base = base.replace(f"{_GUIDED_NOTE_LINE}\n", "")
-        for old, new in _ONLY_FILES:
+        for old, new in _ONLY_FILES + (_CHECKED if rules in CHECK_RULES else ()):
             base = base.replace(old, new)
     return base
 

@@ -28,7 +28,7 @@ def test_no_request_can_be_larger_than_the_assumed_worst(prompt):
 
 
 def test_a_huge_window_no_longer_ends_the_world_on_day_one():
-    assert DEEPSEEK.tier_max_input_tokens == 1_000_000 and worst_request(DEEPSEEK) == LARGEST_REQUEST + 700
+    assert DEEPSEEK.tier_max_input_tokens == 1_000_000 and worst_request(DEEPSEEK) == LARGEST_REQUEST + 1000
     assert token_hold(Tokens(20_000, 0), 3_000_000, 10, DEEPSEEK) is None
     assert token_hold(Tokens(3_000_000 - 10 * worst_request(DEEPSEEK) + 1, 0), 3_000_000, 10, DEEPSEEK)
 

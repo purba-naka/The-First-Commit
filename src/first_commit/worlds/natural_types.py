@@ -32,9 +32,11 @@ TEXT_LIMITS = {
     "natural-12": {"say": 240, "own": 320},
     "natural-13": {"say": 240, "own": 320},
     "natural-14": {"say": 240, "own": 320},
+    "natural-15": {"say": 240, "own": 320},
 }
 
-TIDY_RULES = frozenset({"natural-14"})
+CHECK_RULES = frozenset({"natural-15"})
+TIDY_RULES = frozenset({"natural-14"}) | CHECK_RULES
 ONLY_FILE_RULES = frozenset({"natural-13"}) | TIDY_RULES
 FILE_RULES = frozenset({"natural-12"}) | ONLY_FILE_RULES
 BUILD_RULES = frozenset({"natural-11"}) | FILE_RULES
@@ -344,6 +346,12 @@ class OnlyFileDecision(FileDecision):
     memory_note: Annotated[None, BeforeValidator(lambda _: None)] = None
 
 
+class CheckedDecision(OnlyFileDecision):
+    """check adalah coretan sebelum memilih. Isinya tidak dipakai engine, jadi bentuk dan panjangnya tidak membatalkan apa pun."""
+
+    check: Any = None
+
+
 SHAPES: dict[str, type[Decision]] = {
     "natural-6": PlanDecision,
     "natural-7": _shape("WideDecision", MoveTo, Take, Drop),
@@ -354,6 +362,7 @@ SHAPES: dict[str, type[Decision]] = {
     "natural-12": FileDecision,
     "natural-13": OnlyFileDecision,
     "natural-14": OnlyFileDecision,
+    "natural-15": CheckedDecision,
 }
 
 STEP = TypeAdapter(AnyStep)

@@ -1,0 +1,40 @@
+[Unit]
+Description=The First Commit, dunia uji coretan (selesai sendiri)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=firstcommit-coba
+Group=firstcommit-coba
+WorkingDirectory=/var/lib/first-commit-coba/uji-coretan
+# Kunci dan model dibaca dari pengaturan percobaan. Batas, varian dan hari terakhir ditentukan oleh penjalannya.
+Environment=FIRST_COMMIT_ENV_FILE=/etc/first-commit-coba/env
+Environment=PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/first-commit-uji/.venv/bin/python /opt/first-commit-uji/deploy/uji/uji_dunia.py \
+  /var/lib/first-commit-coba/uji-coretan /var/lib/first-commit-coba/uji-coretan/induk.sqlite --hari 280 --plafon-ae 400000 \
+  --dunia banding-1=merapikan --dunia coretan-1=coretan --dunia banding-2=merapikan --dunia coretan-2=coretan --dunia coretan-3=coretan
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=300
+UMask=0077
+MemoryMax=2G
+Nice=10
+CPUWeight=20
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/first-commit-coba/uji-coretan
+InaccessiblePaths=-/var/lib/first-commit -/etc/first-commit -/var/backups/first-commit
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -269,7 +269,7 @@ def describe_provider(model_id: str | None, prompt_version: str = NATURAL_PROMPT
         "adapter_version": adapter,
         "provider_id": price.provider_id,
         "pricing_version": price.pricing_version,
-        "sampling": natural_sampling(price),
+        "sampling": natural_sampling(price, prompt_version),
     }
 
 

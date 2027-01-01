@@ -11,7 +11,7 @@ from datetime import datetime
 from .aether import Ledger
 from .models import Event
 from .pricing import PriceVersion
-from .worlds.natural_prompt import NATURAL_MAX_OUTPUT
+from .worlds.natural_prompt import CHECKED_MAX_OUTPUT
 
 ANSWERED = frozenset({"ok", "invalid", "refused", "filtered"})
 TROUBLE = frozenset({"rate_limited", "unavailable", "unknown"})
@@ -36,7 +36,7 @@ class Tokens:
 def worst_request(price: PriceVersion) -> int:
     if price.tier_max_input_tokens is None:
         raise ValueError(f"{price.model_id} belum punya batas masukan, batas token tidak dapat dijamin")
-    return min(price.tier_max_input_tokens, LARGEST_REQUEST) + NATURAL_MAX_OUTPUT
+    return min(price.tier_max_input_tokens, LARGEST_REQUEST) + CHECKED_MAX_OUTPUT
 
 
 def spent_tokens(ledger: Ledger, run_id: str, price: PriceVersion) -> Tokens:

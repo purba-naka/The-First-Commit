@@ -8,11 +8,11 @@ from typing import Any
 from ..models import ContextTrace, TokenLimits, Usage
 from ..pricing import PriceVersion
 from ..worlds.natural_prompt import (
-    NATURAL_MAX_OUTPUT,
     NATURAL_PROMPT,
     RULES_OF_PROMPT,
     build_natural_messages,
     carried_ids,
+    max_output,
     option_list,
 )
 from ..worlds.natural_types import NaturalAnswer, NaturalFixture, NaturalObservation
@@ -25,9 +25,9 @@ NATURAL_FIXTURE_PRICE = FIXTURE_PRICE.model_copy(update={"pricing_version": "con
 FIXTURE_ADAPTER = "contoh-alam-1"
 
 
-def natural_sampling(price: PriceVersion) -> dict[str, Any]:
+def natural_sampling(price: PriceVersion, prompt_version: str = NATURAL_PROMPT) -> dict[str, Any]:
     chosen: dict[str, Any] = {
-        "max_tokens": NATURAL_MAX_OUTPUT,
+        "max_tokens": max_output(prompt_version),
         "response_format": "json_object",
         "stream": False,
         "temperature": "bawaan provider",
@@ -59,7 +59,7 @@ class _NaturalBody:
                 "messages": build_natural_messages(
                     obs, self._option_order, self.prompt_version, self._order_seed
                 ),
-                "max_tokens": NATURAL_MAX_OUTPUT,
+                "max_tokens": max_output(self.prompt_version),
                 "response_format": {"type": "json_object"},
                 "stream": False,
             }
@@ -70,7 +70,7 @@ class _NaturalBody:
 
     def limits(self, obs: NaturalObservation) -> TokenLimits:
         return TokenLimits(
-            max_input_tokens=len(self.body(obs)) + TEMPLATE_OVERHEAD_TOKENS, max_output_tokens=NATURAL_MAX_OUTPUT
+            max_input_tokens=len(self.body(obs)) + TEMPLATE_OVERHEAD_TOKENS, max_output_tokens=max_output(self.prompt_version)
         )
 
     def trace(self, obs: NaturalObservation, delivery: str) -> ContextTrace:
